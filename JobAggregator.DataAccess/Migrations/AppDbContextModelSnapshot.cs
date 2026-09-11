@@ -22,11 +22,43 @@ namespace JobAggregator.DataAccess.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("JobAggregator.DataAccess.Entities.JobLocation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("District")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("ExactAddress")
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("JobPostId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Province")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("JobPostId");
+
+                    b.HasIndex("Province", "District");
+
+                    b.ToTable("JobLocations");
+                });
+
             modelBuilder.Entity("JobAggregator.DataAccess.Entities.JobPost", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
+
+                    b.Property<string>("AgeRequirement")
+                        .HasColumnType("text");
 
                     b.Property<string>("ContactPhone")
                         .HasColumnType("text");
@@ -37,12 +69,24 @@ namespace JobAggregator.DataAccess.Migrations
                     b.Property<string>("EmployerName")
                         .HasColumnType("text");
 
+                    b.Property<string>("Experience")
+                        .HasColumnType("text");
+
                     b.Property<string>("ExternalId")
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<string>("Gender")
+                        .HasColumnType("text");
+
                     b.Property<string>("HolidayBonuses")
                         .HasColumnType("text");
+
+                    b.Property<string>("JobInfo")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("LastScrapedAt")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("Location")
                         .HasColumnType("text");
@@ -70,14 +114,17 @@ namespace JobAggregator.DataAccess.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
-                    b.Property<string>("SpecificAddress")
-                        .HasColumnType("text");
-
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<int?>("Vacancies")
+                        .HasColumnType("integer");
+
                     b.Property<string>("WorkingDays")
+                        .HasColumnType("text");
+
+                    b.Property<string>("WorkingFormat")
                         .HasColumnType("text");
 
                     b.Property<string>("WorkingHours")
@@ -91,6 +138,34 @@ namespace JobAggregator.DataAccess.Migrations
                         .IsUnique();
 
                     b.ToTable("JobPosts");
+                });
+
+            modelBuilder.Entity("JobAggregator.DataAccess.Entities.JobSearchRequest", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CriteriaJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Message")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("JobSearchRequests");
                 });
 
             modelBuilder.Entity("JobAggregator.DataAccess.Entities.SearchKeyword", b =>
@@ -135,6 +210,17 @@ namespace JobAggregator.DataAccess.Migrations
                     b.ToTable("WebSocketConnections");
                 });
 
+            modelBuilder.Entity("JobAggregator.DataAccess.Entities.JobLocation", b =>
+                {
+                    b.HasOne("JobAggregator.DataAccess.Entities.JobPost", "JobPost")
+                        .WithMany("Locations")
+                        .HasForeignKey("JobPostId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("JobPost");
+                });
+
             modelBuilder.Entity("JobAggregator.DataAccess.Entities.JobPost", b =>
                 {
                     b.HasOne("JobAggregator.DataAccess.Entities.SearchKeyword", "SearchKeyword")
@@ -144,6 +230,11 @@ namespace JobAggregator.DataAccess.Migrations
                         .IsRequired();
 
                     b.Navigation("SearchKeyword");
+                });
+
+            modelBuilder.Entity("JobAggregator.DataAccess.Entities.JobPost", b =>
+                {
+                    b.Navigation("Locations");
                 });
 
             modelBuilder.Entity("JobAggregator.DataAccess.Entities.SearchKeyword", b =>
