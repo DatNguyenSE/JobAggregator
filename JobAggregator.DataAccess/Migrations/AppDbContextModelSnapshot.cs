@@ -22,6 +22,40 @@ namespace JobAggregator.DataAccess.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("JobAggregator.DataAccess.Entities.FacebookGroup", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("CanonicalUrl")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ExternalGroupId")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("LastSuccessfulScrapedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CanonicalUrl")
+                        .IsUnique();
+
+                    b.HasIndex("ExternalGroupId")
+                        .IsUnique();
+
+                    b.ToTable("FacebookGroups");
+                });
+
             modelBuilder.Entity("JobAggregator.DataAccess.Entities.JobLocation", b =>
                 {
                     b.Property<Guid>("Id")
@@ -63,6 +97,9 @@ namespace JobAggregator.DataAccess.Migrations
                     b.Property<string>("ContactPhone")
                         .HasColumnType("text");
 
+                    b.Property<string>("ContentHash")
+                        .HasColumnType("text");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -75,6 +112,9 @@ namespace JobAggregator.DataAccess.Migrations
                     b.Property<string>("ExternalId")
                         .IsRequired()
                         .HasColumnType("text");
+
+                    b.Property<Guid?>("FacebookGroupId")
+                        .HasColumnType("uuid");
 
                     b.Property<string>("Gender")
                         .HasColumnType("text");
@@ -103,6 +143,10 @@ namespace JobAggregator.DataAccess.Migrations
 
                     b.Property<string>("Requirements")
                         .HasColumnType("text");
+
+                    b.Property<string[]>("Roles")
+                        .IsRequired()
+                        .HasColumnType("text[]");
 
                     b.Property<string>("SalaryInfo")
                         .HasColumnType("text");
@@ -137,6 +181,10 @@ namespace JobAggregator.DataAccess.Migrations
                     b.HasIndex("Platform", "ExternalId")
                         .IsUnique();
 
+                    b.HasIndex("FacebookGroupId", "PostedDate", "Id");
+
+                    b.HasIndex("Platform", "PostedDate", "Id");
+
                     b.ToTable("JobPosts");
                 });
 
@@ -145,6 +193,9 @@ namespace JobAggregator.DataAccess.Migrations
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
+
+                    b.Property<string>("ApifyRunId")
+                        .HasColumnType("text");
 
                     b.Property<DateTime?>("CompletedAt")
                         .HasColumnType("timestamp with time zone");
@@ -156,14 +207,71 @@ namespace JobAggregator.DataAccess.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<Guid?>("FacebookGroupId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("FailedCount")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("FetchedCount")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("IdempotencyKey")
+                        .HasColumnType("text");
+
+                    b.Property<int>("InsertedCount")
+                        .HasColumnType("integer");
+
                     b.Property<string>("Message")
                         .HasColumnType("text");
+
+                    b.Property<string>("OwnerId")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Platform")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("ProcessingResultsJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("RawDataKey")
+                        .HasColumnType("text");
+
+                    b.Property<int>("RejectedCount")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("RequestedLimit")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("ScopeKey")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("StartedAt")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<int>("UnchangedCount")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("UpdatedCount")
+                        .HasColumnType("integer");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("FacebookGroupId");
+
+                    b.HasIndex("OwnerId", "CreatedAt");
+
+                    b.HasIndex("OwnerId", "IdempotencyKey")
+                        .IsUnique();
+
+                    b.HasIndex("ScopeKey", "CreatedAt");
 
                     b.ToTable("JobSearchRequests");
                 });
@@ -223,13 +331,30 @@ namespace JobAggregator.DataAccess.Migrations
 
             modelBuilder.Entity("JobAggregator.DataAccess.Entities.JobPost", b =>
                 {
+                    b.HasOne("JobAggregator.DataAccess.Entities.FacebookGroup", "FacebookGroup")
+                        .WithMany()
+                        .HasForeignKey("FacebookGroupId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("JobAggregator.DataAccess.Entities.SearchKeyword", "SearchKeyword")
                         .WithMany("JobPosts")
                         .HasForeignKey("SearchKeywordId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.Navigation("FacebookGroup");
+
                     b.Navigation("SearchKeyword");
+                });
+
+            modelBuilder.Entity("JobAggregator.DataAccess.Entities.JobSearchRequest", b =>
+                {
+                    b.HasOne("JobAggregator.DataAccess.Entities.FacebookGroup", "FacebookGroup")
+                        .WithMany()
+                        .HasForeignKey("FacebookGroupId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("FacebookGroup");
                 });
 
             modelBuilder.Entity("JobAggregator.DataAccess.Entities.JobPost", b =>
