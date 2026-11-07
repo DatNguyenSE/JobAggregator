@@ -1,0 +1,54 @@
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
+using System.Text.Json;
+using Microsoft.IdentityModel.Protocols;
+using Microsoft.IdentityModel.Protocols.OpenIdConnect;
+using Microsoft.IdentityModel.Tokens;
+
+namespace JobAggregator.Presentation.Auth;
+
+// Access JWT authorizes the API. This separately validated ID JWT proves provider and recent login.
+public sealed class IdentityProofValidator
+{
+    private readonly string issuer;
+    private readonly string clientId;
+    private readonly ConfigurationManager<OpenIdConnectConfiguration> metadata;
+    public IdentityProofValidator(IConfiguration config)
+    {
+        issuer = config["Cognito:Issuer"] ?? throw new InvalidOperationException("Missing Cognito issuer.");
+        clientId = config["Cognito:ClientId"] ?? throw new InvalidOperationException("Missing Cognito client.");
+        metadata = new ConfigurationManager<OpenIdConnectConfiguration>(
+            issuer.TrimEnd('/') + "/.well-known/openid-configuration",
+            new OpenIdConnectConfigurationRetriever());
+    }
+    public async Task<ClaimsPrincipal> ValidateAsync(string token, string subject, bool google, DateTime since, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(token) || token.Length > 20000) throw new SecurityTokenException();
+        var config = await metadata.GetConfigurationAsync(ct);
+        ClaimsPrincipal proof;
+        try { proof = Validate(token, config); }
+        catch (SecurityTokenSignatureKeyNotFoundException) { metadata.RequestRefresh(); throw; }
+        if (proof.FindFirst("token_use")?.Value != "id" || proof.FindFirst("sub")?.Value != subject ||
+            !long.TryParse(proof.FindFirst("auth_time")?.Value, out var authTime) ||
+            authTime < new DateTimeOffset(since).ToUnixTimeSeconds() ||
+            authTime > DateTimeOffset.UtcNow.AddSeconds(30).ToUnixTimeSeconds()) throw new SecurityTokenException();
+        var identityClaim = proof.FindFirst("identities")?.Value;
+        var isGoogle = false;
+        if (identityClaim != null)
+        {
+            using var identities = JsonDocument.Parse(identityClaim);
+            isGoogle = identities.RootElement.ValueKind == JsonValueKind.Array &&
+                identities.RootElement.EnumerateArray().Any(i => i.TryGetProperty("providerName", out var name) && name.GetString() == "Google");
+        }
+        if (isGoogle != google || (!google && identityClaim != null)) throw new SecurityTokenException();
+        return proof;
+    }
+    private ClaimsPrincipal Validate(string token, OpenIdConnectConfiguration config) =>
+        new JwtSecurityTokenHandler { MapInboundClaims = false }.ValidateToken(token, new TokenValidationParameters
+        {
+            ValidateIssuer = true, ValidIssuer = issuer, ValidateAudience = true, ValidAudience = clientId,
+            RequireSignedTokens = true, ValidateIssuerSigningKey = true, IssuerSigningKeys = config.SigningKeys,
+            ValidateLifetime = true, RequireExpirationTime = true, ClockSkew = TimeSpan.FromSeconds(30),
+            ValidAlgorithms = new[] { SecurityAlgorithms.RsaSha256 }, RoleClaimType = "cognito:groups"
+        }, out _);
+}

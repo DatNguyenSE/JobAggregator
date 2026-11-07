@@ -1,6 +1,13 @@
 @JobAggregator.Presentation_HostAddress = http://localhost:5233
 
-GET {{JobAggregator.Presentation_HostAddress}}/weatherforecast/
+### Get Current User Profile (Mock Local Dev)
+GET {{JobAggregator.Presentation_HostAddress}}/api/me
 Accept: application/json
 
-###
+### Get Facebook Groups
+GET {{JobAggregator.Presentation_HostAddress}}/api/jobs/facebook-groups
+Accept: application/json
+
+### Get Run History
+GET {{JobAggregator.Presentation_HostAddress}}/api/jobs/runs
+Accept: application/json

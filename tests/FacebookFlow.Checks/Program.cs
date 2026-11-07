@@ -10,6 +10,8 @@ using JobAggregator.BusinessLogic.Mappings;
 using JobAggregator.BusinessLogic.Services;
 using JobAggregator.BusinessLogic.Services.Scrapers;
 
+if (args.Contains("--history")) { await HistoryChecks.RunAsync(); return; }
+if (args.Contains("--pro")) { await ProChecks.RunAsync(); return; }
 if (args.Contains("--catalog")) { await CatalogChecks.RunAsync(); return; }
 if (args.Length == 2 && args[0] == "--replay")
 {

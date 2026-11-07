@@ -1,3 +1,50 @@
+import { adminGuard } from './core/auth/admin.guard';
 import { Routes } from '@angular/router';
+import { authGuard } from './core/auth/auth.guard';
+import { environment } from '../environments/environment';
 
-export const routes: Routes = [];
+export const routes: Routes = [
+  {
+    path: 'account', canActivate: [authGuard],
+    loadComponent: () => import('./features/auth/pages/account-security/account-security').then(m => m.AccountSecurityPage),
+  },
+  {
+    path: 'account/link',
+    loadComponent: () => import('./features/auth/pages/account-link/account-link').then(m => m.AccountLinkPage),
+  },
+  {
+    path: '',
+    redirectTo: environment.devBypassAuth ? 'jobs' : 'login',
+    pathMatch: 'full',
+  },
+  {
+    path: 'history',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/jobs/pages/run-history/run-history').then((m) => m.RunHistoryPage),
+  },
+  {
+    path: 'admin',
+    canActivate: [adminGuard],
+    loadComponent: () =>
+      import('./features/admin/pages/dashboard/dashboard').then((m) => m.AdminDashboard),
+  },
+  {
+    path: 'login',
+    loadComponent: () => import('./features/auth/pages/login/login').then((m) => m.LoginComponent),
+  },
+  {
+    path: 'auth/callback',
+    loadComponent: () => import('./features/auth/pages/login/login').then((m) => m.LoginComponent),
+  },
+  {
+    path: 'jobs',
+    canActivate: [authGuard],
+    loadComponent: () => import('./features/jobs/pages/jobs-page').then((m) => m.JobsPage),
+  },
+   {
+    path: '**',
+    loadComponent: () =>
+      import('./features/errors/pages/not-found/not-found').then((m) => m.NotFoundPage),
+  },
+];

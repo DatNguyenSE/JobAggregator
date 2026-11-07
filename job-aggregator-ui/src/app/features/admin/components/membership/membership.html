@@ -1,0 +1,102 @@
+<section>
+  <h2>Gói người dùng</h2>
+  <p>Cấp Pro không cấp quyền Admin. Thời điểm nhập bên dưới dùng múi giờ trình duyệt.</p>
+  <p role="status">{{ message }}</p>
+  <button (click)="load(page)" [disabled]="busy">Tải lại</button>
+  @if (selected) {
+    <form #planEditor #planForm="ngForm" (ngSubmit)="planForm.valid && save()" [attr.aria-busy]="busy">
+      <h3>Đổi gói tài khoản</h3>
+      <p>Tài khoản: <strong>{{ selected.email || selected.displayName || selected.cognitoSub }}</strong></p>
+      <p>Gói đang lưu: {{ selected.subscription?.planCode || 'Free' }}. Chọn Pro, nhập ngày hết hạn và lý do rồi lưu.</p>
+      <fieldset [disabled]="busy">
+      <label
+        >Gói<select name="plan" [(ngModel)]="plan">
+          <option>Free</option>
+          <option>Pro</option>
+        </select></label
+      >
+      @if (plan === 'Pro') {
+        <label
+          >Hết hạn Pro<input type="datetime-local" name="expires" [(ngModel)]="expires" required
+        /></label>
+      }
+      <label>Lý do<input name="reason" [(ngModel)]="reason" required maxlength="500" /></label
+      ><button type="submit" [disabled]="busy || planForm.invalid">{{ busy ? 'Đang lưu…' : 'Lưu gói' }}</button
+      ><button type="button" (click)="selected = null" [disabled]="busy">Hủy</button>
+      </fieldset>
+    </form>
+  }
+  <div class="users">
+    @for (user of users; track user.id) {
+      <article>
+        <strong>{{ userLabel(user) }}</strong>
+        <span class="user-email">{{ user.email || 'Chưa tải được email' }}</span>
+        <small>{{ user.cognitoSub }}</small>
+        <p>
+          {{ user.subscription?.planCode || 'Free' }} · 
+          <strong [style.color]="user.status === 'Suspended' ? 'var(--danger-color)' : 'var(--success-color)'">
+            {{ user.status === 'Suspended' ? 'Bị khóa' : 'Hoạt động' }}
+          </strong>
+        </p>
+        @if (user.subscription?.expiresAt) {
+          <p>Hết hạn: {{ user.subscription?.expiresAt | date: 'dd/MM/yyyy HH:mm' }}</p>
+        }
+        <button (click)="edit(user)" [disabled]="busy">Đổi gói</button>
+        <button 
+          (click)="openStatusModal(user)" 
+          [disabled]="busy || (!user.statusActions?.canSuspend && !user.statusActions?.canActivate)"
+        >
+          {{ user.status === 'Active' ? 'Khóa' : 'Mở khóa' }}
+        </button>
+        @if (!user.statusActions) {
+          <p><small style="color: var(--danger-color);">Cần cập nhật backend</small></p>
+        }
+      </article>
+    }
+  </div>
+  <button (click)="load(page - 1)" [disabled]="busy || page === 1">Trước</button> Trang {{ page }}
+  <button (click)="load(page + 1)" [disabled]="busy || !hasMore">Sau</button>
+  @if (statusSelected) {
+    <form (ngSubmit)="saveStatus()">
+      <h3>{{ statusSelected.status === 'Active' ? 'Khóa' : 'Mở khóa' }} tài khoản</h3>
+      <p>Tài khoản: <strong>{{ statusSelected.email || statusSelected.displayName || statusSelected.cognitoSub }}</strong></p>
+      <label>Lý do bắt buộc<input name="statusReason" [(ngModel)]="statusReason" required maxlength="500" /></label>
+      <button [disabled]="busy">Lưu thay đổi</button>
+      <button type="button" (click)="statusSelected = null" [disabled]="busy">Hủy</button>
+    </form>
+  }
+</section>
+@if (policy) {
+  <section>
+    <h2>Hạn mức Pro mỗi ngày</h2>
+    <p>
+      Reset 00:00 giờ Việt Nam. Cào lại cùng nhóm không tốn thêm suất nhóm. Hạn mức mới áp dụng cho
+      những yêu cầu cào tiếp theo.
+    </p>
+    <form (ngSubmit)="savePolicy()">
+      <label
+        >Số nhóm/ngày<input
+          type="number"
+          name="groups"
+          [(ngModel)]="policy.facebookGroupLimit"
+          min="1"
+          max="1000"
+          required /></label
+      ><label
+        >Số bài/lượt<input
+          type="number"
+          name="posts"
+          [(ngModel)]="policy.postsPerRun"
+          min="1"
+          max="500"
+          required /></label
+      ><label
+        >Lý do thay đổi<input
+          name="policyReason"
+          [(ngModel)]="policyReason"
+          maxlength="500"
+          required /></label
+      ><button [disabled]="busy">Lưu hạn mức</button>
+    </form>
+  </section>
+}

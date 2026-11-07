@@ -1,0 +1,82 @@
+.account-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  padding: 1rem 1.5rem;
+  background: var(--surface-color);
+  border-bottom: 1px solid var(--border-color);
+  color: var(--text-main);
+  box-shadow: var(--shadow-sm);
+  
+  strong {
+    font-size: 1.1rem;
+    color: var(--primary-color);
+  }
+  
+  a {
+    font-size: 0.9rem;
+    font-weight: 500;
+    color: var(--text-muted);
+    
+    &:hover {
+      color: var(--primary-color);
+    }
+  }
+  
+  & > div {
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+    flex-wrap: wrap;
+    font-size: 0.9rem;
+    margin-left: auto;
+  }
+  
+  .role {
+    background: var(--primary-light);
+    color: var(--primary-color);
+    padding: 0.25rem 0.6rem;
+    border-radius: var(--radius-sm);
+    font-weight: 600;
+    font-size: 0.8rem;
+  }
+  
+  button {
+    background: transparent;
+    color: var(--text-main);
+    border: 1px solid var(--border-color);
+    padding: 0.4rem 0.8rem;
+    font-size: 0.85rem;
+    
+    &:hover {
+      background: #f1f5f9;
+      transform: none;
+      box-shadow: none;
+    }
+  }
+}
+
+.app-notice {
+  padding: 1rem 1.5rem;
+  background: var(--warning-bg);
+  color: var(--warning-text);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid #fcd34d;
+  
+  button {
+    background: transparent;
+    border: 1px solid #d97706;
+    color: #d97706;
+    padding: 0.3rem 0.7rem;
+    font-size: 0.8rem;
+    
+    &:hover {
+      background: #d97706;
+      color: white;
+    }
+  }
+}

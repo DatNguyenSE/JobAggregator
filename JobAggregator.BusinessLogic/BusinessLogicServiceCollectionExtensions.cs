@@ -1,4 +1,6 @@
 using Amazon.SQS;
+using Amazon.S3;
+using Amazon.Runtime;
 using JobAggregator.BusinessLogic.Services;
 using JobAggregator.BusinessLogic.Services.Interfaces;
 using Microsoft.Extensions.DependencyInjection;
@@ -16,9 +18,18 @@ namespace JobAggregator.BusinessLogic
             services.AddScoped<IDataFetcherService, DataFetcherService>();
             services.AddScoped<IS3StorageService, S3StorageService>();
             
-            // Đăng ký AWS Clients (Tự động lấy thông tin xác thực từ AWS IAM Role của Lambda)
-            services.AddSingleton<IAmazonSQS>(new AmazonSQSClient());
-            services.AddSingleton<Amazon.S3.IAmazonS3>(new Amazon.S3.AmazonS3Client());
+            // Đăng ký AWS Clients an toàn (Tự động fallback AnonymousCredentials khi local chưa có credentials)
+            services.AddSingleton<IAmazonSQS>(sp =>
+            {
+                try { return new AmazonSQSClient(Amazon.RegionEndpoint.APSoutheast1); }
+                catch { return new AmazonSQSClient(new AnonymousAWSCredentials(), Amazon.RegionEndpoint.APSoutheast1); }
+            });
+
+            services.AddSingleton<IAmazonS3>(sp =>
+            {
+                try { return new AmazonS3Client(Amazon.RegionEndpoint.APSoutheast1); }
+                catch { return new AmazonS3Client(new AnonymousAWSCredentials(), Amazon.RegionEndpoint.APSoutheast1); }
+            });
 
             return services;
         }

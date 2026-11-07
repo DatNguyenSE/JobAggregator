@@ -9,6 +9,7 @@ using Amazon.SQS.Model;
 using JobAggregator.BusinessLogic.DTOs;
 using JobAggregator.BusinessLogic.Services.Interfaces;
 using JobAggregator.BusinessLogic.Services.Scrapers;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace JobAggregator.BusinessLogic.Services
 {
@@ -18,13 +19,15 @@ namespace JobAggregator.BusinessLogic.Services
         private readonly AppDbContext _db;
         private readonly IAmazonSQS _sqsClient;
         private readonly string _aiQueueUrl;
+        private readonly IServiceProvider? _serviceProvider;
 
-        public DataFetcherService(IS3StorageService s3StorageService, IAmazonSQS sqsClient, AppDbContext db)
+        public DataFetcherService(IS3StorageService s3StorageService, IAmazonSQS sqsClient, AppDbContext db, IServiceProvider? serviceProvider = null)
         {
             _s3StorageService = s3StorageService;
             _db = db;
             _sqsClient = sqsClient;
             _aiQueueUrl = Environment.GetEnvironmentVariable("AI_PROCESSING_QUEUE_URL") ?? "";
+            _serviceProvider = serviceProvider;
         }
 
         public class ScrapingPayload
@@ -33,16 +36,9 @@ namespace JobAggregator.BusinessLogic.Services
         }
 
         // LUỒNG 2 - CÀO DỮ LIỆU:
-        // DataFetcherFunction gọi hàm này khi nhận message từ ScrapingQueue.
-        // JobSearchService đã tra DB và tính số lượng thiếu trước khi message đến đây.
-        // Hàm chọn scraper, cào đúng số lượng thiếu rồi chuyển kết quả sang AIProcessingQueue.
         public async Task ProcessScrapingRequestAsync(string rawMessageBody)
         {
-            // rawMessageBody là JSON do JobSearchService đóng gói, ví dụ:
-            // {"Criteria":{"Keyword":"developer","MaxJobs":10,"Sources":["vieclam24h"]}}
-            // Cho phép tên thuộc tính JSON khác chữ hoa/thường với class C#.
             var options = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
-            // Deserialize chuỗi JSON thành đối tượng C# để đọc Criteria qua các property.
             var sqsPayload = JsonSerializer.Deserialize<ScrapingPayload>(rawMessageBody, options);
             
             if (sqsPayload == null || sqsPayload.Criteria == null) return;
@@ -51,22 +47,21 @@ namespace JobAggregator.BusinessLogic.Services
             if (!criteria.RequestId.HasValue) throw new InvalidOperationException("Missing persisted run ID.");
             var run = await _db.JobSearchRequests.FindAsync(criteria.RequestId.Value)
                 ?? throw new InvalidOperationException("Unknown scrape run.");
+            criteria = JsonSerializer.Deserialize<SearchCriteriaDto>(run.CriteriaJson) ?? throw new InvalidOperationException("Invalid persisted criteria.");
+
             // A recorded raw artifact lets queue retries resume processing without paying for another scrape.
             if (run.RawDataKey != null)
             {
                 if (run.Status is "complete" or "partial" or "failed") return;
-                await _sqsClient.SendMessageAsync(new SendMessageRequest { QueueUrl = _aiQueueUrl,
-                    MessageBody = JsonSerializer.Serialize(new { Criteria = criteria,
-                        SourceResults = new[] { JsonSerializer.Serialize(new { Kind = "s3-source", Key = run.RawDataKey }) },
-                        Errors = Array.Empty<string>(), ScrapedAt = run.StartedAt }) });
+                await DispatchAIProcessingAsync(criteria, new[] { JsonSerializer.Serialize(new { Kind = "s3-source", Key = run.RawDataKey }) }, Array.Empty<string>(), run.StartedAt);
                 return;
             }
+
             var claimed = await _db.JobSearchRequests.Where(r => r.Id == run.Id && r.Status == "pending")
                 .ExecuteUpdateAsync(update => update.SetProperty(r => r.Status, "scraping").SetProperty(r => r.StartedAt, DateTime.UtcNow));
             if (claimed == 0) return; // Never silently start a second paid crawl on redelivery.
             await _db.Entry(run).ReloadAsync();
             int maxJobs = criteria.MaxJobs > 0 ? criteria.MaxJobs : 5;
-            // Cho phép nhiều nguồn; mặc định Vieclam24h nếu danh sách rỗng.
             var sources = (criteria.Sources ?? Array.Empty<string>()).Select(s => s.Trim().ToLowerInvariant()).Distinct().ToList();
             if (sources.Count == 0) sources.Add("vieclam24h");
 
@@ -76,31 +71,25 @@ namespace JobAggregator.BusinessLogic.Services
             var scrapedAt = DateTime.UtcNow;
             var results = new System.Collections.Generic.List<string>();
             var errors = new System.Collections.Generic.List<string>();
-            // results chứa một chuỗi JSON cho mỗi nguồn; errors gom lỗi theo nguồn.
-            // scrapedAt đi tiếp tới DB để đánh dấu độ mới của cả lô dữ liệu.
 
             foreach (var source in sources)
             {
                 try
                 {
-                    // Strategy cho phép gọi chung một interface dù cách cào mỗi nguồn khác nhau.
                     IJobScraperStrategy scraper = source switch
                     {
-                        // Vieclam24h và Facebook có strategy riêng; nguồn website khác dùng fallback.
                         "vieclam24h" => new ViecLam24hScraper(),
                         "facebook" => new FacebookGroupScraper(apifyClient, apifyApiKey, async id => { run.ApifyRunId = id; await _db.SaveChangesAsync(); }),
                         _ => new ApifyFallbackScraper(source, apifyApiKey)
                     };
 
                     Console.WriteLine($"[ScraperSelected] Request={criteria.RequestId}, Source={source}, Strategy={scraper.GetType().Name}");
-                    // maxJobs là phần còn thiếu do JobSearchService tính, không luôn là tổng user yêu cầu.
                     var scrapedData = await scraper.ScrapeJobsAsJsonAsync(criteria, maxJobs);
                     var key = await _s3StorageService.UploadJsonAsync(scrapedData);
                     run.RawDataKey = key;
                     run.Status = "processing";
                     await _db.SaveChangesAsync();
                     results.Add(JsonSerializer.Serialize(new { Kind = "s3-source", Key = key }));
-                    
                 }
                 catch (Exception ex)
                 {
@@ -110,13 +99,63 @@ namespace JobAggregator.BusinessLogic.Services
                         : $"Không thể lấy dữ liệu từ {source}. Vui lòng thử lại sau.");
                 }
             }
-            // Gửi một envelope sang AIProcessingQueue, kể cả khi kết quả rỗng hoặc có lỗi.
-            // Queue này kích hoạt AIProcessorFunction để chuẩn hóa/lưu DB, không quyết định cào bù lần nữa.
-            await _sqsClient.SendMessageAsync(new SendMessageRequest
+
+            await DispatchAIProcessingAsync(criteria, results, errors, scrapedAt);
+        }
+
+        private async Task DispatchAIProcessingAsync(SearchCriteriaDto criteria, System.Collections.Generic.IEnumerable<string> results, System.Collections.Generic.IEnumerable<string> errors, DateTime? scrapedAt)
+        {
+            var errorList = errors.ToList();
+            var resultList = results.ToList();
+
+            // Nếu có cấu hình SQS (môi trường AWS Production) -> Gửi qua SQS
+            if (!string.IsNullOrWhiteSpace(_aiQueueUrl))
             {
-                QueueUrl = _aiQueueUrl,
-                MessageBody = JsonSerializer.Serialize(new { Criteria = criteria, SourceResults = results, Errors = errors, ScrapedAt = scrapedAt })
-            });
+                try
+                {
+                    await _sqsClient.SendMessageAsync(new SendMessageRequest
+                    {
+                        QueueUrl = _aiQueueUrl,
+                        MessageBody = JsonSerializer.Serialize(new { Criteria = criteria, SourceResults = resultList, Errors = errorList, ScrapedAt = scrapedAt })
+                    });
+                    return;
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"[SQS Dispatch Notice] Không thể gửi tới SQS: {ex.Message}. Chuyển sang xử lý trực tiếp...");
+                }
+            }
+
+            // Fallback khi chạy Local: Tự động chạy bóc tách trực tiếp
+            if (_serviceProvider != null)
+            {
+                try
+                {
+                    using var scope = _serviceProvider.CreateScope();
+                    var aiProcessor = scope.ServiceProvider.GetRequiredService<IAiJobProcessorService>();
+                    var searchService = scope.ServiceProvider.GetRequiredService<IJobSearchService>();
+
+                    foreach (var raw in resultList)
+                    {
+                        var sourceJson = raw;
+                        using var source = JsonDocument.Parse(raw);
+                        if (source.RootElement.ValueKind == JsonValueKind.Object &&
+                            source.RootElement.TryGetProperty("Kind", out var kind) && kind.GetString() == "s3-source")
+                        {
+                            var storage = scope.ServiceProvider.GetRequiredService<IS3StorageService>();
+                            sourceJson = await storage.DownloadJsonAsync(source.RootElement.GetProperty("Key").GetString()!);
+                        }
+                        await aiProcessor.ProcessJobDataAsync(sourceJson, criteria, scrapedAt);
+                    }
+
+                    await searchService.FinishAsync(criteria.RequestId, errorList.Count > 0 ? string.Join(" ", errorList) : null);
+                    Console.WriteLine($"[Local Processing Done] Request {criteria.RequestId} hoàn thành trực tiếp tại Local!");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"[Local Direct AI Processing Error] {ex}");
+                }
+            }
         }
     }
 }

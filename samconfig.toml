@@ -4,10 +4,10 @@ version = 0.1
 stack_name = "job-aggregator-mvp"
 resolve_s3 = true
 s3_prefix = "job-aggregator-mvp"
-region = "ap-southeast-1"
 confirm_changeset = true
 capabilities = "CAPABILITY_IAM"
 image_repositories = []
+parameter_overrides = "AuthCallbackUrl=\"http://localhost:4200/auth/callback\" AuthLogoutUrl=\"http://localhost:4200/\" GoogleOAuthSecretName=\"job-aggregator/dev/google-oauth\" FrontendOrigin=\"http://localhost:4200\""
 
 [default.global.parameters]
 region = "ap-southeast-1"

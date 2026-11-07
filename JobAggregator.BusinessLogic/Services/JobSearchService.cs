@@ -19,7 +19,7 @@ public class JobSearchService : IJobSearchService
     { _repository = repository; _sqs = sqs; _catalog = catalog; _db = db; }
 
     public Task<JobSearchResponse> SearchJobsAsync(SearchCriteriaDto criteria) => _catalog.ReadAsync(criteria);
-    public Task<JobSearchResponse?> GetStatusAsync(Guid requestId) => _catalog.StatusAsync(requestId);
+    public Task<JobSearchResponse?> GetStatusAsync(Guid requestId) => _catalog.StatusAsync(requestId, "worker", true);
 
     public async Task FinishAsync(Guid? requestId, string? error = null)
     {
