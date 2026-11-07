@@ -4,6 +4,7 @@ public class JobSearchResponse
 {
     public int Page { get; set; } = 1;
     public bool HasMore { get; set; }
+    public bool CanRetry { get; set; }
     public int FetchedCount { get; set; }
     public int InsertedCount { get; set; }
     public int UpdatedCount { get; set; }

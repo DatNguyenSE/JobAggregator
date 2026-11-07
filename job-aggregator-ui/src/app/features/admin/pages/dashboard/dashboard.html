@@ -1,0 +1,53 @@
+<div class="admin-layout">
+  <aside aria-label="Điều hướng quản trị">
+    <div class="admin-brand">Quản trị</div>
+    <p>JobAggregator</p>
+    <nav>
+      <button [class.active]="section() === 'membership'" (click)="section.set('membership')">
+        Người dùng & gói Pro
+      </button>
+      <button [class.active]="section() === 'overview'" (click)="section.set('overview')">
+        Tổng quan</button
+      ><button [class.active]="section() === 'scraping'" (click)="section.set('scraping')">
+        Quản lý nguồn & cào dữ liệu</button
+      ><a routerLink="/">Xem trang người dùng</a>
+    </nav>
+  </aside>
+  <main>
+    <header>
+      <p>Không gian quản trị</p>
+      <h1>{{ section() === 'overview' ? 'Dashboard' : 'Nguồn dữ liệu' }}</h1>
+      <span>Quản lý dữ liệu tuyển dụng và các tác vụ cập nhật.</span>
+    </header>
+    @if (section() === 'overview') {
+      <section class="welcome">
+        <h2>Chào quản trị viên</h2>
+        <p>
+          Bạn đang sử dụng quyền Admin. Các công cụ cào và xử lý lại dữ liệu được đặt trong khu vực
+          quản trị riêng.
+        </p>
+        <button class="primary" (click)="section.set('scraping')">Quản lý nguồn dữ liệu</button>
+      </section>
+      <div class="panels">
+        <section>
+          <h2>Quyền quản trị</h2>
+          <p>
+            Truy cập dashboard, cào dữ liệu và xử lý lại tác vụ lỗi. API kiểm tra quyền Admin cho
+            từng yêu cầu.
+          </p>
+        </section>
+        <section>
+          <h2>Gói Pro là gói người dùng</h2>
+          <p>
+            Pro không có quyền truy cập dashboard hoặc quản trị. Pro cào Facebook theo hạn mức mỗi
+            ngày; không có quyền quản trị.
+          </p>
+        </section>
+      </div>
+    } @else if (section() === 'membership') {
+      <app-membership />
+    } @else {
+      <app-job-workspace [adminWorkspace]="true" />
+    }
+  </main>
+</div>

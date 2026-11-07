@@ -1,0 +1,147 @@
+.admin-layout {
+  display: flex;
+  min-height: 100vh;
+  background-color: var(--bg-color);
+}
+
+aside {
+  width: 260px;
+  background-color: var(--surface-color);
+  border-right: 1px solid var(--border-color);
+  padding: 2rem 1rem;
+  display: flex;
+  flex-direction: column;
+  box-shadow: var(--shadow-sm);
+  
+  .admin-brand {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--primary-color);
+    margin-bottom: 0.25rem;
+  }
+  
+  p {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    margin-bottom: 2rem;
+  }
+  
+  nav {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    
+    button, a {
+      display: block;
+      width: 100%;
+      text-align: left;
+      padding: 0.75rem 1rem;
+      background: transparent;
+      color: var(--text-main);
+      border-radius: var(--radius-sm);
+      border: none;
+      font-size: 0.95rem;
+      font-weight: 500;
+      transition: all 0.2s;
+      box-shadow: none;
+      text-decoration: none;
+      
+      &:hover {
+        background: #f1f5f9;
+        transform: none;
+      }
+      
+      &.active {
+        background: var(--primary-light);
+        color: var(--primary-color);
+        font-weight: 600;
+      }
+    }
+  }
+}
+
+main {
+  flex: 1;
+  padding: 2.5rem;
+  overflow-y: auto;
+  
+  header {
+    margin-bottom: 2.5rem;
+    
+    p {
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 0.25rem;
+    }
+    
+    h1 {
+      font-size: 2rem;
+      color: var(--text-main);
+      margin-bottom: 0.5rem;
+    }
+    
+    span {
+      color: var(--text-muted);
+    }
+  }
+}
+
+.welcome {
+  background: linear-gradient(135deg, var(--primary-color), var(--primary-hover));
+  color: white;
+  padding: 2rem;
+  border-radius: var(--radius-lg);
+  margin-bottom: 2rem;
+  box-shadow: var(--shadow-md);
+  
+  h2 {
+    color: white;
+    font-size: 1.5rem;
+    margin-bottom: 0.5rem;
+  }
+  
+  p {
+    opacity: 0.9;
+    max-width: 600px;
+    margin-bottom: 1.5rem;
+  }
+  
+  button.primary {
+    background: white;
+    color: var(--primary-color);
+    border: none;
+    font-weight: 600;
+    
+    &:hover {
+      background: #f8fafc;
+    }
+  }
+}
+
+.panels {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 1.5rem;
+  
+  section {
+    background: var(--surface-color);
+    padding: 1.5rem;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border-color);
+    box-shadow: var(--shadow-sm);
+    
+    h2 {
+      font-size: 1.1rem;
+      margin-bottom: 0.75rem;
+    }
+    
+    p {
+      color: var(--text-muted);
+      font-size: 0.9rem;
+      line-height: 1.5;
+      margin: 0;
+    }
+  }
+}

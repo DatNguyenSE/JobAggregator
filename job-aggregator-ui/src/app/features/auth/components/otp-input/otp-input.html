@@ -1,0 +1,18 @@
+<div class="otp-input-container">
+  <input
+    #digitInput
+    *ngFor="let d of digits; let i = index; trackBy: trackByFn"
+    type="text"
+    inputmode="numeric"
+    pattern="[0-9]*"
+    maxlength="6"
+    [disabled]="disabled"
+    [value]="digits[i]"
+    (input)="onInput($event, i)"
+    (keydown)="onKeyDown($event, i)"
+    (paste)="onPaste($event)"
+    (focus)="onTouched()"
+    class="otp-digit"
+    autocomplete="one-time-code"
+  />
+</div>

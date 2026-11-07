@@ -3,16 +3,39 @@ using Amazon.SQS;
 using Amazon.SQS.Model;
 using JobAggregator.BusinessLogic.DTOs;
 using JobAggregator.BusinessLogic.Mappings;
+using JobAggregator.BusinessLogic.Services.Interfaces;
 using JobAggregator.BusinessLogic.Services.Scrapers;
 using JobAggregator.DataAccess.Data;
 using JobAggregator.DataAccess.Entities;
 using JobAggregator.DataAccess.Repositories;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace JobAggregator.BusinessLogic.Services;
 
-public sealed class JobCatalogService(AppDbContext db, IAmazonSQS sqs)
+public sealed class JobCatalogService(AppDbContext db, IAmazonSQS sqs, IServiceProvider? serviceProvider = null)
 {
+    public async Task<RunHistoryResponse> HistoryAsync(string ownerId, int page = 1, CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(ownerId)) throw new ScrapeAccessException("Thiếu danh tính người dùng.");
+        page = Math.Clamp(page, 1, 10000);
+        // Personal history is always owner-scoped, including administrators.
+        var rows = await db.JobSearchRequests.AsNoTracking()
+            .Where(r => r.OwnerId == ownerId)
+            .OrderByDescending(r => r.CreatedAt).ThenByDescending(r => r.Id)
+            .Skip((page - 1) * 20).Take(21)
+            .Select(r => new RunHistoryItem {
+                Id = r.Id, Platform = r.Platform,
+                GroupName = r.FacebookGroup == null ? null : r.FacebookGroup.Name,
+                CreatedAt = r.CreatedAt, CompletedAt = r.CompletedAt,
+                Status = r.Status, Message = r.Message, RequestedLimit = r.RequestedLimit,
+                FetchedCount = r.FetchedCount, InsertedCount = r.InsertedCount,
+                UpdatedCount = r.UpdatedCount, FailedCount = r.FailedCount,
+                CanRetry = r.RawDataKey != null && (r.Status == "partial" || r.Status == "failed")
+            }).ToListAsync(ct);
+        return new RunHistoryResponse(rows.Take(20).ToArray(), page, rows.Count > 20);
+    }
+
     public async Task<object> GroupsAsync(int page = 1)
     {
         page = Math.Clamp(page, 1, 10000);
@@ -53,13 +76,13 @@ public sealed class JobCatalogService(AppDbContext db, IAmazonSQS sqs)
         return sources[0];
     }
 
-    public async Task<JobSearchResponse> StartAsync(SearchCriteriaDto criteria, string idempotencyKey)
+    public async Task<JobSearchResponse> StartAsync(SearchCriteriaDto criteria, string idempotencyKey, string ownerId, bool isAdmin)
     {
         if (!Guid.TryParse(idempotencyKey, out _)) throw new ArgumentException("Thiếu mã chống gửi lặp hợp lệ.");
         var source = Source(criteria);
         criteria.Keyword = (criteria.Keyword ?? "").Trim();
         if (source == "vieclam24h" && criteria.Keyword.Length == 0) throw new ArgumentException("Nhập từ khóa việc làm.");
-        var cap = int.TryParse(Environment.GetEnvironmentVariable("SCRAPE_MAX_POSTS"), out var max) ? Math.Clamp(max, 1, 500) : 20;
+        var cap = int.TryParse(Environment.GetEnvironmentVariable("SCRAPE_MAX_POSTS"), out var max) ? Math.Clamp(max, 1, 500) : 500;
         if (criteria.MaxJobs < 1 || criteria.MaxJobs > cap) throw new ArgumentException($"Giới hạn hiện tại: 1–{cap} bài/lượt.");
         criteria.Page = 1;
         criteria.ExcludedExternalIds = Array.Empty<string>();
@@ -67,18 +90,37 @@ public sealed class JobCatalogService(AppDbContext db, IAmazonSQS sqs)
             : string.IsNullOrWhiteSpace(criteria.District) ? criteria.Province.Trim() : $"{criteria.District.Trim()}, {criteria.Province.Trim()}";
         criteria.JobType = (criteria.JobType ?? "").Trim();
         criteria.Sources = new[] { source };
+        
+        var queue = Environment.GetEnvironmentVariable("SCRAPING_QUEUE_URL");
+        if(string.IsNullOrWhiteSpace(queue) && serviceProvider == null)
+            throw new InvalidOperationException("Dịch vụ cào chưa được cấu hình.");
+
         // Serialize admin scheduling across API instances; quota checks and insert are atomic.
         await using var tx = await db.Database.BeginTransactionAsync();
         await db.Database.ExecuteSqlRawAsync("SELECT pg_advisory_xact_lock(763412901)");
-        var previous = await db.JobSearchRequests.AsNoTracking().FirstOrDefaultAsync(r => r.OwnerId == "admin" && r.IdempotencyKey == idempotencyKey);
-        if (previous != null) { await tx.CommitAsync(); return await StatusAsync(previous.Id) ?? throw new InvalidOperationException(); }
+        if (await db.AccountIdentities.AnyAsync(i => i.CognitoSub == ownerId))
+            throw new ScrapeAccessException("Tài khoản vừa được liên kết. Hãy tải lại trang trước khi tiếp tục.");
+        var previous = await db.JobSearchRequests.AsNoTracking().FirstOrDefaultAsync(r => r.OwnerId == ownerId && r.IdempotencyKey == idempotencyKey);
+        if (previous != null) { await tx.CommitAsync(); return await StatusAsync(previous.Id,ownerId,isAdmin) ?? throw new InvalidOperationException(); }
         var now = DateTime.UtcNow;
+        AppUser? requester = null;
+        PlanPolicy? policy = null;
+        if (!isAdmin)
+        {
+            requester = await db.AppUsers.SingleOrDefaultAsync(u => u.CognitoSub == ownerId);
+            if(requester == null || requester.Status != AppUserStatus.Active) throw new ScrapeAccessException("Tài khoản không hợp lệ.");
+            var subscription = await db.UserSubscriptions.AsNoTracking().SingleOrDefaultAsync(x=>x.AppUserId==requester.Id);
+            policy = await db.PlanPolicies.AsNoTracking().SingleAsync(x=>x.Code=="Pro");
+            if(!ProAccess.Active(subscription,now) || !policy.ScrapingEnabled) throw new ScrapeAccessException("Bạn cần gói Pro còn hiệu lực để cào dữ liệu.");
+            if(criteria.MaxJobs > policy.PostsPerRun) throw new ScrapeAccessException($"Pro được cào tối đa {policy.PostsPerRun} bài/lượt.");
+        }
+
         // Expire abandoned paid runs instead of holding the test UI forever. Never auto-recrawl.
-        await db.JobSearchRequests.Where(r => r.OwnerId == "admin" && (r.Status == "pending" || r.Status == "scraping" || r.Status == "processing")
+        await db.JobSearchRequests.Where(r => r.OwnerId == ownerId && (r.Status == "pending" || r.Status == "scraping" || r.Status == "processing")
             && (r.StartedAt ?? r.CreatedAt) < now.AddMinutes(-30))
             .ExecuteUpdateAsync(update => update.SetProperty(r => r.Status, "failed")
                 .SetProperty(r => r.CompletedAt, now).SetProperty(r => r.Message, "Lượt hết thời gian. Kiểm tra dữ liệu gốc hoặc Apify trước khi cào lại."));
-        if (await db.JobSearchRequests.AnyAsync(r => r.OwnerId == "admin" && (r.Status == "pending" || r.Status == "scraping" || r.Status == "processing")))
+        if (await db.JobSearchRequests.AnyAsync(r => r.OwnerId == ownerId && (r.Status == "pending" || r.Status == "scraping" || r.Status == "processing")))
             throw new InvalidOperationException("Đang có lượt cào/xử lý. Chờ lượt hiện tại kết thúc trước khi cào tiếp.");
         string scope;
         if (source == "facebook")
@@ -93,7 +135,8 @@ public sealed class JobCatalogService(AppDbContext db, IAmazonSQS sqs)
             var url = FacebookGroupScraper.NormalizeGroupUrl(group?.CanonicalUrl ?? criteria.FacebookGroupUrl);
             criteria.FacebookGroupUrl = url;
             _ = FacebookGroupScraper.BuildInput(criteria, criteria.MaxJobs);
-            group ??= await db.FacebookGroups.FirstOrDefaultAsync(g => g.CanonicalUrl == url);
+            var externalId = new Uri(url).Segments.Last().Trim('/');
+            group ??= await db.FacebookGroups.FirstOrDefaultAsync(g => g.CanonicalUrl == url || (g.ExternalGroupId != null && g.ExternalGroupId == externalId));
             if (group == null)
             {
                 var slug = new Uri(url).Segments.Last().Trim('/');
@@ -109,58 +152,118 @@ public sealed class JobCatalogService(AppDbContext db, IAmazonSQS sqs)
             criteria.FacebookGroupId = null;
             scope = "vieclam24h:" + criteria.Keyword.ToLowerInvariant() + ":" + criteria.Location.ToLowerInvariant() + ":" + criteria.JobType.ToLowerInvariant();
         }
+        if(source == "facebook" && requester != null && policy != null)
+        {
+            var day=ProAccess.Day(now);
+            var groupId=criteria.FacebookGroupId!.Value;
+            var used=db.UserFacebookGroups.Where(x=>x.AppUserId==requester.Id && x.UsageDay==day);
+            var already=await used.AnyAsync(x=>x.FacebookGroupId==groupId);
+            if(!ProAccess.WithinGroups(already,await used.CountAsync(),policy.FacebookGroupLimit))
+                throw new ScrapeAccessException($"Đã dùng đủ {policy.FacebookGroupLimit} nhóm hôm nay. Hạn mức reset lúc 00:00 giờ Việt Nam.");
+            if(!already) db.UserFacebookGroups.Add(new UserFacebookGroup {AppUserId=requester.Id,FacebookGroupId=groupId,UsageDay=day,CreatedAt=now});
+        }
         criteria.RequestId = Guid.NewGuid();
         var run = new JobSearchRequest { Id = criteria.RequestId.Value, Platform = source, FacebookGroupId = criteria.FacebookGroupId,
-            OwnerId = "admin", ScopeKey = scope, IdempotencyKey = idempotencyKey, CreatedAt = now,
+            OwnerId = ownerId, ScopeKey = scope, IdempotencyKey = idempotencyKey, CreatedAt = now,
             RequestedLimit = criteria.MaxJobs, CriteriaJson = JsonSerializer.Serialize(criteria) };
         db.JobSearchRequests.Add(run);
         await db.SaveChangesAsync();
         await tx.CommitAsync();
-        try
+
+        if (!string.IsNullOrWhiteSpace(queue))
         {
-            var queue = Environment.GetEnvironmentVariable("SCRAPING_QUEUE_URL");
-            if (string.IsNullOrWhiteSpace(queue)) throw new InvalidOperationException("Missing queue configuration");
-            await sqs.SendMessageAsync(new SendMessageRequest { QueueUrl = queue, MessageBody = JsonSerializer.Serialize(new { Criteria = criteria }) });
+            try
+            {
+                await sqs.SendMessageAsync(new SendMessageRequest { QueueUrl = queue, MessageBody = JsonSerializer.Serialize(new { Criteria = criteria }) });
+            }
+            catch
+            {
+                run.Status = "failed"; run.CompletedAt = DateTime.UtcNow;
+                run.Message = "Không thể gửi yêu cầu cào. Chưa có kết quả mới.";
+                await db.SaveChangesAsync();
+            }
         }
-        catch
+        else if (serviceProvider != null)
+        {
+            // Chế độ Local: Chạy ngầm trực tiếp không cần SQS
+            _ = Task.Run(async () =>
+            {
+                try
+                {
+                    using var scopeService = serviceProvider.CreateScope();
+                    var fetcher = scopeService.ServiceProvider.GetRequiredService<IDataFetcherService>();
+                    await fetcher.ProcessScrapingRequestAsync(JsonSerializer.Serialize(new { Criteria = criteria }));
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"[Local Direct Scrape Error] {ex}");
+                }
+            });
+        }
+        else
         {
             run.Status = "failed"; run.CompletedAt = DateTime.UtcNow;
-            run.Message = "Không thể gửi yêu cầu cào. Chưa có kết quả mới.";
+            run.Message = "Dịch vụ cào chưa được cấu hình.";
             await db.SaveChangesAsync();
         }
-        return await StatusAsync(run.Id) ?? throw new InvalidOperationException();
+
+        return await StatusAsync(run.Id,ownerId,isAdmin) ?? throw new InvalidOperationException();
     }
 
-    public async Task<JobSearchResponse> RetryAsync(Guid id)
+    public async Task<JobSearchResponse> RetryAsync(Guid id, string ownerId, bool isAdmin)
     {
         await using var tx = await db.Database.BeginTransactionAsync();
         await db.Database.ExecuteSqlRawAsync("SELECT pg_advisory_xact_lock(763412901)");
+        if (await db.AccountIdentities.AnyAsync(i => i.CognitoSub == ownerId))
+            throw new ScrapeAccessException("Tài khoản vừa được liên kết. Hãy tải lại trang trước khi tiếp tục.");
         var run = await db.JobSearchRequests.FindAsync(id) ?? throw new ArgumentException("Không tìm thấy lượt cào.");
+        if (!isAdmin && run.OwnerId != ownerId) throw new ScrapeAccessException("Không có quyền truy cập lượt cào.");
         if (run.RawDataKey == null) throw new InvalidOperationException("Chưa có dữ liệu gốc để xử lý lại.");
         if (run.Status is not ("partial" or "failed")) throw new InvalidOperationException("Chỉ xử lý lại lượt đã kết thúc với lỗi.");
-        if (await db.JobSearchRequests.AnyAsync(r => r.Status == "pending" || r.Status == "scraping" || r.Status == "processing"))
+        if (await db.JobSearchRequests.AnyAsync(r => r.OwnerId == run.OwnerId && (r.Status == "pending" || r.Status == "scraping" || r.Status == "processing")))
             throw new InvalidOperationException("Đang có lượt khác chạy.");
         run.Status = "processing"; run.CompletedAt = null; run.StartedAt = DateTime.UtcNow; run.Message = "Đang xử lý lại dữ liệu đã lưu; không gọi Apify.";
         await db.SaveChangesAsync(); await tx.CommitAsync();
         var criteria = JsonSerializer.Deserialize<SearchCriteriaDto>(run.CriteriaJson)!;
-        try
+        
+        var queue = Environment.GetEnvironmentVariable("AI_PROCESSING_QUEUE_URL");
+        if (!string.IsNullOrWhiteSpace(queue))
         {
-            var queue = Environment.GetEnvironmentVariable("AI_PROCESSING_QUEUE_URL");
-            if (string.IsNullOrWhiteSpace(queue)) throw new InvalidOperationException();
-            await sqs.SendMessageAsync(new SendMessageRequest { QueueUrl = queue, MessageBody = JsonSerializer.Serialize(new {
-                Criteria = criteria, SourceResults = new[] { JsonSerializer.Serialize(new { Kind = "s3-source", Key = run.RawDataKey }) },
-                Errors = Array.Empty<string>(), ScrapedAt = run.CreatedAt }) });
+            try
+            {
+                await sqs.SendMessageAsync(new SendMessageRequest { QueueUrl = queue, MessageBody = JsonSerializer.Serialize(new {
+                    Criteria = criteria, SourceResults = new[] { JsonSerializer.Serialize(new { Kind = "s3-source", Key = run.RawDataKey }) },
+                    Errors = Array.Empty<string>(), ScrapedAt = run.CreatedAt }) });
+            }
+            catch { run.Status = "failed"; run.CompletedAt = DateTime.UtcNow; run.Message = "Không thể gửi yêu cầu xử lý lại."; await db.SaveChangesAsync(); }
         }
-        catch { run.Status = "failed"; run.CompletedAt = DateTime.UtcNow; run.Message = "Không thể gửi yêu cầu xử lý lại."; await db.SaveChangesAsync(); }
-        return await StatusAsync(id) ?? throw new InvalidOperationException();
+        else if (serviceProvider != null)
+        {
+            _ = Task.Run(async () =>
+            {
+                try
+                {
+                    using var scopeService = serviceProvider.CreateScope();
+                    var fetcher = scopeService.ServiceProvider.GetRequiredService<IDataFetcherService>();
+                    await fetcher.ProcessScrapingRequestAsync(JsonSerializer.Serialize(new { Criteria = criteria }));
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"[Local Direct Retry Error] {ex}");
+                }
+            });
+        }
+
+        return await StatusAsync(id,ownerId,isAdmin) ?? throw new InvalidOperationException();
     }
 
-    public async Task<JobSearchResponse?> StatusAsync(Guid id)
+    public async Task<JobSearchResponse?> StatusAsync(Guid id, string ownerId, bool isAdmin)
     {
-        var run = await db.JobSearchRequests.AsNoTracking().FirstOrDefaultAsync(r => r.Id == id);
+        var run = await db.JobSearchRequests.AsNoTracking().FirstOrDefaultAsync(r => r.Id == id && (isAdmin || r.OwnerId == ownerId));
         if (run == null) return null;
         var criteria = JsonSerializer.Deserialize<SearchCriteriaDto>(run.CriteriaJson)!;
         var response = await ReadAsync(criteria);
+        response.CanRetry = run.RawDataKey != null && run.Status is "partial" or "failed";
         response.RequestId = id; response.Status = run.Status; response.Message = run.Message;
         response.FetchedCount = run.FetchedCount; response.InsertedCount = run.InsertedCount;
         response.UpdatedCount = run.UpdatedCount; response.UnchangedCount = run.UnchangedCount;

@@ -1,0 +1,416 @@
+@if (isPro && dailyLimits) {
+  <section class="pro-usage" aria-label="Hạn mức Pro">
+    <strong>Pro · Facebook</strong>
+    <p>
+      {{ dailyLimits.groupsUsed }} / {{ dailyLimits.facebookGroupLimit }} nhóm hôm nay · Tối đa
+      {{ dailyLimits.postsPerRun }} bài/lượt.
+    </p>
+    <p>
+      Reset: {{ dailyLimits.resetsAt | date: 'dd/MM/yyyy HH:mm' : '+0700' }} (giờ Việt Nam). Cào lại
+      cùng nhóm không chiếm thêm suất nhóm.
+    </p>
+  </section>
+}
+<div class="job-container">
+  <!-- ══ SEARCH PANEL ══════════════════════════════════════════════════ -->
+  <div class="search-panel">
+    <!-- Tab switcher -->
+    <div class="tab-bar">
+      <button
+        class="tab-btn"
+        [class.active]="activeTab === 'vieclam24h'"
+        (click)="setTab('vieclam24h')"
+      >
+        <span class="tab-icon">💼</span>
+        <span class="tab-label">Việc Làm 24h</span>
+      </button>
+      <button
+        class="tab-btn"
+        [class.active]="activeTab === 'facebook'"
+        (click)="setTab('facebook')"
+      >
+        <span class="tab-icon">📘</span>
+        <span class="tab-label">Facebook Groups</span>
+      </button>
+    </div>
+
+    <section *ngIf="activeTab === 'facebook'" class="group-catalog">
+      <div class="catalog-heading">
+        <h2>Nhóm đã lưu</h2>
+        <button *ngIf="canScrape" type="button" (click)="newGroup()">+ Cào nhóm mới</button>
+      </div>
+      <p>Khám phá và tìm kiếm tin tuyển dụng từ các nhóm đã lưu.</p>
+      <p *ngIf="groupsLoading">Đang tải danh sách nhóm...</p>
+      <p *ngIf="groupMessage">{{ groupMessage }} <button (click)="loadGroups()">Thử lại</button></p>
+      <p *ngIf="!groupsLoading && !groupMessage && !groups.length">Chưa có nhóm đã lưu.</p>
+      <button
+        type="button"
+        class="group-card"
+        *ngFor="let group of groups"
+        (click)="selectGroup(group)"
+        [class.selected]="selectedGroup?.id === group.id"
+      >
+        <strong>{{ group.name }}</strong
+        ><span>{{ group.jobCount }} tin tuyển dụng đã lưu</span>
+        <small *ngIf="group.lastSuccessfulScrapedAt"
+          >Cào thành công: {{ group.lastSuccessfulScrapedAt | date: 'dd/MM/yyyy HH:mm' }}</small
+        >
+        <small *ngIf="!group.lastSuccessfulScrapedAt"
+          >Chưa có lượt cào thành công được ghi nhận</small
+        >
+        <small *ngIf="group.lastFetchedCount !== null && group.lastFetchedCount !== undefined"
+          >Lượt đó lấy {{ group.lastFetchedCount }} bài</small
+        >
+      </button>
+      <div class="pagination" *ngIf="groupPage > 1 || groupsHaveMore">
+        <button [disabled]="groupPage === 1 || groupsLoading" (click)="loadGroups(groupPage - 1)">
+          Trước
+        </button>
+        <span>Trang nhóm {{ groupPage }}</span>
+        <button [disabled]="!groupsHaveMore || groupsLoading" (click)="loadGroups(groupPage + 1)">
+          Sau
+        </button>
+      </div>
+      <div *ngIf="selectedGroup" class="saved-search">
+        <h3>{{ selectedGroup.name }}</h3>
+        <label for="saved-keyword">Tìm nghề trong tin đã lưu</label>
+        <input
+          id="saved-keyword"
+          [(ngModel)]="fbSearchText"
+          (keyup.enter)="searchJobs()"
+          placeholder="Ví dụ: phụ bếp"
+        />
+        <button (click)="searchJobs()" [disabled]="isLoading">Tìm trong nhóm đã lưu</button>
+        <button *ngIf="canScrape" (click)="showScrapeForm = !showScrapeForm">
+          Cào thêm từ nhóm này
+        </button>
+      </div>
+    </section>
+
+    <!-- ── TAB: Vieclam24h ─────────────────────────────────────────── -->
+    <div class="tab-content" *ngIf="activeTab === 'vieclam24h'">
+      <div class="source-badge vl24">
+        <img
+          src="https://vieclam24h.vn/favicon.ico"
+          alt=""
+          class="source-favicon"
+          onerror="this.style.display = 'none'"
+        />
+        Tìm tin đã lưu từ <strong>vieclam24h.vn</strong>
+      </div>
+
+      <!-- Keyword -->
+      <div class="field-group">
+        <label class="field-label">🔍 Từ khóa tìm kiếm <span class="required">*</span></label>
+        <div class="input-wrapper">
+          <input
+            type="text"
+            [(ngModel)]="vl24Keyword"
+            placeholder="Pha chế, Phục vụ, Lập trình viên..."
+            (keyup.enter)="searchJobs()"
+          />
+        </div>
+      </div>
+
+      <!-- Job type -->
+      <div class="field-group">
+        <label class="field-label">💼 Hình thức làm việc</label>
+        <div class="input-wrapper">
+          <select [(ngModel)]="vl24JobType">
+            <option value="">Tất cả hình thức</option>
+            <option value="Part-time">Part-time (Bán thời gian)</option>
+            <option value="Full-time">Full-time (Toàn thời gian)</option>
+            <option value="Sinh viên">Việc làm sinh viên</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Location row -->
+      <div class="field-row">
+        <div class="field-group flex-1">
+          <label class="field-label">📍 Tỉnh / Thành phố</label>
+          <div class="input-wrapper">
+            <select [(ngModel)]="selectedProvince" (change)="onProvinceChange()">
+              <option value="">-- Không bắt buộc --</option>
+              <option *ngFor="let p of provinces" [value]="p.province">{{ p.province }}</option>
+            </select>
+          </div>
+        </div>
+        <div class="field-group flex-1" *ngIf="selectedProvince">
+          <label class="field-label">🏢 Quận / Huyện</label>
+          <div class="input-wrapper">
+            <select [(ngModel)]="selectedDistrict">
+              <option value="">-- Không bắt buộc --</option>
+              <option *ngFor="let d of districts" [value]="d">{{ d }}</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── TAB: Facebook ───────────────────────────────────────────── -->
+    <div class="tab-content" *ngIf="activeTab === 'facebook' && canScrape && showScrapeForm">
+      <div class="source-badge fb">
+        <span class="fb-dot">f</span>
+        Cào từ <strong>Facebook Groups</strong> qua Apify
+      </div>
+
+      <!-- Group URL -->
+      <div class="field-group">
+        <label class="field-label"
+          >🔗 URL Nhóm Facebook công khai <span class="required">*</span></label
+        >
+        <div
+          class="facebook-url-control"
+          (mouseenter)="showFacebookHistory = true"
+          (mouseleave)="showFacebookHistory = false"
+          (focusout)="closeFacebookHistory($event)"
+          (keydown.escape)="showFacebookHistory = false"
+        >
+          <div class="input-wrapper" [class.input-error]="facebookUrlError">
+            <input
+              type="url"
+              [(ngModel)]="facebookGroupUrl"
+              [readOnly]="!!selectedGroup"
+              (ngModelChange)="facebookUrlError = ''; showFacebookHistory = true"
+              (focus)="showFacebookHistory = true"
+              (click)="showFacebookHistory = true"
+              (keyup.enter)="searchJobs()"
+              autocomplete="off"
+              [attr.aria-invalid]="facebookUrlError ? 'true' : null"
+              placeholder="https://www.facebook.com/groups/ten-nhom/"
+            />
+          </div>
+          <div
+            *ngIf="showFacebookHistory && facebookUrlHistory.length"
+            class="facebook-url-history"
+          >
+            <span class="history-label">📌 Nhóm đã dùng gần đây</span>
+            <button
+              type="button"
+              *ngFor="let url of facebookUrlHistory"
+              (click)="selectFacebookUrl(url)"
+            >
+              {{ url }}
+            </button>
+          </div>
+        </div>
+        <p class="field-error" *ngIf="facebookUrlError">⚠️ {{ facebookUrlError }}</p>
+        <small class="field-hint">URL được lưu trên trình duyệt sau khi bấm tìm việc.</small>
+      </div>
+
+      <!-- View option -->
+      <div class="field-row">
+        <div class="field-group flex-1">
+          <label class="field-label">📊 Sắp xếp bài viết</label>
+          <div class="input-wrapper">
+            <select [(ngModel)]="fbViewOption">
+              <option value="CHRONOLOGICAL">🕐 Mới nhất (Chronological)</option>
+              <option value="RECENT_ACTIVITY">🔥 Hoạt động gần đây</option>
+              <option value="TOP_POSTS">⭐ Bài nổi bật</option>
+              <option value="CHRONOLOGICAL_LISTINGS">🛒 Bài mua bán</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Only newer than -->
+      <div class="field-group">
+        <label class="field-label">📆 Chỉ lấy bài mới hơn ngày</label>
+        <div class="input-wrapper">
+          <input type="date" [(ngModel)]="fbOnlyPostsNewerThan" />
+        </div>
+        <small class="field-hint">Để trống nếu không cần lọc theo ngày.</small>
+      </div>
+    </div>
+
+    <!-- ── SHARED: Result limit slider ────────────────────────────────── -->
+    <div
+      class="field-group slider-group"
+      *ngIf="canScrape && (activeTab === 'vieclam24h' || showScrapeForm)"
+    >
+      <div class="slider-header">
+        <label class="field-label">📦 Số bài yêu cầu cào tối đa</label>
+        <span class="slider-value">{{ maxJobs }}</span>
+      </div>
+      <input
+        type="range"
+        min="1"
+        [max]="postLimit"
+        step="1"
+        [(ngModel)]="maxJobs"
+        class="range-slider"
+      />
+      <div class="slider-labels">
+        <span>1</span><span>{{ postLimit }}</span>
+      </div>
+    </div>
+
+    <button
+      *ngIf="activeTab === 'vieclam24h'"
+      class="search-btn"
+      (click)="searchJobs()"
+      [disabled]="isLoading"
+    >
+      Tìm trong dữ liệu đã lưu
+    </button>
+    <button
+      *ngIf="canScrape && (activeTab === 'vieclam24h' || showScrapeForm)"
+      class="search-btn scrape-action"
+      (click)="startScrape()"
+      [disabled]="isLoading"
+    >
+      Cào thêm {{ activeTab === 'facebook' ? 'từ nhóm Facebook' : 'theo tiêu chí này' }}
+    </button>
+    <p class="field-hint" *ngIf="canScrape && (activeTab === 'vieclam24h' || showScrapeForm)">
+      Lượt cào có thể phát sinh chi phí. Số bài lấy được có thể ít hơn giới hạn yêu cầu.
+    </p>
+  </div>
+
+  <!-- ══ LOADING STATE ═════════════════════════════════════════════════ -->
+  <div *ngIf="isLoading" class="ai-status-card">
+    <div class="radar-spinner"></div>
+    <div class="status-text">
+      <h4>Đang xử lý yêu cầu</h4>
+      <p class="animated-dots">{{ message }}</p>
+    </div>
+  </div>
+
+  <!-- ══ MESSAGE / ERROR ═══════════════════════════════════════════════ -->
+  <div *ngIf="message && !isLoading" class="error-alert">
+    {{ message }}
+  </div>
+
+  <button
+    *ngIf="canScrape && (runStatus === 'partial' || runStatus === 'failed')"
+    (click)="retryProcessing()"
+  >
+    Thử xử lý lại dữ liệu đã lấy
+  </button>
+  <div class="pagination" *ngIf="hasSearched && (page > 1 || hasMore)">
+    <button [disabled]="page === 1 || isLoading" (click)="changePage(-1)">Trang trước</button>
+    <span>Trang {{ page }} · {{ jobs.length }} tin tuyển dụng</span>
+    <button [disabled]="!hasMore || isLoading" (click)="changePage(1)">Trang sau</button>
+  </div>
+  <!-- ══ JOB LIST ══════════════════════════════════════════════════════ -->
+  <div class="job-list" *ngIf="jobs.length > 0">
+    <div class="job-card card-panel" 
+         *ngFor="let job of jobs" 
+         [class.expanded]="expandedJobIds.has(job.id)"
+         [class.is-new-job]="newScrapedJobIds.has(job.id)">
+         
+      <div class="new-badge" *ngIf="newScrapedJobIds.has(job.id)">✨ Mới tìm thấy</div>
+      
+      <div class="card-header" (click)="toggleJob(job.id)">
+        <div class="header-main">
+          <h3>{{ job.title }}</h3>
+          <span class="platform-badge">{{ job.platform || 'Unknown' }}</span>
+        </div>
+        <button class="expand-btn" aria-label="Toggle details">
+          <svg *ngIf="!expandedJobIds.has(job.id)" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+          <svg *ngIf="expandedJobIds.has(job.id)" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"></polyline></svg>
+        </button>
+      </div>
+
+      <div class="job-meta-preview" (click)="toggleJob(job.id)">
+        <span *ngIf="job.salaryInfo" class="meta-tag salary-tag">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
+          {{ job.salaryInfo }}
+        </span>
+        <span *ngIf="job.location" class="meta-tag location-tag">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+          {{ job.location }}
+        </span>
+        <span *ngIf="job.roles?.length" class="meta-tag role-tag">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+          {{ job.roles?.join(', ') }}
+        </span>
+      </div>
+
+      <div class="card-body" *ngIf="expandedJobIds.has(job.id)">
+        <div class="detail-section employer-info" *ngIf="job.employerName || job.contactPhone || job.locations?.length">
+          <h4 class="section-title">Thông tin liên hệ</h4>
+          <div class="info-grid-2">
+            <div *ngIf="job.employerName" class="info-item">
+              <span class="label">Nơi làm việc:</span>
+              <span class="value">{{ job.employerName }}</span>
+            </div>
+            <div *ngIf="job.contactPhone" class="info-item">
+              <span class="label">Điện thoại:</span>
+              <a [href]="'tel:' + job.contactPhone" class="value link">{{ job.contactPhone }}</a>
+            </div>
+          </div>
+          <div *ngIf="job.locations?.length" class="location-list mt-2">
+            <span class="label block">Địa chỉ chi tiết:</span>
+            <ul>
+              <li *ngFor="let loc of job.locations">
+                {{ loc.exactAddress ? loc.exactAddress : loc.district ? loc.district + ', ' + loc.province : loc.province }}
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="detail-section general-info" *ngIf="job.gender || job.vacancies || job.workingFormat || job.ageRequirement || job.experience || job.workingHours || job.workingDays">
+          <h4 class="section-title">Yêu cầu & Hình thức</h4>
+          <div class="info-grid-3">
+            <div class="info-item" *ngIf="job.workingFormat">
+              <span class="label">Hình thức:</span> <span class="value">{{ job.workingFormat }}</span>
+            </div>
+            <div class="info-item" *ngIf="job.experience">
+              <span class="label">Kinh nghiệm:</span> <span class="value">{{ job.experience }}</span>
+            </div>
+            <div class="info-item" *ngIf="job.gender">
+              <span class="label">Giới tính:</span> <span class="value">{{ job.gender }}</span>
+            </div>
+            <div class="info-item" *ngIf="job.vacancies">
+              <span class="label">Số lượng:</span> <span class="value">{{ job.vacancies }}</span>
+            </div>
+            <div class="info-item" *ngIf="job.ageRequirement">
+              <span class="label">Độ tuổi:</span> <span class="value">{{ job.ageRequirement }}</span>
+            </div>
+          </div>
+          
+          <div class="time-info mt-3" *ngIf="job.workingHours || job.workingDays">
+            <div *ngIf="job.workingHours" class="info-item text-wrap"><span class="label">Giờ làm:</span> <span class="value">{{ job.workingHours }}</span></div>
+            <div *ngIf="job.workingDays" class="info-item text-wrap mt-1"><span class="label">Ngày làm:</span> <span class="value">{{ job.workingDays }}</span></div>
+          </div>
+        </div>
+
+        <div class="detail-section description" *ngIf="job.jobInfo || job.requirements">
+          <h4 class="section-title">Mô tả & Yêu cầu</h4>
+          <div class="text-content" *ngIf="job.jobInfo">
+            <strong>Mô tả công việc:</strong>
+            <p>{{ job.jobInfo }}</p>
+          </div>
+          <div class="text-content mt-3" *ngIf="job.requirements">
+            <strong>Yêu cầu ứng viên:</strong>
+            <p>{{ job.requirements }}</p>
+          </div>
+        </div>
+
+        <div class="detail-section benefits" *ngIf="job.otherBenefits || job.holidayBonuses">
+          <h4 class="section-title">Quyền lợi</h4>
+          <ul class="benefits-list">
+            <li *ngIf="job.holidayBonuses">{{ job.holidayBonuses }}</li>
+            <li *ngIf="job.otherBenefits" class="text-wrap">{{ job.otherBenefits }}</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="card-footer">
+        <div class="date-badge">
+          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+          Đăng ngày: {{ job.postedDate | date: 'dd/MM/yyyy' }}
+        </div>
+        <div class="action-buttons">
+          <a *ngIf="job.sourceUrl" [href]="job.sourceUrl" target="_blank" rel="noopener noreferrer" class="view-source-btn secondary-btn">
+            Xem bài gốc
+          </a>
+          <a [href]="job.sourceUrl || '#'" target="_blank" rel="noopener noreferrer" class="apply-btn">
+            Ứng tuyển ngay
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

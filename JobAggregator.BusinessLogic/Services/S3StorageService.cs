@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Text.Json;
 using System.Threading.Tasks;
 using Amazon.S3;
@@ -21,10 +22,22 @@ namespace JobAggregator.BusinessLogic.Services
         public async Task<string> UploadJsonAsync(string json)
         {
             var key = $"raw-jobs/facebook/{Guid.NewGuid():N}.json";
-            await _s3Client.PutObjectAsync(new PutObjectRequest
+            try
             {
-                BucketName = _bucketName, Key = key, ContentBody = json, ContentType = "application/json"
-            });
+                await _s3Client.PutObjectAsync(new PutObjectRequest
+                {
+                    BucketName = _bucketName, Key = key, ContentBody = json, ContentType = "application/json"
+                });
+            }
+            catch (Exception ex)
+            {
+                // Fallback khi chạy Local không có AWS credentials hoặc S3 bucket
+                var localDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "temp-storage", "raw-jobs", "facebook");
+                Directory.CreateDirectory(localDir);
+                var localFile = Path.Combine(localDir, Path.GetFileName(key));
+                await File.WriteAllTextAsync(localFile, json);
+                Console.WriteLine($"[S3 Local Fallback] Saved locally: {localFile} (AWS Notice: {ex.Message})");
+            }
             return key;
         }
 
@@ -32,13 +45,27 @@ namespace JobAggregator.BusinessLogic.Services
         {
             if (!key.StartsWith("raw-jobs/facebook/", StringComparison.Ordinal))
                 throw new ArgumentException("Invalid Facebook payload key.", nameof(key));
-            using var response = await _s3Client.GetObjectAsync(_bucketName, key);
-            using var reader = new System.IO.StreamReader(response.ResponseStream);
-            return await reader.ReadToEndAsync();
+            try
+            {
+                using var response = await _s3Client.GetObjectAsync(_bucketName, key);
+                using var reader = new StreamReader(response.ResponseStream);
+                return await reader.ReadToEndAsync();
+            }
+            catch (Exception ex)
+            {
+                // Fallback đọc từ file local
+                var localFile = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "temp-storage", "raw-jobs", "facebook", Path.GetFileName(key));
+                if (File.Exists(localFile))
+                {
+                    return await File.ReadAllTextAsync(localFile);
+                }
+                Console.WriteLine($"[S3 Local Fallback] File not found locally: {localFile} (Error: {ex.Message})");
+                throw;
+            }
         }
+
         public async Task<string> UploadRawDataAsync(string keyword, string rawText, string? imageUrl)
         {
-            // Đóng gói dữ liệu thành JSON
             var payload = new
             {
                 Keyword = keyword,
@@ -60,12 +87,10 @@ namespace JobAggregator.BusinessLogic.Services
 
             try
             {
-                // Thực thi tải file lên AWS S3
                 await _s3Client.PutObjectAsync(putRequest);
             }
-            catch (Exception ex)
+            catch (Exception)
             {
-                // Trong lúc Dev chưa tạo tài nguyên AWS, ta in ra Console để giả lập tiến trình không bị đứt gãy
                 Console.WriteLine($"[MOCK AWS S3] Đã lưu file thành công. Key: {objectKey}");
             }
 

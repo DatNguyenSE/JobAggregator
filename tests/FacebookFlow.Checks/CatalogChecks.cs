@@ -19,7 +19,7 @@ static class CatalogChecks
         await db.Database.MigrateAsync();
         var sqs = new FakeSqs();
         var catalog = new JobCatalogService(db, sqs);
-        var now = DateTime.UtcNow;
+        var now = DateTime.UtcNow; var owner = Guid.NewGuid().ToString();
         var g1 = new FacebookGroup { Id = Guid.NewGuid(), Name = "test-one", CanonicalUrl = "https://www.facebook.com/groups/" + Guid.NewGuid() + "/", CreatedAt = now };
         var g2 = new FacebookGroup { Id = Guid.NewGuid(), Name = "test-two", CanonicalUrl = "https://www.facebook.com/groups/" + Guid.NewGuid() + "/", CreatedAt = now };
         var key = new SearchKeyword { Id = Guid.NewGuid(), Keyword = "", Location = "", JobType = "", LastScrapedAt = now };
@@ -40,14 +40,14 @@ static class CatalogChecks
         Environment.SetEnvironmentVariable("SCRAPING_QUEUE_URL", "https://example.invalid/test");
         Environment.SetEnvironmentVariable("AI_PROCESSING_QUEUE_URL", "https://example.invalid/ai-test");
         criteria.MaxJobs = 3; var token = Guid.NewGuid().ToString();
-        var started = await catalog.StartAsync(criteria, token);
-        var repeated = await catalog.StartAsync(criteria, token);
+        var started = await catalog.StartAsync(criteria, token, owner, true);
+        var repeated = await catalog.StartAsync(criteria, token, owner, true);
         Check(started.RequestId == repeated.RequestId && sqs.Sends == 1, "Idempotent paid scheduling");
         var stored = await db.JobSearchRequests.FindAsync(started.RequestId);
         Check(stored != null && stored.FacebookGroupId == g1.Id && stored.CriteriaJson.Contains("\"Keyword\":\"\""), "Feed crawl clears search keyword");
         stored!.Status = "partial"; stored.RawDataKey = "test/raw.json"; stored.InsertedCount = 1;
         await db.SaveChangesAsync();
-        await catalog.RetryAsync(stored.Id);
+        await catalog.RetryAsync(stored.Id, owner, true);
         Check(sqs.Sends == 2 && sqs.LastQueue!.Contains("ai-test"), "Retry schedules only AI queue");
         var service = new JobSearchService(new JobRepository(db), sqs, catalog, db);
         stored.FailedCount = 0; await service.FinishAsync(stored.Id);

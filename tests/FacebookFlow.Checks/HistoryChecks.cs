@@ -1,0 +1,63 @@
+using Amazon;
+using Amazon.Runtime;
+using Amazon.SQS;
+using Amazon.SQS.Model;
+using JobAggregator.BusinessLogic.Services;
+using JobAggregator.DataAccess.Data;
+using JobAggregator.DataAccess.Entities;
+using Microsoft.EntityFrameworkCore;
+using System.Text.Json;
+
+static class HistoryChecks
+{
+    public static async Task RunAsync()
+    {
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseNpgsql("Host=127.0.0.1;Port=55439;Database=postgres;Username=catalog_test").Options;
+        await using var db = new AppDbContext(options);
+        await db.Database.MigrateAsync();
+        await using var tx = await db.Database.BeginTransactionAsync();
+        var owner = Guid.NewGuid().ToString();
+        var other = Guid.NewGuid().ToString();
+        var now = DateTime.UtcNow;
+        var group = new FacebookGroup { Id = Guid.NewGuid(), Name = "History test group", CanonicalUrl = "https://www.facebook.com/groups/" + Guid.NewGuid() + "/", CreatedAt = now };
+        db.Add(group);
+        var runs = Enumerable.Range(0, 23).Select(i => new JobSearchRequest {
+            Id = Guid.NewGuid(), OwnerId = owner, Platform = "facebook", FacebookGroupId = group.Id,
+            CreatedAt = now.AddMinutes(-i), Status = i == 0 ? "failed" : i == 1 ? "partial" : "complete",
+            RawDataKey = i == 0 ? "private/raw-key" : null, ApifyRunId = "private-provider-id",
+            CriteriaJson = JsonSerializer.Serialize(new { Sources = new[] { "facebook" }, FacebookGroupId = group.Id }),
+            RequestedLimit = 20, FetchedCount = i, InsertedCount = i
+        }).ToArray();
+        db.AddRange(runs);
+        db.Add(new JobSearchRequest { Id = Guid.NewGuid(), OwnerId = other, Platform = "facebook", CreatedAt = now.AddMinutes(1) });
+        db.Add(new JobSearchRequest { Id = Guid.NewGuid(), OwnerId = null, Platform = "facebook", CreatedAt = now.AddMinutes(2) });
+        await db.SaveChangesAsync();
+        using var sqs = new NoQueue();
+        var catalog = new JobCatalogService(db, sqs);
+        var count = 0;
+        void Check(bool ok, string label) { if (!ok) throw new Exception(label); count++; Console.WriteLine("PASS " + label); }
+        var first = await catalog.HistoryAsync(owner);
+        Check(first.Runs.Count == 20 && first.HasMore && first.Page == 1, "History is bounded and paginated");
+        Check(first.Runs.Select(r => r.Id).SequenceEqual(runs.Take(20).Select(r => r.Id)), "Newest-first history excludes other and ownerless runs");
+        var second = await catalog.HistoryAsync(owner, 2);
+        Check(second.Runs.Count == 3 && !second.HasMore && !second.Runs.Any(r => first.Runs.Any(x => x.Id == r.Id)), "Next page has no overlap");
+        Check((await catalog.HistoryAsync(owner, 0)).Page == 1, "Invalid page is bounded");
+        Check((await catalog.HistoryAsync(Guid.NewGuid().ToString())).Runs.Count == 0, "New user has empty history");
+        Check(first.Runs[0].CanRetry && !first.Runs[1].CanRetry && !first.Runs[2].CanRetry, "Retry requires saved raw data and failed or partial status");
+        Check(first.Runs[0].GroupName == group.Name, "Group label loaded by join");
+        var json = JsonSerializer.Serialize(first);
+        Check(!json.Contains("private/raw-key") && !json.Contains("private-provider-id") && !json.Contains(owner), "No internal storage keys, provider IDs or owner claims are exposed");
+        Check(await catalog.StatusAsync(runs[0].Id, other, false) == null, "Other user cannot open history detail");
+        Check((await catalog.StatusAsync(runs[0].Id, owner, false))!.CanRetry, "Owner sees retry eligibility in detail");
+        Check(sqs.Sends == 0, "History and detail do not enqueue scraping");
+        await tx.RollbackAsync();
+        Console.WriteLine($"PASS: {count} history checks against isolated PostgreSQL. Test rows rolled back.");
+    }
+    private sealed class NoQueue() : AmazonSQSClient(new AnonymousAWSCredentials(), RegionEndpoint.APSoutheast1)
+    {
+        public int Sends;
+        public override Task<SendMessageResponse> SendMessageAsync(SendMessageRequest request, CancellationToken cancellationToken = default)
+        { Sends++; throw new Exception("History must never send SQS messages"); }
+    }
+}

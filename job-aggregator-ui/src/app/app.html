@@ -1,2 +1,24 @@
-<app-job-list></app-job-list>
-<router-outlet></router-outlet>
+@if (notice.message()) {
+  <div class="app-notice" role="alert">
+    {{ notice.message() }} <button (click)="notice.dismiss()">Đóng</button>
+  </div>
+}
+@if (auth.user()) {
+  <header class="account-bar">
+    <strong>JobAggregator</strong>
+    @if (auth.isAdmin()) {
+      <a routerLink="/admin">Dashboard quản trị</a><a routerLink="/">Trang người dùng</a>
+    }
+    <a routerLink="/account">Tài khoản & bảo mật</a>
+    <a routerLink="/history">Lịch sử cào</a>
+    <div>
+      <span>{{ auth.email() || auth.user()?.displayName || 'Tài khoản' }}</span
+      ><span class="role">{{ auth.isAdmin() ? 'Admin' : auth.user()?.plan || 'Free' }}</span
+      ><button (click)="logout()" [disabled]="signingOut">Đăng xuất</button>
+    </div>
+  </header>
+  @if (logoutError) {
+    <p role="alert">{{ logoutError }}</p>
+  }
+}
+<router-outlet />

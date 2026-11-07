@@ -22,6 +22,98 @@ namespace JobAggregator.DataAccess.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("JobAggregator.DataAccess.Entities.AdminAudit", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<string>("ActorSub")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<string>("AfterJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("BeforeJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("Target")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedAt");
+
+                    b.ToTable("AdminAudits");
+                });
+
+            modelBuilder.Entity("JobAggregator.DataAccess.Entities.AppUser", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("AvatarUrl")
+                        .HasMaxLength(2048)
+                        .HasColumnType("character varying(2048)");
+
+                    b.Property<string>("CognitoSub")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("DisplayName")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateTime?>("LastLoginAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasDefaultValue("Active");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CognitoSub")
+                        .IsUnique();
+
+                    b.ToTable("AppUsers", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_AppUsers_CognitoSub_NotBlank", "btrim(\"CognitoSub\") <> ''");
+
+                            t.HasCheckConstraint("CK_AppUsers_Status", "\"Status\" IN ('Active', 'Suspended')");
+                        });
+                });
+
             modelBuilder.Entity("JobAggregator.DataAccess.Entities.FacebookGroup", b =>
                 {
                     b.Property<Guid>("Id")
@@ -276,6 +368,53 @@ namespace JobAggregator.DataAccess.Migrations
                     b.ToTable("JobSearchRequests");
                 });
 
+            modelBuilder.Entity("JobAggregator.DataAccess.Entities.PlanPolicy", b =>
+                {
+                    b.Property<string>("Code")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<int>("FacebookGroupLimit")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("PostsPerRun")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("ScrapingEnabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer");
+
+                    b.HasKey("Code");
+
+                    b.ToTable("PlanPolicies", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_PlanPolicy_Code", "\"Code\" IN ('Free','Pro')");
+
+                            t.HasCheckConstraint("CK_PlanPolicy_Limits", "\"FacebookGroupLimit\" BETWEEN 0 AND 1000 AND \"PostsPerRun\" BETWEEN 0 AND 500 AND \"Version\" > 0");
+                        });
+
+                    b.HasData(
+                        new
+                        {
+                            Code = "Free",
+                            FacebookGroupLimit = 0,
+                            PostsPerRun = 0,
+                            ScrapingEnabled = false,
+                            Version = 1
+                        },
+                        new
+                        {
+                            Code = "Pro",
+                            FacebookGroupLimit = 4,
+                            PostsPerRun = 20,
+                            ScrapingEnabled = true,
+                            Version = 1
+                        });
+                });
+
             modelBuilder.Entity("JobAggregator.DataAccess.Entities.SearchKeyword", b =>
                 {
                     b.Property<Guid>("Id")
@@ -303,6 +442,59 @@ namespace JobAggregator.DataAccess.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("SearchKeywords");
+                });
+
+            modelBuilder.Entity("JobAggregator.DataAccess.Entities.UserFacebookGroup", b =>
+                {
+                    b.Property<Guid>("AppUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly>("UsageDay")
+                        .HasColumnType("date");
+
+                    b.Property<Guid>("FacebookGroupId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("AppUserId", "UsageDay", "FacebookGroupId");
+
+                    b.HasIndex("FacebookGroupId");
+
+                    b.ToTable("UserFacebookGroups");
+                });
+
+            modelBuilder.Entity("JobAggregator.DataAccess.Entities.UserSubscription", b =>
+                {
+                    b.Property<Guid>("AppUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("PlanCode")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer");
+
+                    b.HasKey("AppUserId");
+
+                    b.HasIndex("PlanCode");
+
+                    b.ToTable("UserSubscriptions", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Subscription_Expiry", "\"PlanCode\" <> 'Pro' OR \"ExpiresAt\" IS NOT NULL");
+
+                            t.HasCheckConstraint("CK_Subscription_Version", "\"Version\" > 0");
+                        });
                 });
 
             modelBuilder.Entity("JobAggregator.DataAccess.Entities.WebSocketConnection", b =>
@@ -357,6 +549,36 @@ namespace JobAggregator.DataAccess.Migrations
                     b.Navigation("FacebookGroup");
                 });
 
+            modelBuilder.Entity("JobAggregator.DataAccess.Entities.UserFacebookGroup", b =>
+                {
+                    b.HasOne("JobAggregator.DataAccess.Entities.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("AppUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("JobAggregator.DataAccess.Entities.FacebookGroup", null)
+                        .WithMany()
+                        .HasForeignKey("FacebookGroupId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("JobAggregator.DataAccess.Entities.UserSubscription", b =>
+                {
+                    b.HasOne("JobAggregator.DataAccess.Entities.AppUser", null)
+                        .WithOne()
+                        .HasForeignKey("JobAggregator.DataAccess.Entities.UserSubscription", "AppUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("JobAggregator.DataAccess.Entities.PlanPolicy", null)
+                        .WithMany()
+                        .HasForeignKey("PlanCode")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("JobAggregator.DataAccess.Entities.JobPost", b =>
                 {
                     b.Navigation("Locations");
@@ -366,6 +588,37 @@ namespace JobAggregator.DataAccess.Migrations
                 {
                     b.Navigation("JobPosts");
                 });
+
+            modelBuilder.Entity("JobAggregator.DataAccess.Entities.AccountIdentity", b =>
+            {
+                b.Property<string>("CognitoSub").HasMaxLength(128).HasColumnType("character varying(128)");
+                b.Property<Guid>("AppUserId").HasColumnType("uuid");
+                b.Property<string>("Provider").IsRequired().HasMaxLength(20).HasColumnType("character varying(20)");
+                b.Property<DateTime>("CreatedAt").HasColumnType("timestamp with time zone");
+                b.HasKey("CognitoSub");
+                b.HasIndex("AppUserId", "Provider").IsUnique();
+                b.ToTable("AccountIdentities", t => t.HasCheckConstraint("CK_AccountIdentity_Provider", "\"Provider\" = 'Google'"));
+            });
+            modelBuilder.Entity("JobAggregator.DataAccess.Entities.AccountLinkRequest", b =>
+            {
+                b.Property<string>("TicketHash").HasMaxLength(64).HasColumnType("character varying(64)");
+                b.Property<Guid>("AppUserId").HasColumnType("uuid");
+                b.Property<DateTime>("CreatedAt").HasColumnType("timestamp with time zone");
+                b.Property<DateTime>("ExpiresAt").HasColumnType("timestamp with time zone");
+                b.Property<string>("CompletedBySub").HasMaxLength(128).HasColumnType("character varying(128)");
+                b.HasKey("TicketHash");
+                b.HasIndex("AppUserId");
+                b.HasIndex("ExpiresAt");
+                b.ToTable("AccountLinkRequests", t => t.HasCheckConstraint("CK_AccountLinkRequest_Expiry", "\"ExpiresAt\" > \"CreatedAt\""));
+            });
+            modelBuilder.Entity("JobAggregator.DataAccess.Entities.AccountIdentity", b =>
+            {
+                b.HasOne("JobAggregator.DataAccess.Entities.AppUser", null).WithMany().HasForeignKey("AppUserId").OnDelete(DeleteBehavior.Restrict).IsRequired();
+            });
+            modelBuilder.Entity("JobAggregator.DataAccess.Entities.AccountLinkRequest", b =>
+            {
+                b.HasOne("JobAggregator.DataAccess.Entities.AppUser", null).WithMany().HasForeignKey("AppUserId").OnDelete(DeleteBehavior.Restrict).IsRequired();
+            });
 #pragma warning restore 612, 618
         }
     }
