@@ -1,3 +1,4 @@
+using JobAggregator.BusinessLogic.Services.Scraping;
 using System.Text.Json;
 using Amazon.SQS;
 using Amazon.SQS.Model;
@@ -13,14 +14,14 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace JobAggregator.BusinessLogic.Services;
 
-public sealed class JobCatalogService(AppDbContext db, IAmazonSQS sqs, IServiceProvider? serviceProvider = null)
+public sealed class JobCatalogService(AppDbContext db, IAmazonSQS sqs, IServiceProvider? serviceProvider)
 {
     public async Task<RunHistoryResponse> HistoryAsync(string ownerId, int page = 1, CancellationToken ct = default)
     {
         if (string.IsNullOrWhiteSpace(ownerId)) throw new ScrapeAccessException("Thiếu danh tính người dùng.");
         page = Math.Clamp(page, 1, 10000);
         // Personal history is always owner-scoped, including administrators.
-        var rows = await db.JobSearchRequests.AsNoTracking()
+        var rows = await db.ScrapeRuns.AsNoTracking()
             .Where(r => r.OwnerId == ownerId)
             .OrderByDescending(r => r.CreatedAt).ThenByDescending(r => r.Id)
             .Skip((page - 1) * 20).Take(21)
@@ -31,7 +32,7 @@ public sealed class JobCatalogService(AppDbContext db, IAmazonSQS sqs, IServiceP
                 Status = r.Status, Message = r.Message, RequestedLimit = r.RequestedLimit,
                 FetchedCount = r.FetchedCount, InsertedCount = r.InsertedCount,
                 UpdatedCount = r.UpdatedCount, FailedCount = r.FailedCount,
-                CanRetry = r.RawDataKey != null && (r.Status == "partial" || r.Status == "failed")
+                CanRetry = r.RawDataKey != null && (r.Status == ScrapeRunStatus.Partial || r.Status == ScrapeRunStatus.Failed)
             }).ToListAsync(ct);
         return new RunHistoryResponse(rows.Take(20).ToArray(), page, rows.Count > 20);
     }
@@ -43,7 +44,7 @@ public sealed class JobCatalogService(AppDbContext db, IAmazonSQS sqs, IServiceP
             .Skip((page - 1) * 20).Take(21).Select(g => new {
                 g.Id, g.Name, g.CanonicalUrl, g.LastSuccessfulScrapedAt,
                 JobCount = db.JobPosts.Count(j => j.FacebookGroupId == g.Id),
-                LastFetchedCount = db.JobSearchRequests.Where(r => r.FacebookGroupId == g.Id && r.Status == "complete")
+                LastFetchedCount = db.ScrapeRuns.Where(r => r.FacebookGroupId == g.Id && r.Status == ScrapeRunStatus.Complete)
                     .OrderByDescending(r => r.CompletedAt).Select(r => (int?)r.FetchedCount).FirstOrDefault()
             }).ToListAsync();
         return new { Groups = rows.Take(20), Page = page, HasMore = rows.Count > 20 };
@@ -54,13 +55,14 @@ public sealed class JobCatalogService(AppDbContext db, IAmazonSQS sqs, IServiceP
         var source = Source(criteria);
         var page = Math.Clamp(criteria.Page, 1, 10000);
         var size = Math.Clamp(criteria.PageSize, 1, 50);
-        var query = JobSearchQuery.Apply(db.JobPosts.AsNoTracking(), criteria.Keyword ?? "", criteria.Location ?? "",
+        var query = JobSearchQuery.Apply(db.JobPosts.AsNoTracking(), source == "facebook" ? "" : criteria.Keyword ?? "", criteria.Location ?? "",
             criteria.JobType ?? "", null, new[] { source });
         if (source == "facebook")
         {
             if (!criteria.FacebookGroupId.HasValue)
                 return new JobSearchResponse { RequestedCount = size, Page = page };
-            query = query.Where(j => j.FacebookGroupId == criteria.FacebookGroupId);
+            query = query.Where(j => j.FacebookGroupId == criteria.FacebookGroupId)
+                .Where(FacebookJobKeyword.Build(criteria.Keyword));
         }
         var rows = await query.Include(j => j.Locations).OrderByDescending(j => j.PostedDate).ThenBy(j => j.Id)
             .Skip((page - 1) * size).Take(size + 1).ToListAsync();
@@ -100,7 +102,7 @@ public sealed class JobCatalogService(AppDbContext db, IAmazonSQS sqs, IServiceP
         await db.Database.ExecuteSqlRawAsync("SELECT pg_advisory_xact_lock(763412901)");
         if (await db.AccountIdentities.AnyAsync(i => i.CognitoSub == ownerId))
             throw new ScrapeAccessException("Tài khoản vừa được liên kết. Hãy tải lại trang trước khi tiếp tục.");
-        var previous = await db.JobSearchRequests.AsNoTracking().FirstOrDefaultAsync(r => r.OwnerId == ownerId && r.IdempotencyKey == idempotencyKey);
+        var previous = await db.ScrapeRuns.AsNoTracking().FirstOrDefaultAsync(r => r.OwnerId == ownerId && r.IdempotencyKey == idempotencyKey);
         if (previous != null) { await tx.CommitAsync(); return await StatusAsync(previous.Id,ownerId,isAdmin) ?? throw new InvalidOperationException(); }
         var now = DateTime.UtcNow;
         AppUser? requester = null;
@@ -116,17 +118,15 @@ public sealed class JobCatalogService(AppDbContext db, IAmazonSQS sqs, IServiceP
         }
 
         // Expire abandoned paid runs instead of holding the test UI forever. Never auto-recrawl.
-        await db.JobSearchRequests.Where(r => r.OwnerId == ownerId && (r.Status == "pending" || r.Status == "scraping" || r.Status == "processing")
+        await db.ScrapeRuns.Where(r => r.OwnerId == ownerId && (r.Status == ScrapeRunStatus.Pending || r.Status == ScrapeRunStatus.Scraping || r.Status == ScrapeRunStatus.Processing)
             && (r.StartedAt ?? r.CreatedAt) < now.AddMinutes(-30))
-            .ExecuteUpdateAsync(update => update.SetProperty(r => r.Status, "failed")
+            .ExecuteUpdateAsync(update => update.SetProperty(r => r.Status, ScrapeRunStatus.Failed)
                 .SetProperty(r => r.CompletedAt, now).SetProperty(r => r.Message, "Lượt hết thời gian. Kiểm tra dữ liệu gốc hoặc Apify trước khi cào lại."));
-        if (await db.JobSearchRequests.AnyAsync(r => r.OwnerId == ownerId && (r.Status == "pending" || r.Status == "scraping" || r.Status == "processing")))
+        if (await db.ScrapeRuns.AnyAsync(r => r.OwnerId == ownerId && (r.Status == ScrapeRunStatus.Pending || r.Status == ScrapeRunStatus.Scraping || r.Status == ScrapeRunStatus.Processing)))
             throw new InvalidOperationException("Đang có lượt cào/xử lý. Chờ lượt hiện tại kết thúc trước khi cào tiếp.");
         string scope;
         if (source == "facebook")
         {
-            criteria.Keyword = "";
-            criteria.FacebookSearchYear = null;
             FacebookGroup? group = null;
             if (criteria.FacebookGroupId.HasValue)
                 group = await db.FacebookGroups.FindAsync(criteria.FacebookGroupId.Value)
@@ -134,7 +134,7 @@ public sealed class JobCatalogService(AppDbContext db, IAmazonSQS sqs, IServiceP
             if (group == null && string.IsNullOrWhiteSpace(criteria.FacebookGroupUrl)) throw new ArgumentException("Nhập URL nhóm Facebook.");
             var url = FacebookGroupScraper.NormalizeGroupUrl(group?.CanonicalUrl ?? criteria.FacebookGroupUrl);
             criteria.FacebookGroupUrl = url;
-            _ = FacebookGroupScraper.BuildInput(criteria, criteria.MaxJobs);
+            _ = FacebookGroupScraper.BuildInput(FacebookScrapeInput.From(criteria), criteria.MaxJobs);
             var externalId = new Uri(url).Segments.Last().Trim('/');
             group ??= await db.FacebookGroups.FirstOrDefaultAsync(g => g.CanonicalUrl == url || (g.ExternalGroupId != null && g.ExternalGroupId == externalId));
             if (group == null)
@@ -156,17 +156,20 @@ public sealed class JobCatalogService(AppDbContext db, IAmazonSQS sqs, IServiceP
         {
             var day=ProAccess.Day(now);
             var groupId=criteria.FacebookGroupId!.Value;
-            var used=db.UserFacebookGroups.Where(x=>x.AppUserId==requester.Id && x.UsageDay==day);
+            var used=db.FacebookGroupDailyUsages.Where(x=>x.AppUserId==requester.Id && x.UsageDay==day);
             var already=await used.AnyAsync(x=>x.FacebookGroupId==groupId);
             if(!ProAccess.WithinGroups(already,await used.CountAsync(),policy.FacebookGroupLimit))
                 throw new ScrapeAccessException($"Đã dùng đủ {policy.FacebookGroupLimit} nhóm hôm nay. Hạn mức reset lúc 00:00 giờ Việt Nam.");
-            if(!already) db.UserFacebookGroups.Add(new UserFacebookGroup {AppUserId=requester.Id,FacebookGroupId=groupId,UsageDay=day,CreatedAt=now});
+            if(!already) db.FacebookGroupDailyUsages.Add(new FacebookGroupDailyUsage {AppUserId=requester.Id,FacebookGroupId=groupId,UsageDay=day,CreatedAt=now});
         }
         criteria.RequestId = Guid.NewGuid();
-        var run = new JobSearchRequest { Id = criteria.RequestId.Value, Platform = source, FacebookGroupId = criteria.FacebookGroupId,
+        var run = new ScrapeRun { Id = criteria.RequestId.Value, Platform = source, FacebookGroupId = criteria.FacebookGroupId,
             OwnerId = ownerId, ScopeKey = scope, IdempotencyKey = idempotencyKey, CreatedAt = now,
-            RequestedLimit = criteria.MaxJobs, CriteriaJson = JsonSerializer.Serialize(criteria) };
-        db.JobSearchRequests.Add(run);
+            RequestedLimit = criteria.MaxJobs,
+            CriteriaJson = source == "facebook"
+                ? JsonSerializer.Serialize(FacebookScrapeInput.From(criteria))
+                : JsonSerializer.Serialize(Vieclam24hScrapeInput.From(criteria)) };
+        db.ScrapeRuns.Add(run);
         await db.SaveChangesAsync();
         await tx.CommitAsync();
 
@@ -174,11 +177,11 @@ public sealed class JobCatalogService(AppDbContext db, IAmazonSQS sqs, IServiceP
         {
             try
             {
-                await sqs.SendMessageAsync(new SendMessageRequest { QueueUrl = queue, MessageBody = JsonSerializer.Serialize(new { Criteria = criteria }) });
+                await sqs.SendMessageAsync(new SendMessageRequest { QueueUrl = queue, MessageBody = JsonSerializer.Serialize(new ScrapeQueueMessage { RunId = run.Id }) });
             }
             catch
             {
-                run.Status = "failed"; run.CompletedAt = DateTime.UtcNow;
+                run.Status = ScrapeRunStatus.Failed; run.CompletedAt = DateTime.UtcNow;
                 run.Message = "Không thể gửi yêu cầu cào. Chưa có kết quả mới.";
                 await db.SaveChangesAsync();
             }
@@ -192,7 +195,7 @@ public sealed class JobCatalogService(AppDbContext db, IAmazonSQS sqs, IServiceP
                 {
                     using var scopeService = serviceProvider.CreateScope();
                     var fetcher = scopeService.ServiceProvider.GetRequiredService<IDataFetcherService>();
-                    await fetcher.ProcessScrapingRequestAsync(JsonSerializer.Serialize(new { Criteria = criteria }));
+                    await fetcher.ProcessScrapingRequestAsync(JsonSerializer.Serialize(new ScrapeQueueMessage { RunId = run.Id }));
                 }
                 catch (Exception ex)
                 {
@@ -202,7 +205,7 @@ public sealed class JobCatalogService(AppDbContext db, IAmazonSQS sqs, IServiceP
         }
         else
         {
-            run.Status = "failed"; run.CompletedAt = DateTime.UtcNow;
+            run.Status = ScrapeRunStatus.Failed; run.CompletedAt = DateTime.UtcNow;
             run.Message = "Dịch vụ cào chưa được cấu hình.";
             await db.SaveChangesAsync();
         }
@@ -216,26 +219,27 @@ public sealed class JobCatalogService(AppDbContext db, IAmazonSQS sqs, IServiceP
         await db.Database.ExecuteSqlRawAsync("SELECT pg_advisory_xact_lock(763412901)");
         if (await db.AccountIdentities.AnyAsync(i => i.CognitoSub == ownerId))
             throw new ScrapeAccessException("Tài khoản vừa được liên kết. Hãy tải lại trang trước khi tiếp tục.");
-        var run = await db.JobSearchRequests.FindAsync(id) ?? throw new ArgumentException("Không tìm thấy lượt cào.");
+        var run = await db.ScrapeRuns.FindAsync(id) ?? throw new ArgumentException("Không tìm thấy lượt cào.");
         if (!isAdmin && run.OwnerId != ownerId) throw new ScrapeAccessException("Không có quyền truy cập lượt cào.");
         if (run.RawDataKey == null) throw new InvalidOperationException("Chưa có dữ liệu gốc để xử lý lại.");
-        if (run.Status is not ("partial" or "failed")) throw new InvalidOperationException("Chỉ xử lý lại lượt đã kết thúc với lỗi.");
-        if (await db.JobSearchRequests.AnyAsync(r => r.OwnerId == run.OwnerId && (r.Status == "pending" || r.Status == "scraping" || r.Status == "processing")))
+        if (run.Status is not (ScrapeRunStatus.Partial or ScrapeRunStatus.Failed)) throw new InvalidOperationException("Chỉ xử lý lại lượt đã kết thúc với lỗi.");
+        if (await db.ScrapeRuns.AnyAsync(r => r.OwnerId == run.OwnerId && (r.Status == ScrapeRunStatus.Pending || r.Status == ScrapeRunStatus.Scraping || r.Status == ScrapeRunStatus.Processing)))
             throw new InvalidOperationException("Đang có lượt khác chạy.");
-        run.Status = "processing"; run.CompletedAt = null; run.StartedAt = DateTime.UtcNow; run.Message = "Đang xử lý lại dữ liệu đã lưu; không gọi Apify.";
+        run.Status = ScrapeRunStatus.Processing; run.CompletedAt = null; run.StartedAt = DateTime.UtcNow; run.Message = "Đang xử lý lại dữ liệu đã lưu; không gọi Apify.";
         await db.SaveChangesAsync(); await tx.CommitAsync();
-        var criteria = JsonSerializer.Deserialize<SearchCriteriaDto>(run.CriteriaJson)!;
-        
+        var message = JsonSerializer.Serialize(new ScrapeQueueMessage
+        {
+            RunId = run.Id, RawDataKey = run.RawDataKey, ScrapedAt = run.CreatedAt
+        });
+
         var queue = Environment.GetEnvironmentVariable("AI_PROCESSING_QUEUE_URL");
         if (!string.IsNullOrWhiteSpace(queue))
         {
             try
             {
-                await sqs.SendMessageAsync(new SendMessageRequest { QueueUrl = queue, MessageBody = JsonSerializer.Serialize(new {
-                    Criteria = criteria, SourceResults = new[] { JsonSerializer.Serialize(new { Kind = "s3-source", Key = run.RawDataKey }) },
-                    Errors = Array.Empty<string>(), ScrapedAt = run.CreatedAt }) });
+                await sqs.SendMessageAsync(new SendMessageRequest { QueueUrl = queue, MessageBody = message });
             }
-            catch { run.Status = "failed"; run.CompletedAt = DateTime.UtcNow; run.Message = "Không thể gửi yêu cầu xử lý lại."; await db.SaveChangesAsync(); }
+            catch { run.Status = ScrapeRunStatus.Failed; run.CompletedAt = DateTime.UtcNow; run.Message = "Không thể gửi yêu cầu xử lý lại."; await db.SaveChangesAsync(); }
         }
         else if (serviceProvider != null)
         {
@@ -244,8 +248,8 @@ public sealed class JobCatalogService(AppDbContext db, IAmazonSQS sqs, IServiceP
                 try
                 {
                     using var scopeService = serviceProvider.CreateScope();
-                    var fetcher = scopeService.ServiceProvider.GetRequiredService<IDataFetcherService>();
-                    await fetcher.ProcessScrapingRequestAsync(JsonSerializer.Serialize(new { Criteria = criteria }));
+                    var processor = scopeService.ServiceProvider.GetRequiredService<ScrapeProcessingService>();
+                    await processor.ProcessAsync(message);
                 }
                 catch (Exception ex)
                 {
@@ -259,11 +263,14 @@ public sealed class JobCatalogService(AppDbContext db, IAmazonSQS sqs, IServiceP
 
     public async Task<JobSearchResponse?> StatusAsync(Guid id, string ownerId, bool isAdmin)
     {
-        var run = await db.JobSearchRequests.AsNoTracking().FirstOrDefaultAsync(r => r.Id == id && (isAdmin || r.OwnerId == ownerId));
+        var run = await db.ScrapeRuns.AsNoTracking().FirstOrDefaultAsync(r => r.Id == id && (isAdmin || r.OwnerId == ownerId));
         if (run == null) return null;
-        var criteria = JsonSerializer.Deserialize<SearchCriteriaDto>(run.CriteriaJson)!;
+        var criteria = JsonSerializer.Deserialize<SearchCriteriaDto>(run.CriteriaJson) ?? new SearchCriteriaDto();
+        criteria.Sources = [run.Platform];
+        criteria.FacebookGroupId = run.FacebookGroupId ?? criteria.FacebookGroupId;
+        if (run.Platform == "facebook") criteria.Keyword = criteria.FacebookSearchKeyword ?? "";
         var response = await ReadAsync(criteria);
-        response.CanRetry = run.RawDataKey != null && run.Status is "partial" or "failed";
+        response.CanRetry = run.RawDataKey != null && run.Status is ScrapeRunStatus.Partial or ScrapeRunStatus.Failed;
         response.RequestId = id; response.Status = run.Status; response.Message = run.Message;
         response.FetchedCount = run.FetchedCount; response.InsertedCount = run.InsertedCount;
         response.UpdatedCount = run.UpdatedCount; response.UnchangedCount = run.UnchangedCount;

@@ -36,7 +36,7 @@
         }
         <dl>
           <div>
-            <dt>Bài đã lấy</dt>
+            <dt>Bài đưa vào xử lý</dt>
             <dd>{{ run.fetchedCount }}</dd>
           </div>
           <div>
@@ -47,6 +47,18 @@
             <dt>Tin cập nhật</dt>
             <dd>{{ run.updatedCount }}</dd>
           </div>
+          @if (state.unchangedCount) {
+            <div>
+              <dt>Tin không đổi</dt>
+              <dd>{{ state.unchangedCount }}</dd>
+            </div>
+          }
+          @if (state.rejectedCount) {
+            <div>
+              <dt>Không tuyển dụng</dt>
+              <dd>{{ state.rejectedCount }}</dd>
+            </div>
+          }
           <div>
             <dt>Bài xử lý lỗi</dt>
             <dd>{{ run.failedCount }}</dd>
@@ -100,7 +112,7 @@
             {{ labels[run.status] || run.status }}
           </span>
           <span class="counts"
-            >{{ run.fetchedCount }} bài đã lấy · {{ run.insertedCount }} tin mới</span
+            >{{ run.fetchedCount }} bài đưa vào xử lý · {{ run.insertedCount }} tin mới</span
           >
           <button
             type="button"

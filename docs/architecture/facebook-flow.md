@@ -5,19 +5,16 @@ Flow triển khai theo 4 dạng bài trong `job-aggregator-plan.md`.
 URL mặc định: https://www.facebook.com/groups/sinhvientimvieclamthem/
 Người dùng đổi nhóm qua ô URL trên UI; FacebookGroupUrl đi theo request tới scraper. URL được chuẩn hóa bỏ query và fragment. Trình duyệt nhớ 10 URL gần đây. Đã kiểm tra qua Apify ngày 12/09/2026: lấy được 3 bài, 1 bài có ảnh. Khả năng truy cập nhóm có thể thay đổi theo Facebook.
 
-Actor: `apify/facebook-groups-scraper`. Input dùng `startUrls`, `searchGroupKeyword` (từ khóa user nhập), `resultsLimit`, `viewOption: CHRONOLOGICAL`. Token đọc từ `APIFY_API_KEY`, gửi bằng Authorization Bearer. Không cần cookie Facebook.
+Quét bảng tin gọi `apify/facebook-groups-scraper` với `startUrls`, `resultsLimit` và mặc định `viewOption: CHRONOLOGICAL`. Cào theo từ khóa gọi `scrapysocial/facebook-scraper` với `endpoint: group-search-posts`, `groupId` hoặc `groupName`, và `keyword`. Cả hai dùng token `APIFY_API_KEY` và nhóm công khai.
 
 ## Chạy từ ứng dụng
 
-Chọn **Facebook Groups** ở bộ lọc nguồn, hoặc POST `/api/jobs/search`:
+Chọn **Facebook Groups**, nhập URL nhóm công khai và số bài cần quét, hoặc gửi POST `/api/jobs/scrape/facebook`:
 
 ```json
 {
-  "keyword": "nhân viên",
-  "location": "",
-  "jobType": "",
-  "sources": ["facebook"],
-  "maxJobs": 5
+  "facebookGroupUrl": "https://www.facebook.com/groups/vieclamvinhomesgrandpark/",
+  "maxJobs": 4
 }
 ```
 
@@ -27,12 +24,16 @@ Chọn **Facebook Groups** ở bộ lọc nguồn, hoặc POST `/api/jobs/search
 - Text ngắn hoặc thiếu thông tin, có ảnh: tải các ảnh bài đăng, nén JPEG tối đa 1024×1024, gửi text + ảnh cho Bedrock.
 - Chỉ ảnh: gửi ảnh cho Bedrock.
 - Rỗng và không ảnh: bỏ qua.
-- Bài không tuyển dụng/không phù hợp tiêu chí: model trả `[]`.
+- Bài không tuyển dụng: model trả `[]`.
 - Platform, ExternalId, SourceUrl, PostedDate luôn lấy từ bài gốc, không lấy từ model. Loại ID trùng và ExcludedExternalIds trước khi gọi AI.
 - Một bài được lưu thành tối đa một JobPost. Nếu AI trả nhiều vị trí, code gộp tiêu đề và giữ thông tin theo từng vị trí (lương, yêu cầu, liên hệ, giờ làm...), gộp địa chỉ không trùng; không báo lỗi chỉ vì có nhiều vị trí.
 - Lỗi actor, dataset, tải ảnh, S3 hoặc JSON từ AI được báo thành lỗi request, không biến thành thành công rỗng.
 
-Mỗi lần đọc tối đa `min(maxJobs, 20)` bài từ kết quả tìm kiếm trong nhóm để giới hạn chi phí. Đây là số bài khảo sát, không đảm bảo đủ số job phù hợp; chưa tự phân trang ngược toàn bộ lịch sử hoặc triển khai watermark Since. Keyword được trim và gửi nguyên cụm từ vào searchGroupKeyword để actor tìm trong nhóm trước khi cào; AI kiểm tra lại mức phù hợp trên text và ảnh. Từ khóa rỗng bị chặn trước khi gọi Apify. Không tự rút từ khóa xuống một vài ký tự, đổi năm hoặc cào feed khi kết quả rỗng. Theo tài liệu actor, tìm nguyên từ khi không đăng nhập có thể trả rất ít hoặc không có kết quả; không đảm bảo có đủ số job yêu cầu.
+`maxJobs` giới hạn số mục Apify trả về, theo hạn mức của gói. Backend bỏ mục trùng và mục không có nội dung hay ảnh trước khi gửi sang model, nên số bài đưa vào xử lý có thể thấp hơn. Actor lấy bài từ URL gốc của nhóm. Phiên bản 0.0.405 đã ngừng hỗ trợ `searchGroupKeyword`.
+
+Lượt quét bảng tin lưu mọi tin tuyển dụng hợp lệ. Lượt cào theo từ khóa gửi thêm `facebookSearchKeyword` trong request cào và chỉ lưu tin có chức danh hoặc vị trí phù hợp. Giới hạn số bài áp dụng cho đầu vào từ Apify, nên số tin lưu có thể ít hơn. Actor tìm trong nhóm không công bố tùy chọn sắp xếp mới nhất cho chế độ này.
+
+Để tìm theo nghề trong kho tin, chọn nhóm và dùng ô **Tìm trong tin đã lưu**. API `POST /api/jobs/search/facebook` dùng `facebookGroupId` và `keyword` để tra PostgreSQL mà không gọi Apify.
 
 ## Cấu hình và kiểm tra
 

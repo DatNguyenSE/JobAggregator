@@ -1,3 +1,9 @@
+using System.Text.Json;
+using JobAggregator.BusinessLogic;
+using JobAggregator.BusinessLogic.Services.Interfaces;
+using JobAggregator.BusinessLogic.Services.Scraping;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Configuration;
 using Amazon;
 using Amazon.Runtime;
 using Amazon.SQS;
@@ -18,7 +24,7 @@ static class CatalogChecks
         await using var db = new AppDbContext(options);
         await db.Database.MigrateAsync();
         var sqs = new FakeSqs();
-        var catalog = new JobCatalogService(db, sqs);
+        var catalog = new JobCatalogService(db, sqs, serviceProvider: null);
         var now = DateTime.UtcNow; var owner = Guid.NewGuid().ToString();
         var g1 = new FacebookGroup { Id = Guid.NewGuid(), Name = "test-one", CanonicalUrl = "https://www.facebook.com/groups/" + Guid.NewGuid() + "/", CreatedAt = now };
         var g2 = new FacebookGroup { Id = Guid.NewGuid(), Name = "test-two", CanonicalUrl = "https://www.facebook.com/groups/" + Guid.NewGuid() + "/", CreatedAt = now };
@@ -39,24 +45,203 @@ static class CatalogChecks
         Check(sqs.Sends == 0, "Reading never schedules scraping");
         Environment.SetEnvironmentVariable("SCRAPING_QUEUE_URL", "https://example.invalid/test");
         Environment.SetEnvironmentVariable("AI_PROCESSING_QUEUE_URL", "https://example.invalid/ai-test");
-        criteria.MaxJobs = 3; var token = Guid.NewGuid().ToString();
-        var started = await catalog.StartAsync(criteria, token, owner, true);
-        var repeated = await catalog.StartAsync(criteria, token, owner, true);
+        var scrape = new FacebookScrapeDto { FacebookGroupId = g1.Id, MaxJobs = 3 };
+        var token = Guid.NewGuid().ToString();
+        var started = await catalog.StartAsync(scrape.ToSearchCriteria(), token, owner, true);
+        var repeated = await catalog.StartAsync(scrape.ToSearchCriteria(), token, owner, true);
         Check(started.RequestId == repeated.RequestId && sqs.Sends == 1, "Idempotent paid scheduling");
-        var stored = await db.JobSearchRequests.FindAsync(started.RequestId);
-        Check(stored != null && stored.FacebookGroupId == g1.Id && stored.CriteriaJson.Contains("\"Keyword\":\"\""), "Feed crawl clears search keyword");
-        stored!.Status = "partial"; stored.RawDataKey = "test/raw.json"; stored.InsertedCount = 1;
+        var stored = await db.ScrapeRuns.FindAsync(started.RequestId) ?? throw new Exception("Missing Facebook run");
+        using var facebookCriteria = JsonDocument.Parse(stored.CriteriaJson);
+        Check(stored.FacebookGroupId == g1.Id &&
+            !facebookCriteria.RootElement.TryGetProperty("Keyword", out _) && started.Jobs.Count == 2,
+            "Facebook scrape persists group settings and returns the unfiltered group catalog");
+        stored.Status = "partial"; stored.RawDataKey = "test/raw.json"; stored.InsertedCount = 1;
         await db.SaveChangesAsync();
         await catalog.RetryAsync(stored.Id, owner, true);
         Check(sqs.Sends == 2 && sqs.LastQueue!.Contains("ai-test"), "Retry schedules only AI queue");
-        var service = new JobSearchService(new JobRepository(db), sqs, catalog, db);
+        var service = new JobSearchService(new JobRepository(db), catalog, db);
         stored.FailedCount = 0; await service.FinishAsync(stored.Id);
         Check(g1.LastSuccessfulScrapedAt.HasValue, "Successful run updates group timestamp");
         var post = new FacebookRawPost { Text = "hello  world", ImageUrls = new() { "https://scontent.xx.fbcdn.net/a.jpg?token=1" } };
         var hash = FacebookContentHash.Compute(post); post.Text = "hello world"; post.ImageUrls[0] = "https://scontent.xx.fbcdn.net/a.jpg?token=2";
         Check(hash == FacebookContentHash.Compute(post), "Whitespace and expiring image token do not invalidate content");
         post.Text = "changed"; Check(hash != FacebookContentHash.Compute(post), "Changed content invalidates hash");
-        Console.WriteLine("PASS: 10 catalog integration checks against isolated PostgreSQL.");
+        var vieclam = await catalog.StartAsync(new SearchCriteriaDto
+        {
+            Sources = ["vieclam24h"], Keyword = "kế toán", MaxJobs = 3
+        }, Guid.NewGuid().ToString(), owner, true);
+        var vieclamRun = await db.ScrapeRuns.FindAsync(vieclam.RequestId) ?? throw new Exception("Missing run");
+        using var vieclamCriteria = JsonDocument.Parse(vieclamRun.CriteriaJson);
+        Check(vieclamCriteria.RootElement.GetProperty("Keyword").GetString() == "kế toán",
+            "Vieclam24h criteria persist independently");
+        Check(!vieclamRun.CriteriaJson.Contains("Facebook", StringComparison.Ordinal) &&
+            !stored.CriteriaJson.Contains("JobType", StringComparison.Ordinal), "Persisted inputs contain only source fields");
+
+        var legacyFacebook = new ScrapeRun
+        {
+            Id = Guid.NewGuid(), Platform = "facebook", FacebookGroupId = g1.Id,
+            CriteriaJson = JsonSerializer.Serialize(new { Sources = new[] { "facebook" } }),
+            CreatedAt = now, Status = ScrapeRunStatus.Processing
+        };
+        var keywordRun = new ScrapeRun
+        {
+            Id = Guid.NewGuid(), Platform = "facebook", FacebookGroupId = g1.Id, RequestedLimit = 3,
+            CriteriaJson = JsonSerializer.Serialize(new { Keyword = "thu ngân" }),
+            ProcessingResultsJson = JsonSerializer.Serialize(new Dictionary<string, string> { ["keyword-off-topic"] = "keyword_mismatch" }),
+            CreatedAt = now, Status = ScrapeRunStatus.Processing
+        };
+        db.ScrapeRuns.AddRange(legacyFacebook, keywordRun);
+        await db.SaveChangesAsync();
+
+        var registrations = new ServiceCollection();
+        registrations.AddSingleton<IConfiguration>(new ConfigurationBuilder().Build());
+        registrations.AddDbContext<AppDbContext>(builder => builder.UseNpgsql(db.Database.GetConnectionString()));
+        registrations.AddScoped<IJobRepository, JobRepository>();
+        registrations.AddBusinessLogic();
+        registrations.AddSingleton<IS3StorageService, FixtureStorage>();
+        const string invalidBedrockOutput = "[] []";
+        var retryOutput = invalidBedrockOutput;
+        using var bedrock = new FakeBedrock
+        {
+            OutputForPost = text => text switch
+            {
+                "Tuyển Live Idol" => "[{\"Title\":\"Live Idol\"}]",
+                "Tuyển thu ngân ca tối" => retryOutput,
+                "Quán tuyển phục vụ" => "[{\"Title\":\"Nhân viên phục vụ\",\"EmployerName\":\"Americano Coffee\"}]",
+                "Quán tuyển pha chế" => "[{\"Title\":\"Nhân viên pha chế\",\"JobInfo\":\"Pha cà phê theo công thức\"}]",
+                "Văn phòng tuyển kế toán" => "[{\"Title\":\"Kế toán\",\"OtherBenefits\":\"Coffee miễn phí\"}]",
+                _ => "[{\"Title\":\"Nhân viên bán hàng\",\"Roles\":[\"Thu ngân\"],\"ContactPhone\":\"0900000001\"}]"
+            }
+        };
+        registrations.AddSingleton<Amazon.BedrockRuntime.IAmazonBedrockRuntime>(bedrock);
+        await using var provider = registrations.BuildServiceProvider();
+        await using (var scope = provider.CreateAsyncScope())
+        {
+            var processor = scope.ServiceProvider.GetRequiredService<ScrapeProcessingService>();
+            await processor.ProcessAsync(JsonSerializer.Serialize(new { RunId = vieclamRun.Id, RawDataKey = "vieclam.json" }));
+        }
+
+        await using (var scope = provider.CreateAsyncScope())
+        {
+            var processor = scope.ServiceProvider.GetRequiredService<ScrapeProcessingService>();
+            await processor.ProcessAsync(JsonSerializer.Serialize(new
+            {
+                Criteria = new { RequestId = legacyFacebook.Id },
+                SourceResults = new[] { JsonSerializer.Serialize(new { Kind = "s3-source", Key = "facebook.json" }) }
+            }));
+        }
+
+        await db.Entry(vieclamRun).ReloadAsync();
+        await db.Entry(legacyFacebook).ReloadAsync();
+        Check(vieclamRun.Status == ScrapeRunStatus.Complete && legacyFacebook.Status == ScrapeRunStatus.Complete,
+            "New Vieclam24h and legacy Facebook queue messages complete through their workflows");
+        await using (var scope = provider.CreateAsyncScope())
+        {
+            var processor = scope.ServiceProvider.GetRequiredService<ScrapeProcessingService>();
+            await processor.ProcessAsync(JsonSerializer.Serialize(new { RunId = keywordRun.Id, RawDataKey = "facebook-keyword.json" }));
+        }
+        await db.Entry(keywordRun).ReloadAsync();
+        Check(keywordRun.Status == ScrapeRunStatus.Complete && keywordRun.FetchedCount == 2 && keywordRun.FailedCount == 0 &&
+            keywordRun.Message?.Contains("Apify trả 3/3 mục. Đưa vào xử lý 2 bài. Bỏ qua 1") == true &&
+            keywordRun.InsertedCount == 2 && keywordRun.RejectedCount == 0,
+            "Report source items and blank rows while saving all valid vacancies from a legacy run");
+        var keywordResults = await catalog.StatusAsync(keywordRun.Id, owner, isAdmin: true);
+        var matched = await catalog.ReadAsync(new FacebookSearchDto { FacebookGroupId = g1.Id, Keyword = "thu ngân" }.ToSearchCriteria());
+        Check(keywordResults?.Jobs.Any(job => job.Title == "Live Idol") == true &&
+            matched.Jobs is [{ ContactPhone: "0900000001" }] && bedrock.Calls == 2,
+            "Legacy keywords do not filter the scrape catalog but saved-job search still filters by role");
+
+        var search = new FacebookScrapeDto { FacebookGroupId = g2.Id, FacebookSearchKeyword = " thu ngân ", MaxJobs = 3 };
+        var startedSearch = await catalog.StartAsync(search.ToSearchCriteria(), Guid.NewGuid().ToString(), owner, true);
+        var searchRun = await db.ScrapeRuns.FindAsync(startedSearch.RequestId) ?? throw new Exception("Missing Facebook search run");
+        using var searchCriteria = JsonDocument.Parse(searchRun.CriteriaJson);
+        Check(searchCriteria.RootElement.GetProperty("FacebookSearchKeyword").GetString() == "thu ngân",
+            "Facebook search keyword is trimmed and persisted for the worker");
+        const string searchRawKey = "facebook-group-search.json";
+        searchRun.RawDataKey = searchRawKey;
+        await db.SaveChangesAsync();
+        await using (var scope = provider.CreateAsyncScope())
+        {
+            var processor = scope.ServiceProvider.GetRequiredService<ScrapeProcessingService>();
+            await processor.ProcessAsync(JsonSerializer.Serialize(new { RunId = searchRun.Id, RawDataKey = searchRawKey }));
+        }
+        await db.Entry(searchRun).ReloadAsync();
+        var searchResults = await catalog.StatusAsync(searchRun.Id, owner, isAdmin: true);
+        Check(searchRun.Status == ScrapeRunStatus.Partial && searchRun.InsertedCount == 1 && searchRun.FailedCount == 1 &&
+            searchRun.Message?.Contains("1 tin tuyển dụng ngoài từ khóa") == true &&
+            searchRun.Message.Contains("1 bài gặp lỗi vì Bedrock trả nhiều mảng JSON") &&
+            searchResults?.Jobs is [{ ExternalId: "group-search-match" }] &&
+            !await db.JobPosts.AnyAsync(job => job.ExternalId == "group-search-off-topic"),
+            "Group search saves the matching position and shows the exact Bedrock failure reason");
+        retryOutput = "[{\"Title\":\"Thu ngân ca tối\"}]";
+        var callsBeforeRetry = bedrock.Calls;
+        await catalog.RetryAsync(searchRun.Id, owner, true);
+        await using (var scope = provider.CreateAsyncScope())
+        {
+            var processor = scope.ServiceProvider.GetRequiredService<ScrapeProcessingService>();
+            await processor.ProcessAsync(JsonSerializer.Serialize(new { RunId = searchRun.Id, RawDataKey = searchRawKey }));
+        }
+        await db.Entry(searchRun).ReloadAsync();
+        Check(searchRun.Status == ScrapeRunStatus.Complete && searchRun.InsertedCount == 2 && searchRun.FailedCount == 0 &&
+            searchRun.Message?.Contains("Chi tiết lỗi") == false && bedrock.Calls == callsBeforeRetry + 1,
+            "Retry processes only the failed post and clears its failure reason when it succeeds");
+        var coffee = new FacebookScrapeDto { FacebookGroupId = g2.Id, FacebookSearchKeyword = "coffee", MaxJobs = 3 };
+        var coffeeRun = await catalog.StartAsync(coffee.ToSearchCriteria(), Guid.NewGuid().ToString(), owner, true);
+        await using (var scope = provider.CreateAsyncScope())
+        {
+            var processor = scope.ServiceProvider.GetRequiredService<ScrapeProcessingService>();
+            await processor.ProcessAsync(JsonSerializer.Serialize(new { RunId = coffeeRun.RequestId, RawDataKey = "facebook-coffee.json" }));
+        }
+        var coffeeResults = await catalog.StatusAsync(coffeeRun.RequestId!.Value, owner, true);
+        var vietnameseResults = await catalog.ReadAsync(new FacebookSearchDto { FacebookGroupId = g2.Id, Keyword = "cà phê" }.ToSearchCriteria());
+        Check(coffeeResults?.InsertedCount == 2 && coffeeResults.Jobs.Count == 2 &&
+            vietnameseResults.Jobs.Select(job => job.ExternalId).ToHashSet().SetEquals(["coffee-employer", "coffee-duties"]) &&
+            !await db.JobPosts.AnyAsync(job => job.ExternalId == "coffee-perk"),
+            "Coffee aliases match employers and duties in PostgreSQL and exclude unrelated benefits");
+        Console.WriteLine("PASS: 19 catalog integration checks against isolated PostgreSQL.");
+    }
+
+    private sealed class FixtureStorage : IS3StorageService
+    {
+        public Task<string> DownloadJsonAsync(string key) => Task.FromResult(key switch
+        {
+            "vieclam.json" => "[]",
+            "facebook.json" => JsonSerializer.Serialize(new FacebookPostBatch()),
+            "facebook-keyword.json" => JsonSerializer.Serialize(new FacebookPostBatch
+            {
+                SourceItemCount = 3,
+                Posts =
+                [
+                    new() { ExternalId = "keyword-off-topic", Text = "Tuyển Live Idol", PostedDate = "2026-11-21" },
+                    new() { ExternalId = "keyword-empty", Text = "" },
+                    new() { ExternalId = "keyword-match", Text = "Tuyển thu ngân", PostedDate = "2026-11-21" }
+                ]
+            }),
+            "facebook-group-search.json" => JsonSerializer.Serialize(new FacebookPostBatch
+            {
+                SourceItemCount = 3,
+                Posts =
+                [
+                    new() { ExternalId = "group-search-off-topic", Text = "Tuyển Live Idol", PostedDate = "2026-11-21" },
+                    new() { ExternalId = "group-search-match", Text = "Tuyển thu ngân", PostedDate = "2026-11-21" },
+                    new() { ExternalId = "group-search-failed", Text = "Tuyển thu ngân ca tối", PostedDate = "2026-11-21" }
+                ]
+            }),
+            "facebook-coffee.json" => JsonSerializer.Serialize(new FacebookPostBatch
+            {
+                SourceItemCount = 3,
+                Posts =
+                [
+                    new() { ExternalId = "coffee-employer", Text = "Quán tuyển phục vụ", PostedDate = "2026-11-21" },
+                    new() { ExternalId = "coffee-duties", Text = "Quán tuyển pha chế", PostedDate = "2026-11-21" },
+                    new() { ExternalId = "coffee-perk", Text = "Văn phòng tuyển kế toán", PostedDate = "2026-11-21" }
+                ]
+            }),
+            _ => throw new InvalidOperationException(key)
+        });
+
+        public Task<string> UploadJsonAsync(string json) => throw new NotSupportedException();
+        public Task<string> UploadRawDataAsync(string keyword, string rawText, string? imageUrl) => throw new NotSupportedException();
     }
     private static void Check(bool ok, string label) { if (!ok) throw new Exception(label); Console.WriteLine("PASS " + label); }
     private sealed class FakeSqs() : AmazonSQSClient(new AnonymousAWSCredentials(), RegionEndpoint.APSoutheast1)

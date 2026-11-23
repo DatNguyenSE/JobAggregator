@@ -15,8 +15,8 @@ namespace JobAggregator.DataAccess.Repositories
         Task UpdateSearchKeywordAsync(SearchKeyword searchKeyword);
         Task SaveChangesAsync();
         
-        Task<JobSearchRequest?> GetRequestAsync(Guid id);
-        Task AddRequestAsync(JobSearchRequest request);
+        Task<ScrapeRun?> GetRequestAsync(Guid id);
+        Task AddRequestAsync(ScrapeRun request);
         // WebSocket Connections
         Task AddConnectionAsync(string connectionId);
         Task RemoveConnectionAsync(string connectionId);

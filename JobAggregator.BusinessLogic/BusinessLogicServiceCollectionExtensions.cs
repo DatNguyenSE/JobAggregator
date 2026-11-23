@@ -1,4 +1,6 @@
 using Amazon.SQS;
+using Amazon.BedrockRuntime;
+using JobAggregator.BusinessLogic.Services.Scraping;
 using Amazon.S3;
 using Amazon.Runtime;
 using JobAggregator.BusinessLogic.Services;
@@ -14,7 +16,16 @@ namespace JobAggregator.BusinessLogic
             // Đăng ký các Interface - Service nội bộ
             services.AddScoped<IJobSearchService, JobSearchService>();
             services.AddScoped<JobCatalogService>();
-            services.AddScoped<IAiJobProcessorService, AiJobProcessorService>();
+            services.AddScoped<ScrapeProcessingService>();
+            services.AddKeyedScoped<IScrapeWorkflow, FacebookScrapeWorkflow>("facebook");
+            services.AddKeyedScoped<IScrapeWorkflow, Vieclam24hScrapeWorkflow>("vieclam24h");
+            services.AddScoped<ScrapeCatalogWriter>();
+            services.AddScoped<LegacyScrapeNormalizer>();
+            services.AddSingleton<IAmazonBedrockRuntime>(_ =>
+            {
+                try { return new AmazonBedrockRuntimeClient(Amazon.RegionEndpoint.APSoutheast1); }
+                catch { return new AmazonBedrockRuntimeClient(new AnonymousAWSCredentials(), Amazon.RegionEndpoint.APSoutheast1); }
+            });
             services.AddScoped<IDataFetcherService, DataFetcherService>();
             services.AddScoped<IS3StorageService, S3StorageService>();
             

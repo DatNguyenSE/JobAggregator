@@ -1,29 +1,28 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { Observable, of } from 'rxjs';
 
 import { API_BASE_URL } from '../../../core/config/api.config';
 import {
   SearchCriteriaDto,
+  Vieclam24hScrapeDto,
+  Vieclam24hSearchDto,
+  FacebookScrapeDto,
+  FacebookSearchDto,
   JobSearchResponse,
   FacebookGroup,
   RunHistoryResponse,
 } from '../models/job.model';
+
 @Injectable({
   providedIn: 'root',
 })
 export class JobService {
   private readonly apiUrl = inject(API_BASE_URL) + 'jobs';
-
   private readonly http = inject(HttpClient);
 
   getRunHistory(page = 1): Observable<RunHistoryResponse> {
     return this.http.get<RunHistoryResponse>(`${this.apiUrl}/runs`, { params: { page } });
-  }
-
-  searchJobs(criteria: SearchCriteriaDto): Observable<JobSearchResponse> {
-    // Read stored jobs only. Crawling is a separate explicit operation.
-    return this.http.post<JobSearchResponse>(`${this.apiUrl}/search`, criteria);
   }
 
   getGroups(page = 1): Observable<{ groups: FacebookGroup[]; page: number; hasMore: boolean }> {
@@ -32,7 +31,88 @@ export class JobService {
     );
   }
 
+  // --- Dedicated Vieclam24h Endpoints ---
+  scrapeVieclam24h(dto: Vieclam24hScrapeDto, key: string): Observable<JobSearchResponse> {
+    return this.http.post<JobSearchResponse>(`${this.apiUrl}/scrape/vieclam24h`, dto, {
+      headers: { 'Idempotency-Key': key },
+    });
+  }
+
+  searchVieclam24h(dto: Vieclam24hSearchDto): Observable<JobSearchResponse> {
+    return this.http.post<JobSearchResponse>(`${this.apiUrl}/search/vieclam24h`, dto);
+  }
+
+  // --- Dedicated Facebook Endpoints ---
+  scrapeFacebook(dto: FacebookScrapeDto, key: string): Observable<JobSearchResponse> {
+    return this.http.post<JobSearchResponse>(`${this.apiUrl}/scrape/facebook`, dto, {
+      headers: { 'Idempotency-Key': key },
+    });
+  }
+
+  searchFacebook(dto: FacebookSearchDto): Observable<JobSearchResponse> {
+    return this.http.post<JobSearchResponse>(`${this.apiUrl}/search/facebook`, dto);
+  }
+
+  // --- Unified / Legacy Endpoints (Tự động điều phối theo Source hoặc dùng legacy) ---
+  searchJobs(criteria: SearchCriteriaDto): Observable<JobSearchResponse> {
+    const source = criteria.Sources?.[0]?.toLowerCase();
+    if (source === 'vieclam24h') {
+      return this.searchVieclam24h({
+        keyword: criteria.Keyword,
+        location: criteria.Location,
+        jobType: criteria.JobType,
+        page: criteria.Page,
+        pageSize: criteria.PageSize,
+      });
+    }
+    if (source === 'facebook') {
+      if (!criteria.FacebookGroupId) {
+        return of({
+          requestId: null,
+          jobs: [],
+          requestedCount: criteria.PageSize || 20,
+          missingCount: 0,
+          status: 'complete' as const,
+          page: criteria.Page || 1,
+          hasMore: false,
+          isScraping: false,
+        });
+      }
+      return this.searchFacebook({
+        facebookGroupId: criteria.FacebookGroupId,
+        keyword: criteria.Keyword,
+        page: criteria.Page,
+        pageSize: criteria.PageSize,
+      });
+    }
+    return this.http.post<JobSearchResponse>(`${this.apiUrl}/search`, criteria);
+  }
+
   scrapeJobs(criteria: SearchCriteriaDto, key: string): Observable<JobSearchResponse> {
+    const source = criteria.Sources?.[0]?.toLowerCase();
+    if (source === 'vieclam24h') {
+      return this.scrapeVieclam24h(
+        {
+          keyword: criteria.Keyword,
+          province: criteria.Province,
+          district: criteria.District,
+          jobType: criteria.JobType,
+          maxJobs: criteria.MaxJobs,
+        },
+        key,
+      );
+    }
+    if (source === 'facebook') {
+      return this.scrapeFacebook(
+        {
+          facebookGroupId: criteria.FacebookGroupId || undefined,
+          facebookGroupUrl: criteria.FacebookGroupUrl,
+          facebookSearchKeyword: criteria.FacebookSearchKeyword,
+          maxJobs: criteria.MaxJobs,
+        },
+        key,
+      );
+    }
     return this.http.post<JobSearchResponse>(`${this.apiUrl}/scrape`, criteria, {
       headers: { 'Idempotency-Key': key },
     });
@@ -47,7 +127,6 @@ export class JobService {
   }
 
   getSearchStatus(requestId: string): Observable<JobSearchResponse> {
-    // GET chi doc trang thai/ket qua da luu, khong khoi dong them mot lan cao.
     return this.http.get<JobSearchResponse>(
       `${this.apiUrl}/search/${encodeURIComponent(requestId)}`,
     );

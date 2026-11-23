@@ -3,6 +3,7 @@ namespace JobAggregator.BusinessLogic.DTOs;
 public sealed class FacebookPostBatch
 {
     public string Kind { get; set; } = "facebook-group-posts";
+    public int? SourceItemCount { get; set; }
     public List<FacebookRawPost> Posts { get; set; } = new();
 }
 

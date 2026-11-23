@@ -1,0 +1,42 @@
+namespace JobAggregator.BusinessLogic.DTOs;
+
+/// <summary>
+/// Yêu cầu tìm kiếm việc làm Vieclam24h đã lưu trong cơ sở dữ liệu
+/// </summary>
+public class Vieclam24hSearchDto
+{
+    /// <summary>
+    /// Từ khóa tìm kiếm chức danh hoặc công ty
+    /// </summary>
+    public string Keyword { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Địa điểm làm việc (Tỉnh / Thành phố)
+    /// </summary>
+    public string Location { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Loại công việc (Toàn thời gian, Part-time, v.v.)
+    /// </summary>
+    public string JobType { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Trang hiện tại (Mặc định 1)
+    /// </summary>
+    public int Page { get; set; } = 1;
+
+    /// <summary>
+    /// Số lượng tin mỗi trang (Mặc định 20)
+    /// </summary>
+    public int PageSize { get; set; } = 20;
+
+    public SearchCriteriaDto ToSearchCriteria() => new()
+    {
+        Sources = new[] { "vieclam24h" },
+        Keyword = Keyword,
+        Location = Location,
+        JobType = JobType,
+        Page = Page,
+        PageSize = PageSize
+    };
+}

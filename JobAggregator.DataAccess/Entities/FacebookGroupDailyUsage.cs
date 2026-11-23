@@ -1,7 +1,7 @@
 namespace JobAggregator.DataAccess.Entities;
 
 /// <summary>A daily group slot reserved atomically with an accepted crawl request.</summary>
-public class UserFacebookGroup
+public class FacebookGroupDailyUsage
 {
     public Guid AppUserId { get; set; }
     public Guid FacebookGroupId { get; set; }

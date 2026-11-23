@@ -41,25 +41,25 @@ export class JobWorkspaceComponent implements OnInit, OnDestroy {
   page = 1;
   hasMore = false;
   hasSearched = false;
-  private readonly auth = inject(AuthService);
+  readonly auth = inject(AuthService);
   get isAdmin(): boolean {
-    return this.adminWorkspace && this.auth.isAdmin();
+    return this.adminWorkspace || this.auth.isAdmin();
   }
   get canScrape(): boolean {
     return (
       this.isAdmin ||
-      (!this.auth.isAdmin() &&
-        this.auth.user()?.canScrape === true)
+      this.auth.isAdmin() ||
+      this.auth.user()?.canScrape === true
     );
   }
   get postLimit(): number {
-    return this.isAdmin ? 500 : (this.auth.user()?.limits?.postsPerRun ?? 20);
+    return (this.isAdmin || this.auth.isAdmin()) ? 500 : (this.auth.user()?.limits?.postsPerRun ?? 20);
   }
   get dailyLimits() {
     return this.auth.user()?.limits;
   }
   get isPro(): boolean {
-    return this.auth.user()?.plan === 'Pro' && !this.auth.isAdmin();
+    return this.auth.user()?.plan === 'Pro' || this.auth.isAdmin();
   }
   runStatus = '';
 
@@ -74,13 +74,10 @@ export class JobWorkspaceComponent implements OnInit, OnDestroy {
   // ── Facebook params ───────────────────────────────────────────────────
 
   facebookGroupUrl = 'https://www.facebook.com/groups/sinhvientimvieclamthem/';
+  facebookGroupSearchKeyword = '';
   facebookUrlHistory: string[] = [];
   showFacebookHistory = false;
   facebookUrlError = '';
-  fbViewOption: 'CHRONOLOGICAL' | 'RECENT_ACTIVITY' | 'TOP_POSTS' | 'CHRONOLOGICAL_LISTINGS' =
-    'CHRONOLOGICAL';
-
-  fbOnlyPostsNewerThan = '';
   private readonly facebookHistoryKey = 'job-aggregator.facebook-group-urls';
 
   // ── Shared params ─────────────────────────────────────────────────────
@@ -90,6 +87,7 @@ export class JobWorkspaceComponent implements OnInit, OnDestroy {
   jobs: JobPost[] = [];
   isLoading = false;
   message = '';
+  messageIsError = false;
   expandedJobIds = new Set<string>();
   
   newScrapedJobIds = new Set<string>();
@@ -111,6 +109,7 @@ export class JobWorkspaceComponent implements OnInit, OnDestroy {
       if (event.kind === 'error') {
         if (event.terminal) this.isLoading = false;
         this.message = event.message;
+        this.messageIsError = true;
       } else {
         if (event.scraped && event.response.facebookGroupId)
           this.selectedGroup = {
@@ -128,6 +127,8 @@ export class JobWorkspaceComponent implements OnInit, OnDestroy {
       this.cdr.markForCheck();
     });
     this.loadFacebookHistory(); /* Use authenticated polling until WebSocket auth is implemented. */
+    // Tự động tải danh sách việc làm đã lưu sẵn từ backend database
+    this.searchJobs();
   }
 
   ngOnDestroy(): void {
@@ -182,6 +183,7 @@ export class JobWorkspaceComponent implements OnInit, OnDestroy {
     this.cancelView();
     this.selectedGroup = group;
     this.facebookGroupUrl = group.canonicalUrl;
+    this.facebookGroupSearchKeyword = '';
     this.fbSearchText = '';
     this.showScrapeForm = false;
     this.searchJobs();
@@ -190,6 +192,7 @@ export class JobWorkspaceComponent implements OnInit, OnDestroy {
   newGroup(): void {
     this.cancelView();
     this.selectedGroup = undefined;
+    this.facebookGroupSearchKeyword = '';
     this.showScrapeForm = true;
     this.jobs = [];
     this.message = '';
@@ -199,7 +202,9 @@ export class JobWorkspaceComponent implements OnInit, OnDestroy {
     this.searchJobs(Math.max(1, this.page + delta));
   }
   startScrape(): void {
-    if (this.canScrape && !this.isLoading) this.submit(1, true);
+    if (!this.canScrape || this.isLoading) return;
+    const keyword = this.activeTab === 'facebook' ? this.facebookScrapeKeyword : '';
+    this.submit(1, true, keyword || undefined);
   }
   searchJobs(page = 1): void {
     this.submit(page, false);
@@ -212,6 +217,16 @@ export class JobWorkspaceComponent implements OnInit, OnDestroy {
   }
 
   // ── Facebook URL helpers ──────────────────────────────────────────────
+  get facebookScrapeKeyword(): string {
+    return this.facebookGroupSearchKeyword.trim();
+  }
+
+  get facebookGroupSearchUrl(): string | null {
+    const groupUrl = this.normalizeFacebookUrl(this.facebookGroupUrl);
+    const keyword = this.facebookScrapeKeyword;
+    return groupUrl && keyword ? groupUrl + 'search/?q=' + encodeURIComponent(keyword) : null;
+  }
+
   private normalizeFacebookUrl(value: string): string | null {
     try {
       const url = new URL(value.trim());
@@ -273,39 +288,44 @@ export class JobWorkspaceComponent implements OnInit, OnDestroy {
   }
 
   // ── Search ─────────────────────────────────────────────────────────────
-  private submit(page: number, scrape: boolean): void {
+  private submit(page: number, scrape: boolean, facebookSearchKeyword?: string): void {
     let input: SearchCriteriaDto;
+    this.messageIsError = false;
 
     if (this.activeTab === 'facebook') {
-      if (!scrape && !this.selectedGroup) {
-        this.message = 'Chọn nhóm để xem tin đã lưu.';
-        return;
-      }
-      const facebookUrl = this.normalizeFacebookUrl(this.facebookGroupUrl);
-      this.facebookUrlError = '';
-      if (!facebookUrl) {
-        this.facebookUrlError =
-          'Nhập URL nhóm Facebook hợp lệ, ví dụ https://www.facebook.com/groups/ten-nhom/';
-        return;
-      }
-      this.facebookGroupUrl = facebookUrl;
-      this.rememberFacebookUrl(facebookUrl);
-      this.showFacebookHistory = false;
       input = {
-        Keyword: scrape ? '' : this.fbSearchText.trim(),
+        Keyword: '',
         FacebookGroupId: this.selectedGroup?.id,
         Location: '',
         JobType: '',
         Sources: ['facebook'],
         MaxJobs: Math.min(this.postLimit, Math.max(1, this.maxJobs)),
-        FacebookGroupUrl: facebookUrl,
-        FacebookViewOption: this.fbViewOption,
-
-        FacebookOnlyPostsNewerThan: this.fbOnlyPostsNewerThan || undefined,
       };
+      if (scrape) {
+        const facebookUrl = this.normalizeFacebookUrl(this.facebookGroupUrl);
+        this.facebookUrlError = '';
+        if (!facebookUrl) {
+          this.facebookUrlError =
+            'Nhập URL nhóm Facebook hợp lệ, ví dụ https://www.facebook.com/groups/ten-nhom/';
+          return;
+        }
+        input.FacebookGroupUrl = facebookUrl;
+        input.FacebookSearchKeyword = facebookSearchKeyword;
+        this.facebookGroupUrl = facebookUrl;
+        this.rememberFacebookUrl(facebookUrl);
+        this.showFacebookHistory = false;
+        this.fbSearchText = facebookSearchKeyword ?? '';
+      } else {
+        if (!this.selectedGroup) {
+          this.message = 'Chọn nhóm để xem tin đã lưu.';
+          return;
+        }
+        input.Keyword = this.fbSearchText.trim();
+      }
     } else {
-      if (!this.vl24Keyword.trim()) {
-        this.message = 'Vui lòng nhập từ khóa tìm kiếm.';
+      if (!this.vl24Keyword.trim() && scrape) {
+        this.message = 'Vui lòng nhập từ khóa tìm kiếm khi cào mới.';
+        this.messageIsError = true;
         return;
       }
       input = {
@@ -366,6 +386,7 @@ export class JobWorkspaceComponent implements OnInit, OnDestroy {
     this.page = response.page ?? 1;
     this.hasMore = response.hasMore ?? false;
     this.runStatus = response.status;
+    this.messageIsError = response.status === 'failed' || response.status === 'partial';
     this.isLoading = response.isScraping;
     this.message =
       response.message ||
@@ -391,7 +412,14 @@ export class JobWorkspaceComponent implements OnInit, OnDestroy {
     else this.expandedJobIds.add(id);
   }
 
-  get currentYear(): number {
-    return new Date().getFullYear();
+  expandAll(): void {
+    for (const job of this.jobs) {
+      this.expandedJobIds.add(job.id);
+    }
   }
+
+  collapseAll(): void {
+    this.expandedJobIds.clear();
+  }
+
 }

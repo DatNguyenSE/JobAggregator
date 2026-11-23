@@ -27,7 +27,7 @@ public static class CurrentUserEndpoints
             var plan = subscription?.PlanCode == "Pro" && subscription.ExpiresAt > now ? "Pro" : "Free";
             var policy = await db.PlanPolicies.AsNoTracking().SingleAsync(p => p.Code == plan,context.RequestAborted);
             var day=ProAccess.Day(now);
-            var groupsUsed=await db.UserFacebookGroups.CountAsync(x=>x.AppUserId==user.Id && x.UsageDay==day,context.RequestAborted);
+            var groupsUsed=await db.FacebookGroupDailyUsages.CountAsync(x=>x.AppUserId==user.Id && x.UsageDay==day,context.RequestAborted);
             return Results.Ok(new
             {
                 plan, proExpiresAt = subscription?.ExpiresAt,
@@ -37,6 +37,10 @@ public static class CurrentUserEndpoints
                 role = context.User.IsInRole("Admin") ? "Admin" : "User",
                 user.CreatedAt, user.UpdatedAt, user.LastLoginAt
             });
-        }).RequireAuthorization();
+        })
+        .RequireAuthorization()
+        .WithTags("User Profile")
+        .WithSummary("Thông tin người dùng hiện tại và hạn mức")
+        .WithDescription("Trả về thông tin chi tiết người dùng đang đăng nhập, trạng thái gói dịch vụ (Free/Pro) và hạn mức quét tin còn lại trong ngày.");
     }
 }

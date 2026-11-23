@@ -15,4 +15,7 @@ export interface AppUser {
   avatarUrl?: string;
   role: 'Admin' | 'User';
   status: 'Active' | 'Suspended';
+  createdAt?: string;
+  updatedAt?: string;
+  lastLoginAt?: string | null;
 }

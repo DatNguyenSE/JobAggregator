@@ -48,7 +48,11 @@ export class AuthService {
             context: new HttpContext().set(REQUEST_TIMEOUT, 15000),
           }),
         );
-        this.state.set(user, 'dev.admin@jobaggregator.local');
+        const email = user.displayName?.includes('Pro') ? 'user.pro@jobaggregator.local' 
+          : user.displayName?.includes('Free') ? 'user.free@jobaggregator.local'
+          : user.displayName?.includes('Quota') ? 'user.limited@jobaggregator.local'
+          : 'dev.admin@jobaggregator.local';
+        this.state.set(user, email);
         this.profileCheckedAt = Date.now();
         this.profileRevision = this.state.revision;
         return true;
