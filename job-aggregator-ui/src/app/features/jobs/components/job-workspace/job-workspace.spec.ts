@@ -40,13 +40,17 @@ describe('Stored catalog and explicit scraping', () => {
       imports: [JobWorkspaceComponent],
       providers: [
         { provide: JobService, useValue: api },
-        { provide: AuthService, useValue: { isAdmin: () => true, user: () => null } },
+        {
+          provide: AuthService,
+          useValue: { isAdmin: () => false, user: () => null, restore: () => Promise.resolve(true) },
+        },
       ],
     });
     fixture = TestBed.createComponent(JobWorkspaceComponent);
     component = fixture.componentInstance;
     component.adminWorkspace = true;
     fixture.detectChanges();
+    api.searchJobs.calls.reset();
     component.vl24Keyword = 'sale';
   });
   afterEach(() => fixture.destroy());
@@ -98,7 +102,7 @@ describe('Stored catalog and explicit scraping', () => {
     expect(api.scrapeJobs).not.toHaveBeenCalled();
   });
   it('blocks crawling for ordinary users', () => {
-    spyOn(TestBed.inject(AuthService), 'isAdmin').and.returnValue(false);
+    component.adminWorkspace = false;
     fixture.detectChanges();
     component.startScrape();
     expect(component.isAdmin).toBeFalse();
@@ -133,18 +137,79 @@ describe('Stored catalog and explicit scraping', () => {
     expect(api.searchJobs.calls.mostRecent().args[0].Page).toBe(2);
     expect(api.scrapeJobs).not.toHaveBeenCalled();
   });
-  it('explicitly crawls Facebook without keyword or year and polls', fakeAsync(() => {
+  it('builds a Facebook group search link with the separate, encoded keyword', () => {
+    component.setTab('facebook');
+    component.newGroup();
+    component.facebookGroupUrl = 'https://www.facebook.com/groups/558952182482387?ref=share';
+    component.facebookGroupSearchKeyword = '  nhân viên văn phòng  ';
+    fixture.detectChanges();
+    const link: HTMLAnchorElement = fixture.nativeElement.querySelector('.facebook-group-search-link');
+    expect(link.getAttribute('href')).toBe(
+      'https://www.facebook.com/groups/558952182482387/search/?q=nh%C3%A2n%20vi%C3%AAn%20v%C4%83n%20ph%C3%B2ng',
+    );
+    expect(link.target).toBe('_blank');
+    expect(api.searchJobs).not.toHaveBeenCalled();
+    expect(api.scrapeJobs).not.toHaveBeenCalled();
+  });
+  it('disables the Facebook search link for a blank keyword or an invalid group URL', () => {
+    component.setTab('facebook');
+    component.newGroup();
+    fixture.detectChanges();
+    const link: HTMLAnchorElement = fixture.nativeElement.querySelector('.facebook-group-search-link');
+    expect(link.getAttribute('href')).toBeNull();
+    component.facebookGroupSearchKeyword = 'nhân viên';
+    component.facebookGroupUrl = 'https://example.com/groups/558952182482387/';
+    fixture.detectChanges();
+    expect(link.getAttribute('href')).toBeNull();
+    expect(link.getAttribute('aria-disabled')).toBe('true');
+  });
+  it('crawls Facebook by group and count without the saved-job keyword', fakeAsync(() => {
     component.setTab('facebook');
     component.selectGroup(group);
-    component.fbSearchText = 'game';
+    component.fbSearchText = '  thu ngân  ';
+    component.facebookGroupSearchKeyword = '  ';
     component.startScrape();
     const input = api.scrapeJobs.calls.mostRecent().args[0];
     expect(input.Keyword).toBe('');
-    expect(input.FacebookSearchYear).toBeUndefined();
+    expect(input.FacebookSearchKeyword).toBeUndefined();
+    expect(input.FacebookGroupUrl).toBe(group.canonicalUrl);
+    expect(input.MaxJobs).toBe(component.maxJobs);
     expect(input.FacebookGroupId).toBe('g1');
     tick(3000);
     expect(api.getSearchStatus).toHaveBeenCalledTimes(1);
     expect(api.scrapeJobs).toHaveBeenCalledTimes(1);
+  }));
+  it('uses the typed Facebook keyword in the primary crawl button', fakeAsync(() => {
+    component.setTab('facebook');
+    component.selectGroup(group);
+    component.showScrapeForm = true;
+    component.maxJobs = 5;
+    fixture.detectChanges();
+    const field: HTMLInputElement = fixture.nativeElement.querySelector('#facebook-group-search-keyword');
+    const button: HTMLButtonElement = fixture.nativeElement.querySelector('.main-scrape-btn');
+    expect(button.textContent?.trim()).toBe('Quét bảng tin nhóm Facebook');
+    field.value = '  thu ngân  ';
+    field.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(button.textContent?.trim()).toBe('Cào theo từ khóa');
+    button.click();
+    const input = api.scrapeJobs.calls.mostRecent().args[0];
+    expect(input.FacebookSearchKeyword).toBe('thu ngân');
+    expect(input.FacebookGroupId).toBe(group.id);
+    expect(input.MaxJobs).toBe(5);
+    tick(3000);
+  }));
+  it('shows a completed crawl with no matching jobs as information', fakeAsync(() => {
+    const message = 'Apify trả 2/2 mục. Đã xử lý 1 bài. 1 không tuyển dụng, 0 lỗi.';
+    api.getSearchStatus.and.returnValue(of({ ...response(), requestId: 'r1', message }));
+    component.setTab('facebook');
+    component.selectGroup(group);
+    component.startScrape();
+    tick(3000);
+    fixture.detectChanges();
+    const alert = fixture.nativeElement.querySelector('.info-alert');
+    expect(alert?.textContent).toContain(message);
+    expect(fixture.nativeElement.querySelector('.error-alert')).toBeNull();
   }));
   it('rejects invalid new-group links before starting a crawl', () => {
     component.setTab('facebook');

@@ -45,7 +45,7 @@ public static class JobSearchQuery
                   provinces.Any(p => (j.Location ?? "").ToLower().Contains(p)) &&
                      (district == "" || districts.Any(d => (j.Location ?? "").ToLower().StartsWith(d + ","))))));
         }
-        if (!string.IsNullOrWhiteSpace(jobType))
+        if (!string.IsNullOrWhiteSpace(jobType) && !string.Equals(jobType, "string", StringComparison.OrdinalIgnoreCase))
         {
             var type = jobType.ToLowerInvariant();
             var localized = type == "part-time" ? "bán thời gian" : type == "full-time" ? "toàn thời gian" : type;

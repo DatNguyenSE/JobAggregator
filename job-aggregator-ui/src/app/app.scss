@@ -2,81 +2,260 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
-  flex-wrap: wrap;
-  padding: 1rem 1.5rem;
-  background: var(--surface-color);
+  gap: 1.5rem;
+  padding: 0.75rem 2rem;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--border-color);
   color: var(--text-main);
-  box-shadow: var(--shadow-sm);
-  
-  strong {
-    font-size: 1.1rem;
-    color: var(--primary-color);
-  }
-  
-  a {
-    font-size: 0.9rem;
-    font-weight: 500;
-    color: var(--text-muted);
-    
-    &:hover {
-      color: var(--primary-color);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  flex-wrap: wrap;
+
+  .brand-group {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+
+    .brand-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: #0f172a;
+      text-decoration: none;
+      letter-spacing: -0.03em;
+
+      .brand-icon {
+        font-size: 1.35rem;
+      }
+
+      .brand-accent {
+        color: #2563eb;
+      }
+
+      &:hover {
+        opacity: 0.9;
+      }
+    }
+
+    .env-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      font-size: 0.74rem;
+      font-weight: 600;
+      padding: 0.18rem 0.55rem;
+      border-radius: 9999px;
+      background: #f1f5f9;
+      color: #64748b;
+      border: 1px solid #e2e8f0;
+
+      .status-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #94a3b8;
+      }
+
+      &.connected {
+        background: #ecfdf5;
+        color: #047857;
+        border-color: #a7f3d0;
+
+        .status-dot {
+          background: #10b981;
+          box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.25);
+        }
+      }
     }
   }
-  
-  & > div {
+
+  .main-nav {
     display: flex;
-    gap: 1rem;
     align-items: center;
-    flex-wrap: wrap;
-    font-size: 0.9rem;
+    gap: 1.25rem;
+
+    a {
+      font-size: 0.92rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      text-decoration: none;
+      padding: 0.35rem 0.2rem;
+      position: relative;
+      transition: color 0.15s ease;
+
+      &:hover {
+        color: var(--primary-color);
+      }
+
+      &.active {
+        color: var(--primary-color);
+        font-weight: 600;
+
+        &::after {
+          content: '';
+          position: absolute;
+          bottom: -4px;
+          left: 0;
+          right: 0;
+          height: 2px;
+          background: var(--primary-color);
+          border-radius: 2px;
+        }
+      }
+    }
+  }
+
+  .user-profile-section {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
     margin-left: auto;
-  }
-  
-  .role {
-    background: var(--primary-light);
-    color: var(--primary-color);
-    padding: 0.25rem 0.6rem;
-    border-radius: var(--radius-sm);
-    font-weight: 600;
-    font-size: 0.8rem;
-  }
-  
-  button {
-    background: transparent;
-    color: var(--text-main);
-    border: 1px solid var(--border-color);
-    padding: 0.4rem 0.8rem;
-    font-size: 0.85rem;
-    
-    &:hover {
-      background: #f1f5f9;
-      transform: none;
-      box-shadow: none;
+
+    .dev-user-select-wrapper {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      padding: 0.2rem 0.5rem;
+      border-radius: var(--radius-sm);
+
+      .switcher-label {
+        font-size: 0.75rem;
+        font-weight: 600;
+        color: var(--text-muted);
+        white-space: nowrap;
+      }
+
+      .dev-user-select {
+        border: none;
+        background: transparent;
+        font-size: 0.82rem;
+        font-weight: 500;
+        color: var(--text-main);
+        padding: 0.2rem 0.4rem;
+        cursor: pointer;
+        outline: none;
+
+        &:focus {
+          outline: none;
+        }
+      }
+    }
+
+    .user-meta {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+
+      .user-name {
+        font-size: 0.9rem;
+        font-weight: 500;
+        color: var(--text-main);
+      }
+
+      .role-badge {
+        background: #f1f5f9;
+        color: #475569;
+        padding: 0.2rem 0.55rem;
+        border-radius: var(--radius-sm);
+        font-weight: 600;
+        font-size: 0.75rem;
+
+        &.admin {
+          background: var(--primary-light);
+          color: var(--primary-color);
+          border: 1px solid #bfdbfe;
+        }
+      }
+    }
+
+    .logout-btn {
+      background: transparent;
+      color: var(--text-muted);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm);
+      padding: 0.35rem 0.75rem;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: all 0.15s ease;
+
+      &:hover:not(:disabled) {
+        background: #fee2e2;
+        color: #dc2626;
+        border-color: #fca5a5;
+      }
+
+      &:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+      }
+    }
+
+    .login-btn {
+      background: var(--primary-color);
+      color: white;
+      padding: 0.4rem 0.9rem;
+      border-radius: var(--radius-sm);
+      font-size: 0.85rem;
+      font-weight: 500;
+      text-decoration: none;
+
+      &:hover {
+        background: var(--primary-hover);
+      }
     }
   }
 }
 
 .app-notice {
-  padding: 1rem 1.5rem;
+  padding: 0.75rem 1.5rem;
   background: var(--warning-bg);
   color: var(--warning-text);
   display: flex;
   align-items: center;
   justify-content: space-between;
   border-bottom: 1px solid #fcd34d;
-  
-  button {
-    background: transparent;
-    border: 1px solid #d97706;
-    color: #d97706;
-    padding: 0.3rem 0.7rem;
-    font-size: 0.8rem;
-    
-    &:hover {
-      background: #d97706;
-      color: white;
+  font-size: 0.9rem;
+
+  &.error-notice {
+    background: #fef2f2;
+    color: #991b1b;
+    border-bottom: 1px solid #fecaca;
+
+    button {
+      border-color: #dc2626;
+      color: #dc2626;
+
+      &:hover {
+        background: #dc2626;
+        color: white;
+      }
     }
   }
+
+  button {
+    background: transparent;
+    border: 1px solid currentColor;
+    color: inherit;
+    border-radius: var(--radius-sm);
+    padding: 0.25rem 0.6rem;
+    font-size: 0.8rem;
+    cursor: pointer;
+  }
+}
+
+.logout-error-alert {
+  padding: 0.75rem 1.5rem;
+  background: #fef2f2;
+  color: #dc2626;
+  margin: 0;
+  border-bottom: 1px solid #fecaca;
+  font-size: 0.875rem;
 }

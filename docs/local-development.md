@@ -52,6 +52,11 @@ Mở file [`JobAggregator.Presentation/appsettings.Development.json`](file:///d:
 > [!TIP]
 > Bạn có thể đổi `Username` và `Password` trong chuỗi kết nối trên cho khớp với tài khoản PostgreSQL đang cài trên máy bạn.
 
+Thêm `"APIFY_API_KEY": "<khóa Apify của bạn>"` ở cấp gốc của
+`JobAggregator.Presentation/appsettings.Development.json`. ASP.NET Core nạp file
+này khi chạy ở môi trường `Development`. File này nằm ngoài Git và bản publish.
+Khi deploy AWS, cung cấp `ApifySecretName` với tên secret có trường `APIFY_API_KEY`.
+
 Kiểm tra file [`JobAggregator.Presentation/Properties/launchSettings.json`](file:///d:/ADMIN/Documents/Project/JobAggregatorMVP/JobAggregator.Presentation/Properties/launchSettings.json) để đảm bảo profile `http` đã có các biến môi trường cần thiết:
 
 ```json
@@ -64,7 +69,6 @@ Kiểm tra file [`JobAggregator.Presentation/Properties/launchSettings.json`](fi
       "applicationUrl": "http://localhost:5233",
       "environmentVariables": {
         "ASPNETCORE_ENVIRONMENT": "Development",
-        "APIFY_API_KEY": "your_apify_api_key_here",
         "SCRAPE_MAX_POSTS": "50"
       }
     }

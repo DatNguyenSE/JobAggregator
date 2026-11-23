@@ -9,9 +9,10 @@ import { environment } from '../../../environments/environment';
 export const authInterceptor: HttpInterceptorFn = (request, next) => {
   if (!isApplicationApi(request.url, inject(API_BASE_URL))) return next(request);
 
-  // [DEV TOGGLE] Khi ở chế độ Dev Bypass, gắn token giả lập dev-local-token
+  // [DEV TOGGLE] Khi ở chế độ Dev Bypass, gắn token giả lập theo user dev đang chọn
   if (environment.devBypassAuth) {
-    return next(request.clone({ setHeaders: { Authorization: `Bearer dev-local-token` } }));
+    const devUser = localStorage.getItem('job-aggregator.dev-user') || 'admin';
+    return next(request.clone({ setHeaders: { Authorization: `Bearer dev-${devUser}` } }));
   }
 
   // SDK refreshes expired tokens; never send a protected request anonymously.

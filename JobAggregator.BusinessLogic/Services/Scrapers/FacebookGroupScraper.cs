@@ -3,13 +3,15 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using JobAggregator.BusinessLogic.DTOs;
 using JobAggregator.BusinessLogic.Mappings;
+using JobAggregator.BusinessLogic.Services.Scraping;
 
 namespace JobAggregator.BusinessLogic.Services.Scrapers;
 
-public sealed class FacebookGroupScraper : IJobScraperStrategy
+public sealed class FacebookGroupScraper
 {
     public const string GroupUrl = "https://www.facebook.com/groups/sinhvientimvieclamthem/";
     public const string ActorId = "apify~facebook-groups-scraper";
+    public const string SearchActorId = "scrapysocial~facebook-scraper";
     private readonly HttpClient _client;
     private readonly string _token;
     private readonly Func<string, Task>? _onRunStarted;
@@ -22,18 +24,19 @@ public sealed class FacebookGroupScraper : IJobScraperStrategy
             throw new InvalidOperationException("APIFY_API_KEY is required for Facebook scraping.");
     }
 
-    public async Task<string> ScrapeJobsAsJsonAsync(SearchCriteriaDto criteria, int maxJobs)
+    public async Task<string> ScrapeJobsAsJsonAsync(FacebookScrapeInput criteria, int maxJobs)
     {
         if (maxJobs <= 0) throw new ArgumentOutOfRangeException(nameof(maxJobs));
         var input = BuildInput(criteria, maxJobs);
         var limit = Math.Min(maxJobs, 500);
+        var actor = string.IsNullOrWhiteSpace(criteria.FacebookSearchKeyword) ? ActorId : SearchActorId;
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(230));
         var cancellation = deadline.Token;
         using var started = await SendAsync(HttpMethod.Post,
-            $"acts/{ActorId}/runs?timeout=180", input, cancellation);
+            $"acts/{actor}/runs?timeout=180", input, cancellation);
         var run = started.RootElement.GetProperty("data");
         var runId = run.GetProperty("id").GetString() ?? throw new JsonException("Missing Apify run ID.");
-        Console.WriteLine($"[FacebookRun] Request={criteria.RequestId}, Run={runId}, Mode={(string.IsNullOrWhiteSpace(criteria.Keyword) ? "group-feed" : "keyword-search")}");
+        Console.WriteLine($"[FacebookRun] Run={runId}, Actor={actor}");
         if (_onRunStarted != null) await _onRunStarted(runId);
         var status = run.GetProperty("status").GetString();
         var datasetId = run.GetProperty("defaultDatasetId").GetString();
@@ -52,7 +55,8 @@ public sealed class FacebookGroupScraper : IJobScraperStrategy
         var batch = new FacebookPostBatch();
         var seen = new HashSet<string>(criteria.ExcludedExternalIds ?? Array.Empty<string>());
         // Read pagination explicitly, including Apify error records (do not use clean=true).
-        for (var offset = 0; offset < limit;)
+        var offset = 0;
+        while (offset < limit)
         {
             using var dataset = await SendAsync(HttpMethod.Get,
                 $"datasets/{Uri.EscapeDataString(datasetId)}/items?format=json&offset={offset}&limit={limit - offset}",
@@ -69,36 +73,43 @@ public sealed class FacebookGroupScraper : IJobScraperStrategy
                     throw new FacebookSearchException(runId, code == "no_items" ? "no_items" : "source_error");
                 }
                 var post = item.ToFacebookPost();
-                if (post != null && seen.Add(post.ExternalId) &&
-                    (!string.IsNullOrWhiteSpace(post.Text) || post.ImageUrls.Count > 0)) batch.Posts.Add(post);
+                if (post != null && seen.Add(post.ExternalId)) batch.Posts.Add(post);
             }
             offset += count;
         }
+        batch.SourceItemCount = offset;
+        Console.WriteLine($"[FacebookDataset] Run={runId}, DatasetItems={offset}, UsablePosts={batch.Posts.Count}, Skipped={offset - batch.Posts.Count}");
         return JsonSerializer.Serialize(batch);
     }
 
-    public static Dictionary<string, object> BuildInput(SearchCriteriaDto criteria, int maxJobs)
+    public static Dictionary<string, object> BuildInput(FacebookScrapeInput criteria, int maxJobs)
     {
         if (maxJobs <= 0) throw new ArgumentOutOfRangeException(nameof(maxJobs));
-        var keyword = (criteria.Keyword ?? "").Trim();
+
+        var groupUrl = NormalizeGroupUrl(criteria.FacebookGroupUrl);
+        var keyword = criteria.FacebookSearchKeyword?.Trim();
+        if (!string.IsNullOrEmpty(keyword))
+        {
+            var group = new Uri(groupUrl).Segments[^1].TrimEnd('/');
+            return new Dictionary<string, object>
+            {
+                ["endpoint"] = "group-search-posts",
+                [group.All(char.IsAsciiDigit) ? "groupId" : "groupName"] = group,
+                ["keyword"] = keyword,
+                ["maxItems"] = Math.Min(maxJobs, 500),
+                ["oneRowPerResult"] = true
+            };
+        }
 
         var view = criteria.FacebookViewOption ?? "CHRONOLOGICAL";
         if (!new[] { "CHRONOLOGICAL", "RECENT_ACTIVITY", "TOP_POSTS", "CHRONOLOGICAL_LISTINGS" }.Contains(view))
             throw new ArgumentException("Thứ tự sắp xếp bài Facebook không hợp lệ.");
         var input = new Dictionary<string, object>
         {
-            ["startUrls"] = new[] { new { url = NormalizeGroupUrl(criteria.FacebookGroupUrl) } },
-
+            ["startUrls"] = new[] { new { url = groupUrl } },
             ["resultsLimit"] = Math.Min(maxJobs, 500),
             ["viewOption"] = view
         };
-        if (keyword.Length > 0) input["searchGroupKeyword"] = keyword;
-        if (keyword.Length > 0 && criteria.FacebookSearchYear.HasValue)
-        {
-            if (criteria.FacebookSearchYear < 2004 || criteria.FacebookSearchYear > DateTime.UtcNow.Year)
-                throw new ArgumentException("Năm tìm kiếm Facebook không hợp lệ.");
-            input["searchGroupYear"] = criteria.FacebookSearchYear.Value.ToString(System.Globalization.CultureInfo.InvariantCulture);
-        }
         if (!string.IsNullOrWhiteSpace(criteria.FacebookOnlyPostsNewerThan))
         {
             if (!DateOnly.TryParseExact(criteria.FacebookOnlyPostsNewerThan, "yyyy-MM-dd",
@@ -137,10 +148,10 @@ public sealed class FacebookSearchException : InvalidOperationException
 {
     public string UserMessage { get; }
     public FacebookSearchException(string runId, string code)
-        : base($"Facebook keyword search failed: Run={runId}, Code={code}. Check the Apify run log.")
+        : base($"Facebook group fetch failed: Run={runId}, Code={code}. Check the Apify run log.")
     {
         UserMessage = code == "no_items"
-            ? "Apify không đọc được kết quả tìm kiếm trong nhóm Facebook (no_items). Lỗi này có thể do Facebook chặn tìm kiếm hoặc giới hạn truy cập; không xác nhận rằng nhóm không có bài phù hợp."
-            : "Apify báo lỗi khi đọc kết quả tìm kiếm Facebook. Hãy kiểm tra Log của lượt chạy trên Apify.";
+            ? "Apify không đọc được bài đăng trong nhóm Facebook (no_items). Hãy kiểm tra URL nhóm và quyền truy cập công khai."
+            : "Apify báo lỗi khi đọc bài đăng trong nhóm Facebook. Hãy kiểm tra log của lượt chạy trên Apify.";
     }
 }

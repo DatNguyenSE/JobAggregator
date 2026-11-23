@@ -8,8 +8,8 @@ namespace JobAggregator.BusinessLogic.DTOs
         public int Page { get; set; } = 1;
         public int PageSize { get; set; } = 20;
         public string? FacebookGroupUrl { get; set; }
+        public string? FacebookSearchKeyword { get; set; }
         public string? FacebookViewOption { get; set; }
-        public int? FacebookSearchYear { get; set; }
         public string? FacebookOnlyPostsNewerThan { get; set; }
         public string Keyword { get; set; } = string.Empty;
         public string Location { get; set; } = string.Empty;

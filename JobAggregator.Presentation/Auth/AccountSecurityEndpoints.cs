@@ -18,7 +18,10 @@ public static class AccountSecurityEndpoints
 
     public static void MapAccountSecurity(this WebApplication app)
     {
-        var routes = app.MapGroup("/api/account").RequireAuthorization();
+        var routes = app.MapGroup("/api/account")
+            .RequireAuthorization()
+            .WithTags("Account Security");
+
         routes.MapGet("/security", async (HttpContext context, AppDbContext db, CancellationToken ct) =>
         {
             var sub = context.User.FindFirst("sub")!.Value;
@@ -27,7 +30,10 @@ public static class AccountSecurityEndpoints
                 googleLinked = user != null && await db.AccountIdentities.AnyAsync(x => x.AppUserId == user.Id, ct),
                 linkedLogin = context.User.HasClaim(x => x.Type == "identity_sub")
             });
-        });
+        })
+        .WithSummary("Kiểm tra trạng thái liên kết tài khoản")
+        .WithDescription("Kiểm tra xem tài khoản hiện tại đã liên kết với Google hay chưa và thông tin đăng nhập liên kết.");
+
         routes.MapPost("/link/start", async (StartLink input, HttpContext context, AppDbContext db, IdentityProofValidator proofs, CancellationToken ct) =>
         {
             var sub = OriginalSub(context);
@@ -51,7 +57,10 @@ public static class AccountSecurityEndpoints
             await tx.CommitAsync(ct);
             context.Response.Headers.CacheControl = "no-store";
             return Results.Ok(new { ticket, expiresAt = now.AddMinutes(5) });
-        });
+        })
+        .WithSummary("Bắt đầu quá trình liên kết Google")
+        .WithDescription("Xác thực IdToken email hiện tại và tạo ticket liên kết có hiệu lực trong 5 phút.");
+
         routes.MapPost("/link/complete", async (CompleteLink input, HttpContext context, AppDbContext db, IdentityProofValidator proofs, CancellationToken ct) =>
         {
             if (input.Ticket == null || input.Ticket.Length != 64 || !input.Ticket.All(Uri.IsHexDigit))
@@ -70,9 +79,9 @@ public static class AccountSecurityEndpoints
             if (source?.Status == AppUserStatus.Suspended || context.User.IsInRole("Admin")) return Results.Forbid();
             
             // Check for data conflicts early so the user gets a meaningful error
-            if (await db.JobSearchRequests.AnyAsync(x => x.OwnerId == sourceSub, ct) ||
+            if (await db.ScrapeRuns.AnyAsync(x => x.OwnerId == sourceSub, ct) ||
                 (source != null && (await db.UserSubscriptions.AnyAsync(x => x.AppUserId == source.Id, ct) ||
-                    await db.UserFacebookGroups.AnyAsync(x => x.AppUserId == source.Id, ct) ||
+                    await db.FacebookGroupDailyUsages.AnyAsync(x => x.AppUserId == source.Id, ct) ||
                     await db.AccountIdentities.AnyAsync(x => x.AppUserId == source.Id, ct))) ||
                 await db.AdminAudits.AnyAsync(x => x.ActorSub == sourceSub, ct))
                 return Conflict("Tài khoản Google này đã có gói Pro hoặc dữ liệu riêng. Không thể gộp chung; dữ liệu hai bên được giữ nguyên.");
@@ -101,7 +110,9 @@ public static class AccountSecurityEndpoints
             await db.SaveChangesAsync(ct);
             await tx.CommitAsync(ct);
             return Results.Ok(new { linked = true });
-        });
+        })
+        .WithSummary("Hoàn tất liên kết với tài khoản Google")
+        .WithDescription("Xác thực IdToken Google và ticket để hợp nhất định danh người dùng.");
     }
     private static string Hash(string ticket) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(ticket)));
 }

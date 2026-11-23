@@ -42,8 +42,8 @@ namespace JobAggregator.DataAccess.Repositories
                 && k.Location.ToLower() == area && k.JobType.ToLower() == type);
         }
 
-        public Task<JobSearchRequest?> GetRequestAsync(Guid id) => _context.JobSearchRequests.FirstOrDefaultAsync(r => r.Id == id);
-        public async Task AddRequestAsync(JobSearchRequest request) => await _context.JobSearchRequests.AddAsync(request);
+        public Task<ScrapeRun?> GetRequestAsync(Guid id) => _context.ScrapeRuns.FirstOrDefaultAsync(r => r.Id == id);
+        public async Task AddRequestAsync(ScrapeRun request) => await _context.ScrapeRuns.AddAsync(request);
 
         public async Task AddSearchKeywordAsync(SearchKeyword searchKeyword)
         {

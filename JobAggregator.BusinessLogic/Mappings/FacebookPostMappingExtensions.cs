@@ -9,7 +9,7 @@ public static class FacebookPostMappingExtensions
 {
     public static FacebookRawPost? ToFacebookPost(this JsonElement item)
     {
-        if (item.ValueKind != JsonValueKind.Object) throw new JsonException("Invalid Facebook dataset item.");
+        if (item.ValueKind != JsonValueKind.Object) return null;
         if (item.TryGetProperty("error", out _))
             throw new InvalidOperationException("Apify could not read the public Facebook group.");
         var url = Read(item, "url");
@@ -23,15 +23,14 @@ public static class FacebookPostMappingExtensions
         // Inspect only post attachments, never author avatars or comment images.
         foreach (var key in new[] { "media", "attachments", "images" })
             if (item.TryGetProperty(key, out var media)) CollectImages(media, images);
-        var time = Read(item, "time");
-        if (!DateTimeOffset.TryParse(time, CultureInfo.InvariantCulture,
-            DateTimeStyles.AssumeUniversal, out var posted))
-            throw new JsonException("Facebook post is missing a valid posting time.");
+        var text = Read(item, "text").Trim();
+        if (text.Length == 0 && images.Count == 0) return null;
+        if (!TryReadPostedAt(item, out var posted)) return null;
         return new FacebookRawPost
         {
             ExternalId = id,
             SourceUrl = uri.GetLeftPart(UriPartial.Path),
-            Text = Read(item, "text").Trim(),
+            Text = text,
             PostedDate = posted.UtcDateTime.ToString("O"),
             ImageUrls = images.Distinct().ToList()
         };
@@ -46,6 +45,19 @@ public static class FacebookPostMappingExtensions
     private static string Read(JsonElement item, string name) =>
         item.TryGetProperty(name, out var value) && value.ValueKind is JsonValueKind.String or JsonValueKind.Number
             ? value.ToString() : "";
+
+    private static bool TryReadPostedAt(JsonElement item, out DateTimeOffset posted)
+    {
+        if (long.TryParse(Read(item, "createdAt"), NumberStyles.None, CultureInfo.InvariantCulture, out var seconds)
+            && seconds is > 0 and <= 253402300799L)
+        {
+            posted = DateTimeOffset.FromUnixTimeSeconds(seconds);
+            return true;
+        }
+
+        return DateTimeOffset.TryParse(Read(item, "time"), CultureInfo.InvariantCulture,
+            DateTimeStyles.AssumeUniversal, out posted);
+    }
 
     private static void CollectImages(JsonElement node, List<string> images)
     {

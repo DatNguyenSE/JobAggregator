@@ -1,3 +1,4 @@
+using JobAggregator.BusinessLogic.Services.Scraping;
 using System;
 using System.Collections.Generic;
 using System.Net.Http;
@@ -9,13 +10,13 @@ using JobAggregator.BusinessLogic.DTOs;
 
 namespace JobAggregator.BusinessLogic.Services.Scrapers
 {
-    public class ViecLam24hScraper : IJobScraperStrategy
+    public class ViecLam24hScraper
     {
         // Mapping: tên tỉnh/thành phố (lowercase, no accent) → slug URL
         private static readonly Dictionary<string, string> ProvinceSlugMap = new(StringComparer.OrdinalIgnoreCase)
         {
             {"ha noi", "ha-noi"}, {"hà nội", "ha-noi"}, {"hanoi", "ha-noi"},
-            {"tp hcm", "tp-hcm"}, {"hcm", "tp-hcm"}, {"ho chi minh", "tp-hcm"}, {"hồ chí minh", "tp-hcm"}, {"tp.hcm", "tp-hcm"}, {"tp ho chi minh", "tp-hcm"}, {"sai gon", "tp-hcm"}, {"sài gòn", "tp-hcm"},
+            {"tp hcm", "ho-chi-minh"}, {"hcm", "ho-chi-minh"}, {"ho chi minh", "ho-chi-minh"}, {"hồ chí minh", "ho-chi-minh"}, {"tp.hcm", "ho-chi-minh"}, {"tp ho chi minh", "ho-chi-minh"}, {"sai gon", "ho-chi-minh"}, {"sài gòn", "ho-chi-minh"},
             {"an giang", "an-giang"},
             {"ba ria vung tau", "ba-ria-vung-tau"}, {"bà rịa vũng tàu", "ba-ria-vung-tau"}, {"vung tau", "ba-ria-vung-tau"}, {"vũng tàu", "ba-ria-vung-tau"},
             {"bac giang", "bac-giang"}, {"bắc giang", "bac-giang"},
@@ -97,11 +98,18 @@ namespace JobAggregator.BusinessLogic.Services.Scrapers
                 provinceId = pid;
             else
             {
-                foreach (var kv in LocationIdLookup.ProvinceNameToId)
+                var cleanProvince = Regex.Replace(provincePart, @"^(?:Thành phố|Tỉnh|TP\.?)\s*", "", RegexOptions.IgnoreCase).Trim();
+                if (LocationIdLookup.ProvinceNameToId.TryGetValue(cleanProvince, out var cpid))
+                    provinceId = cpid;
+                else
                 {
-                    if (provincePart.Contains(kv.Key, System.StringComparison.OrdinalIgnoreCase) ||
-                        kv.Key.Contains(provincePart, System.StringComparison.OrdinalIgnoreCase))
-                    { provinceId = kv.Value; break; }
+                    foreach (var kv in LocationIdLookup.ProvinceNameToId)
+                    {
+                        if (provincePart.Contains(kv.Key, System.StringComparison.OrdinalIgnoreCase) ||
+                            kv.Key.Contains(provincePart, System.StringComparison.OrdinalIgnoreCase) ||
+                            cleanProvince.Contains(kv.Key, System.StringComparison.OrdinalIgnoreCase))
+                        { provinceId = kv.Value; break; }
+                    }
                 }
             }
 
@@ -110,21 +118,41 @@ namespace JobAggregator.BusinessLogic.Services.Scrapers
             if (!string.IsNullOrEmpty(districtPart))
             {
                 var provinceSlug = GetProvinceSlug(provinceId);
-                var districtName = Regex.Replace(districtPart, @"^(?:Thành phố|Thị xã|Huyện|Quận)\s+", "", RegexOptions.IgnoreCase);
-                districtUrlPath = LocationIdLookup.DistrictNameToUrlPath[districtPart]
-                    .Concat(LocationIdLookup.DistrictNameToUrlPath[districtName])
-                    .FirstOrDefault(path => Regex.IsMatch(path, $@"-{Regex.Escape(provinceSlug)}-d\d+\.html$")) ?? "";
+                var districtName = Regex.Replace(districtPart, @"^(?:Thành phố|Thị xã|Huyện|Quận)\s+", "", RegexOptions.IgnoreCase).Trim();
+                
+                var candidatePaths = LocationIdLookup.DistrictNameToUrlPath[districtPart]
+                    .Concat(LocationIdLookup.DistrictNameToUrlPath[districtName]);
+
+                if (!string.IsNullOrEmpty(provinceSlug))
+                {
+                    districtUrlPath = candidatePaths.FirstOrDefault(path => 
+                        Regex.IsMatch(path, $@"-{Regex.Escape(provinceSlug)}-d\d+\.html$", RegexOptions.IgnoreCase)) ?? "";
+                }
+                
                 if (string.IsNullOrEmpty(districtUrlPath))
-                    throw new ArgumentException($"Không xác định được quận/huyện '{districtPart}' trong tỉnh '{provincePart}'.");
+                {
+                    districtUrlPath = candidatePaths.FirstOrDefault() ?? "";
+                }
+
+                if (string.IsNullOrEmpty(districtUrlPath))
+                {
+                    Console.WriteLine($"[ViecLam24hScraper] Không tìm thấy URL định tuyến cho quận/huyện '{districtPart}', tự động chuyển sang cào theo tỉnh (provinceId={provinceId}).");
+                }
             }
+
             if (provinceId == 0)
-                throw new ArgumentException($"Không xác định được tỉnh/thành phố '{provincePart}'.");
+            {
+                Console.WriteLine($"[ViecLam24hScraper] Không xác định được ID tỉnh/thành phố '{provincePart}', chuyển sang tìm kiếm từ khóa toàn quốc.");
+            }
+
             return (provinceId, districtUrlPath);
         }
 
         private static string GetProvinceSlug(int provinceId)
         {
-            var name = LocationIdLookup.ProvinceNameToId.First(entry => entry.Value == provinceId).Key;
+            var kv = LocationIdLookup.ProvinceNameToId.FirstOrDefault(entry => entry.Value == provinceId);
+            var name = kv.Key ?? "";
+            if (string.IsNullOrEmpty(name)) return "";
             if (ProvinceSlugMap.TryGetValue(name, out var slug)) return slug;
             var normalized = name.Normalize(System.Text.NormalizationForm.FormD);
             var plain = new string(normalized.Where(c => System.Globalization.CharUnicodeInfo.GetUnicodeCategory(c) != System.Globalization.UnicodeCategory.NonSpacingMark).ToArray());
@@ -158,7 +186,7 @@ namespace JobAggregator.BusinessLogic.Services.Scrapers
         }
 
         // BƯỚC 2: Tạo URL theo tỉnh/quận, đọc từng bài và chuẩn hóa thành JobPostDto.
-        public async Task<string> ScrapeJobsAsJsonAsync(SearchCriteriaDto criteria, int maxJobs)
+        public async Task<string> ScrapeJobsAsJsonAsync(Vieclam24hScrapeInput criteria, int maxJobs)
         {
             var keyword = criteria.Keyword ?? "";
             var location = criteria.Location ?? "";
@@ -166,7 +194,13 @@ namespace JobAggregator.BusinessLogic.Services.Scrapers
             
             try
             {
-                using var client = new HttpClient();
+                if (string.Equals(criteria.JobType, "string", StringComparison.OrdinalIgnoreCase))
+                {
+                    criteria = criteria with { JobType = string.Empty };
+                }
+
+                using var handler = new HttpClientHandler { AllowAutoRedirect = true };
+                using var client = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(25) };
                 client.DefaultRequestHeaders.Add("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36");
                 
                 // Xây URL đúng cấu trúc ViecLam24h

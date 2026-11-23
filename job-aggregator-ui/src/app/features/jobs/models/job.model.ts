@@ -8,6 +8,7 @@ export interface JobPost {
   location?: string;
   employerName?: string;
   contactPhone?: string;
+  specificAddress?: string;
   locations?: Array<{ province?: string; district?: string; exactAddress?: string }>;
   workingHours?: string;
   workingDays?: string;
@@ -26,6 +27,39 @@ export interface JobPost {
   experience?: string;
 }
 
+// Dedicated DTOs for Vieclam24h
+export interface Vieclam24hScrapeDto {
+  keyword: string;
+  province?: string;
+  district?: string;
+  jobType?: string;
+  maxJobs: number;
+}
+
+export interface Vieclam24hSearchDto {
+  keyword?: string;
+  location?: string;
+  jobType?: string;
+  page?: number;
+  pageSize?: number;
+}
+
+// Dedicated DTOs for Facebook Groups
+export interface FacebookScrapeDto {
+  facebookGroupId?: string;
+  facebookGroupUrl?: string;
+  facebookSearchKeyword?: string;
+  maxJobs: number;
+}
+
+export interface FacebookSearchDto {
+  facebookGroupId: string;
+  keyword?: string;
+  page?: number;
+  pageSize?: number;
+}
+
+// Legacy / Internal shared DTO
 export interface SearchCriteriaDto {
   FacebookGroupId?: string;
   Page?: number;
@@ -41,9 +75,7 @@ export interface SearchCriteriaDto {
   District?: string;
   // Facebook Groups scraper (apify/facebook-groups-scraper)
   FacebookGroupUrl?: string;
-  FacebookViewOption?: 'CHRONOLOGICAL' | 'RECENT_ACTIVITY' | 'TOP_POSTS' | 'CHRONOLOGICAL_LISTINGS';
-  FacebookSearchYear?: number;
-  FacebookOnlyPostsNewerThan?: string;
+  FacebookSearchKeyword?: string;
 }
 
 export interface JobSearchResponse {
@@ -60,6 +92,8 @@ export interface JobSearchResponse {
   fetchedCount?: number;
   insertedCount?: number;
   updatedCount?: number;
+  unchangedCount?: number;
+  rejectedCount?: number;
   failedCount?: number;
   message?: string;
 }
@@ -88,6 +122,7 @@ export interface RunHistoryItem {
   failedCount: number;
   canRetry: boolean;
 }
+
 export interface RunHistoryResponse {
   runs: RunHistoryItem[];
   page: number;

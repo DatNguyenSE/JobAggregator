@@ -15,7 +15,10 @@ public static class PlanAdminEndpoints
 
     public static void MapPlanAdmin(this WebApplication app)
     {
-        var admin = app.MapGroup("/api/admin").RequireAuthorization("Admin");
+        var admin = app.MapGroup("/api/admin")
+            .RequireAuthorization("Admin")
+            .WithTags("Admin Management");
+
         admin.MapGet("/users", async (int? page, AppDbContext db, IConfiguration config, CancellationToken ct) => {
             var number = Math.Clamp(page ?? 1, 1, 10000);
             var users = await db.AppUsers.AsNoTracking().Where(u => !db.AccountIdentities.Any(i => i.CognitoSub == u.CognitoSub)).OrderByDescending(u => u.CreatedAt).ThenBy(u => u.Id)
@@ -32,7 +35,9 @@ public static class PlanAdminEndpoints
                 email = emails.GetValueOrDefault(u.cognitoSub),
                 u.statusVersion, u.statusSync, u.statusActions
             }), page = number, hasMore = users.Count > 20 });
-        });
+        })
+        .WithSummary("Danh sách người dùng hệ thống")
+        .WithDescription("Lấy danh sách người dùng phân trang kèm thông tin gói cước và trạng thái tài khoản.");
         
         admin.MapPut("/users/{id:guid}/status", async (Guid id, StatusUpdate input, HttpContext context, AppDbContext db, IConfiguration config) => {
             if (input.Status is not ("Active" or "Suspended") || string.IsNullOrWhiteSpace(input.Reason) || input.Reason.Trim().Length > 500)
@@ -99,10 +104,15 @@ public static class PlanAdminEndpoints
                     statusActions = new { canSuspend = targetUser.Status == AppUserStatus.Active, canActivate = targetUser.Status == AppUserStatus.Suspended, canRetrySync = false, blockedReason = (string?)null }
                 }
             });
-        });
+        })
+        .WithSummary("Khóa hoặc mở khóa tài khoản người dùng")
+        .WithDescription("Cập nhật trạng thái người dùng (Active / Suspended) và đồng bộ trực tiếp sang AWS Cognito.");
 
         admin.MapGet("/policies", async (AppDbContext db, CancellationToken ct) =>
-            Results.Ok(await db.PlanPolicies.AsNoTracking().OrderBy(p => p.Code).ToListAsync(ct)));
+            Results.Ok(await db.PlanPolicies.AsNoTracking().OrderBy(p => p.Code).ToListAsync(ct)))
+        .WithSummary("Xem danh sách chính sách các gói cước")
+        .WithDescription("Lấy cấu hình hạn mức quét việc làm của gói Free và gói Pro.");
+
         admin.MapPut("/users/{id:guid}/subscription", async (Guid id, SubscriptionUpdate input, HttpContext context, AppDbContext db) => {
             if (input.Plan is not ("Free" or "Pro") || string.IsNullOrWhiteSpace(input.Reason) || input.Reason.Length > 500 || input.Version < 0)
                 return Results.BadRequest(new {message="Gói, phiên bản hoặc lý do không hợp lệ."});
@@ -121,7 +131,10 @@ public static class PlanAdminEndpoints
             db.AdminAudits.Add(Audit(context,"subscription.update",id.ToString(),input.Reason,before,JsonSerializer.Serialize(row)));
             await db.SaveChangesAsync(context.RequestAborted);await tx.CommitAsync(context.RequestAborted);
             return Results.Ok(row);
-        });
+        })
+        .WithSummary("Cập nhật gói cước cho người dùng")
+        .WithDescription("Nâng cấp hoặc chuyển đổi gói cước (Free / Pro) và thời hạn sử dụng cho người dùng.");
+
         admin.MapPut("/policies/pro", async (PolicyUpdate input, HttpContext context, AppDbContext db) => {
             if(input.FacebookGroupLimit is < 1 or > 1000 || input.PostsPerRun is < 1 or > 500 || string.IsNullOrWhiteSpace(input.Reason) || input.Reason.Length>500)
                 return Results.BadRequest(new {message="Hạn mức hoặc lý do không hợp lệ."});
@@ -134,10 +147,11 @@ public static class PlanAdminEndpoints
             try {await db.SaveChangesAsync(context.RequestAborted);await tx.CommitAsync(context.RequestAborted);}
             catch(DbUpdateConcurrencyException){return Results.Conflict(new {message="Chính sách đã thay đổi. Hãy tải lại."});}
             return Results.Ok(policy);
-        });
+        })
+        .WithSummary("Cập nhật thông số chính sách gói Pro")
+        .WithDescription("Điều chỉnh giới hạn số group Facebook và số bài viết tối đa mỗi lần quét cho gói Pro.");
     }
     private static AdminAudit Audit(HttpContext context,string action,string target,string reason,string before,string after) => new() {
         ActorSub=context.User.FindFirst("sub")!.Value,Action=action,Target=target,Reason=reason.Trim(),BeforeJson=before,AfterJson=after
     };
 }
-

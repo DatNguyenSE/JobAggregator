@@ -1,12 +1,13 @@
 using JobAggregator.BusinessLogic;
-using JobAggregator.BusinessLogic.DTOs;
-using JobAggregator.BusinessLogic.Services;
+using JobAggregator.Presentation.Jobs;
 using JobAggregator.DataAccess;
 using JobAggregator.DataAccess.Data;
 using Microsoft.EntityFrameworkCore;
 using JobAggregator.Presentation.Auth;
+using JobAggregator.Presentation.Swagger;
 using JobAggregator.DataAccess.Entities;
 using System.Security.Claims;
+using Microsoft.OpenApi.Models;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddAWSLambdaHosting(LambdaEventSource.RestApi);
@@ -15,29 +16,110 @@ builder.Services.AddDataAccess(builder.Configuration);
 builder.Services.AddBusinessLogic();
 builder.Services.AddCognitoAuthentication(builder.Configuration);
 builder.Services.AddSingleton<IdentityProofValidator>();
+
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen(c =>
+{
+    c.SwaggerDoc("v1", new OpenApiInfo
+    {
+        Title = "Job Aggregator API",
+        Version = "v1",
+        Description = "Tài liệu và công cụ thử nghiệm API cho Job Aggregator MVP - Phân chia theo nhóm nghiệp vụ"
+    });
+
+    c.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+    {
+        Description = "Nhập token theo định dạng: Bearer {token}\n(Mẹo: Khi chạy ở Local Dev, bạn có thể để trống hoặc nhập 'Bearer dev-token' là có full quyền Admin + Pro)",
+        Name = "Authorization",
+        In = ParameterLocation.Header,
+        Type = SecuritySchemeType.ApiKey,
+        Scheme = "Bearer"
+    });
+
+    c.AddSecurityRequirement(new OpenApiSecurityRequirement
+    {
+        {
+            new OpenApiSecurityScheme
+            {
+                Reference = new OpenApiReference
+                {
+                    Type = ReferenceType.SecurityScheme,
+                    Id = "Bearer"
+                }
+            },
+            Array.Empty<string>()
+        }
+    });
+
+    // Định nghĩa thứ tự và mô tả chi tiết cho từng nhóm nghiệp vụ trên Swagger UI
+    c.DocumentFilter<SwaggerTagDescriptionsFilter>();
+});
+
 var app = builder.Build();
 app.UseCors(BrowserCors.PolicyName);
 
+if (app.Environment.IsDevelopment())
+{
+    app.UseSwagger();
+    app.UseSwaggerUI(c =>
+    {
+        c.SwaggerEndpoint("/swagger/v1/swagger.json", "Job Aggregator API v1");
+        c.RoutePrefix = "swagger";
+        c.DocExpansion(Swashbuckle.AspNetCore.SwaggerUI.DocExpansion.List);
+        c.EnableFilter();
+        c.DisplayRequestDuration();
+    });
+    app.MapGet("/", () => Results.Redirect("/swagger")).ExcludeFromDescription();
+}
+
 // ==========================================
-// [DEV TOGGLE] Chế độ Bypass Auth khi chạy ở Localhost
+// [DEV TOGGLE] Chế độ Bypass Auth khi chạy ở Localhost (Hỗ trợ chuyển đổi User Admin / Pro / Free)
 // ==========================================
 if (app.Environment.IsDevelopment())
 {
     app.Use(async (context, next) =>
     {
-        // Nếu không có token Cognito hợp lệ, tự động gán tài khoản Dev Admin Pro
+        // Nếu không có token Cognito hợp lệ, tự động gán tài khoản Dev theo token/header
         if (!context.Request.Headers.ContainsKey("Authorization") || 
             context.Request.Headers.Authorization.ToString().StartsWith("Bearer dev-", StringComparison.OrdinalIgnoreCase))
         {
+            var authHeader = context.Request.Headers.Authorization.ToString();
+            var devUserSub = "00000000-0000-0000-0000-000000000001";
+            var devEmail = "dev.admin@jobaggregator.local";
+            var devRole = "Admin";
+
+            if (authHeader.Contains("dev-user-pro", StringComparison.OrdinalIgnoreCase))
+            {
+                devUserSub = "00000000-0000-0000-0000-000000000002";
+                devEmail = "user.pro@jobaggregator.local";
+                devRole = "User";
+            }
+            else if (authHeader.Contains("dev-user-free", StringComparison.OrdinalIgnoreCase))
+            {
+                devUserSub = "00000000-0000-0000-0000-000000000003";
+                devEmail = "user.free@jobaggregator.local";
+                devRole = "User";
+            }
+            else if (authHeader.Contains("dev-user-limited", StringComparison.OrdinalIgnoreCase))
+            {
+                devUserSub = "00000000-0000-0000-0000-000000000004";
+                devEmail = "user.limited@jobaggregator.local";
+                devRole = "User";
+            }
+
             var claims = new List<Claim>
             {
-                new("sub", "00000000-0000-0000-0000-000000000001"),
-                new("email", "dev.admin@jobaggregator.local"),
-                new("cognito:groups", "Admin"),
-                new(ClaimTypes.Role, "Admin"),
+                new("sub", devUserSub),
+                new("email", devEmail),
+                new(ClaimTypes.Role, devRole),
                 new("token_use", "access"),
                 new("client_id", builder.Configuration["Cognito:ClientId"] ?? "3vn2393bbgadsd25bog6ijbuqg")
             };
+            if (devRole == "Admin")
+            {
+                claims.Add(new("cognito:groups", "Admin"));
+            }
+
             var identity = new ClaimsIdentity(claims, "DevMockAuth");
             context.User = new ClaimsPrincipal(identity);
         }
@@ -106,54 +188,34 @@ app.Use(async (context, next) =>
     await next(context);
 });
 
-app.MapCurrentUser();
-app.MapAccountSecurity();
+// ==========================================
+// [ROUTING] Đăng ký API theo từng nhóm nghiệp vụ
+// ==========================================
+
+// 1. Nghiệp vụ Quản trị Hệ thống (Admin)
 app.MapPlanAdmin();
+
+// 2. Nghiệp vụ Người dùng cá nhân & Hồ sơ
+app.MapCurrentUser();
+
+// 3. Nghiệp vụ Bảo mật & Liên kết tài khoản
+app.MapAccountSecurity();
+
+// 4. Nghiệp vụ Bảo trì cơ sở dữ liệu
 app.MapPost("/api/jobs/init-db", async (HttpContext context, AppDbContext db) =>
 {
     if (!app.Environment.IsDevelopment()) return Results.NotFound();
     await db.Database.MigrateAsync();
     return Results.Ok(new { Message = "Migration complete" });
-}).RequireAuthorization("Admin");
+})
+.RequireAuthorization("Admin")
+.WithTags("System Maintenance")
+.WithSummary("Khởi chạy database migration")
+.WithDescription("Tự động áp dụng EF Core Migrations vào database (Chỉ cho phép chạy ở môi trường Development).");
 
-app.MapGet("/api/jobs/runs", async (int? page, HttpContext context, JobCatalogService catalog) =>
-    Results.Ok(await catalog.HistoryAsync(context.User.FindFirst("sub")!.Value, page ?? 1, context.RequestAborted)))
-    .RequireAuthorization();
-
-app.MapGet("/api/jobs/facebook-groups", async (int? page, JobCatalogService catalog) => Results.Ok(await catalog.GroupsAsync(page ?? 1))).RequireAuthorization();
-
-app.MapPost("/api/jobs/search", async (SearchCriteriaDto criteria, JobCatalogService catalog) =>
-{
-    try { return Results.Ok(await catalog.ReadAsync(criteria)); }
-    catch (ScrapeAccessException ex) { return Results.Json(new {code="scrape_access_denied",message=ex.Message}, statusCode:403); }
-    catch (ArgumentException ex) { return Results.BadRequest(new { message = ex.Message }); }
-}).RequireAuthorization();
-
-app.MapPost("/api/jobs/scrape", async (SearchCriteriaDto criteria, HttpContext context, JobCatalogService catalog) =>
-{
-    try 
-    { 
-        var key = context.Request.Headers["Idempotency-Key"].ToString();
-        if (string.IsNullOrWhiteSpace(key)) key = Guid.NewGuid().ToString();
-        return Results.Ok(await catalog.StartAsync(criteria, key, context.User.FindFirst("sub")!.Value, context.User.IsInRole("Admin"))); 
-    }
-    catch (ScrapeAccessException ex) { return Results.Json(new {code="scrape_access_denied",message=ex.Message}, statusCode:403); }
-    catch (ArgumentException ex) { return Results.BadRequest(new { message = ex.Message }); }
-    catch (InvalidOperationException ex) { return Results.Conflict(new { message = ex.Message }); }
-}).RequireAuthorization();
-
-app.MapGet("/api/jobs/search/{requestId:guid}", async (Guid requestId, HttpContext context, JobCatalogService catalog) =>
-{
-    var result = await catalog.StatusAsync(requestId,context.User.FindFirst("sub")!.Value,context.User.IsInRole("Admin"));
-    return result == null ? Results.NotFound() : Results.Ok(result);
-}).RequireAuthorization();
-
-app.MapPost("/api/jobs/scrape/{id:guid}/retry", async (Guid id, HttpContext context, JobCatalogService catalog) =>
-{
-    try { return Results.Ok(await catalog.RetryAsync(id,context.User.FindFirst("sub")!.Value,context.User.IsInRole("Admin"))); }
-    catch (ScrapeAccessException ex) { return Results.Json(new {code="scrape_access_denied",message=ex.Message}, statusCode:403); }
-    catch (ArgumentException ex) { return Results.BadRequest(new { message = ex.Message }); }
-    catch (InvalidOperationException ex) { return Results.Conflict(new { message = ex.Message }); }
-}).RequireAuthorization();
+// ==========================================
+// 5. Nghiệp vụ Vieclam24h
+// ==========================================
+app.MapJobEndpoints();
 
 app.Run();

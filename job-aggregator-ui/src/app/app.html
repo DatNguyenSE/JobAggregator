@@ -3,22 +3,70 @@
     {{ notice.message() }} <button (click)="notice.dismiss()">Đóng</button>
   </div>
 }
-@if (auth.user()) {
-  <header class="account-bar">
-    <strong>JobAggregator</strong>
-    @if (auth.isAdmin()) {
-      <a routerLink="/admin">Dashboard quản trị</a><a routerLink="/">Trang người dùng</a>
-    }
-    <a routerLink="/account">Tài khoản & bảo mật</a>
-    <a routerLink="/history">Lịch sử cào</a>
-    <div>
-      <span>{{ auth.email() || auth.user()?.displayName || 'Tài khoản' }}</span
-      ><span class="role">{{ auth.isAdmin() ? 'Admin' : auth.user()?.plan || 'Free' }}</span
-      ><button (click)="logout()" [disabled]="signingOut">Đăng xuất</button>
-    </div>
-  </header>
-  @if (logoutError) {
-    <p role="alert">{{ logoutError }}</p>
-  }
+
+@if (backendError) {
+  <div class="app-notice error-notice" role="alert">
+    <span>⚠️ {{ backendError }}</span>
+    <button (click)="checkBackendConnection()">Thử kết nối lại</button>
+  </div>
 }
+
+<header class="account-bar">
+  <div class="brand-group">
+    <a routerLink="/" class="brand-title">
+      <span class="brand-icon">💼</span>
+      <span class="brand-name">Job<span class="brand-accent">Aggregator</span></span>
+    </a>
+    @if (isDev) {
+      <span class="env-badge" [class.connected]="backendConnected" [title]="apiBaseUrl">
+        <span class="status-dot"></span> {{ backendConnected ? 'Localhost :5233' : 'Chưa kết nối' }}
+      </span>
+    }
+  </div>
+
+  <nav class="main-nav">
+    <a routerLink="/jobs" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: false }">
+      <span>Việc làm</span>
+    </a>
+    <a routerLink="/history" routerLinkActive="active">
+      <span>Lịch sử cào</span>
+    </a>
+    @if (auth.isAdmin()) {
+      <a routerLink="/admin" routerLinkActive="active">
+        <span>Quản trị</span>
+      </a>
+    }
+    <a routerLink="/account" routerLinkActive="active">
+      <span>Tài khoản</span>
+    </a>
+  </nav>
+
+  <div class="user-profile-section">
+    @if (isDev) {
+      <div class="dev-user-select-wrapper" title="Chuyển đổi User để test cào và kiểm tra quyền">
+        <span class="switcher-label">🎭 Đổi vai trò:</span>
+        <select class="dev-user-select" [ngModel]="selectedDevUser" (ngModelChange)="switchDevUser($event)">
+          @for (u of devUsers; track u.key) {
+            <option [value]="u.key">{{ u.label }}</option>
+          }
+        </select>
+      </div>
+    }
+
+    @if (auth.user()) {
+      <div class="user-meta">
+        <span class="user-name">{{ auth.user()?.displayName || auth.email() || 'Dev Admin' }}</span>
+        <span class="role-badge" [class.admin]="auth.isAdmin()">{{ auth.isAdmin() ? 'Admin' : (auth.user()?.plan || 'Free') }}</span>
+      </div>
+      <button class="logout-btn" (click)="logout()" [disabled]="signingOut">Đăng xuất</button>
+    } @else {
+      <a routerLink="/login" class="login-btn">Đăng nhập</a>
+    }
+  </div>
+</header>
+
+@if (logoutError) {
+  <p class="logout-error-alert" role="alert">{{ logoutError }}</p>
+}
+
 <router-outlet />

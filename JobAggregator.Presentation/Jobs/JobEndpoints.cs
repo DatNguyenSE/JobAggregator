@@ -1,0 +1,134 @@
+using JobAggregator.BusinessLogic.DTOs;
+using JobAggregator.BusinessLogic.Services;
+
+namespace JobAggregator.Presentation.Jobs;
+
+internal static class JobEndpoints
+{
+    public static void MapJobEndpoints(this WebApplication app)
+    {
+        var vl24 = app.MapGroup("/api/jobs")
+            .WithTags("Jobs - Vieclam24h");
+
+        vl24.MapPost("/scrape/vieclam24h", (Vieclam24hScrapeDto dto, HttpContext context, JobCatalogService catalog) =>
+            StartAsync(dto.ToSearchCriteria(), context, catalog))
+        .RequireAuthorization()
+        .WithSummary("Kích hoạt phiên cào việc làm từ Vieclam24h")
+        .WithDescription("Khởi chạy tác vụ thu thập dữ liệu việc làm từ Vieclam24h theo từ khóa và địa điểm (chỉ nhận các trường của Vieclam24h).");
+
+        vl24.MapPost("/search/vieclam24h", (Vieclam24hSearchDto dto, JobCatalogService catalog) =>
+            ReadAsync(dto.ToSearchCriteria(), catalog))
+        .RequireAuthorization()
+        .WithSummary("Tìm kiếm tin việc làm Vieclam24h đã lưu")
+        .WithDescription("Tra cứu dữ liệu việc làm đã thu thập từ trước từ nguồn Vieclam24h theo từ khóa và khu vực.");
+
+        var fb = app.MapGroup("/api/jobs")
+            .WithTags("Jobs - Facebook");
+
+        fb.MapPost("/scrape/facebook", (FacebookScrapeDto dto, HttpContext context, JobCatalogService catalog) =>
+            StartAsync(dto.ToSearchCriteria(), context, catalog))
+        .RequireAuthorization()
+        .WithSummary("Kích hoạt phiên cào việc làm từ Nhóm Facebook")
+        .WithDescription("Khởi chạy tác vụ thu thập bài viết tuyển dụng từ nhóm Facebook chỉ định (chỉ nhận các trường của Facebook).");
+
+        fb.MapPost("/search/facebook", (FacebookSearchDto dto, JobCatalogService catalog) =>
+            ReadAsync(dto.ToSearchCriteria(), catalog))
+        .RequireAuthorization()
+        .WithSummary("Tìm kiếm bài đăng tuyển dụng Facebook đã lưu")
+        .WithDescription("Tra cứu các bài đăng tuyển dụng đã cào từ nhóm Facebook trong cơ sở dữ liệu.");
+
+        fb.MapGet("/facebook-groups", async (int? page, JobCatalogService catalog) => 
+            Results.Ok(await catalog.GroupsAsync(page ?? 1)))
+            .RequireAuthorization()
+            .WithSummary("Danh sách nhóm Facebook khả dụng")
+            .WithDescription("Lấy danh sách các nhóm Facebook được cấu hình trong hệ thống để quét tin tuyển dụng.");
+
+        var tracking = app.MapGroup("/api/jobs")
+            .WithTags("Jobs - Tracking & History");
+
+        tracking.MapGet("/runs", async (int? page, HttpContext context, JobCatalogService catalog) =>
+            Results.Ok(await catalog.HistoryAsync(context.User.FindFirst("sub")!.Value, page ?? 1, context.RequestAborted)))
+            .RequireAuthorization()
+            .WithSummary("Lịch sử các phiên quét tin tuyển dụng")
+            .WithDescription("Lấy danh sách các đợt cào việc làm đã thực hiện của người dùng hiện tại theo phân trang.");
+
+        tracking.MapGet("/search/{requestId:guid}", async (Guid requestId, HttpContext context, JobCatalogService catalog) =>
+        {
+            var result = await catalog.StatusAsync(requestId, context.User.FindFirst("sub")!.Value, context.User.IsInRole("Admin"));
+            return result == null ? Results.NotFound() : Results.Ok(result);
+        })
+        .RequireAuthorization()
+        .WithSummary("Kiểm tra trạng thái phiên quét tin")
+        .WithDescription("Lấy thông tin tiến độ xử lý và kết quả của một phiên quét tin theo Request ID.");
+
+        tracking.MapPost("/scrape/{id:guid}/retry", async (Guid id, HttpContext context, JobCatalogService catalog) =>
+        {
+            try { return Results.Ok(await catalog.RetryAsync(id, context.User.FindFirst("sub")!.Value, context.User.IsInRole("Admin"))); }
+            catch (ScrapeAccessException ex) { return AccessDenied(ex); }
+            catch (ArgumentException ex) { return Results.BadRequest(new { message = ex.Message }); }
+            catch (InvalidOperationException ex) { return Results.Conflict(new { message = ex.Message }); }
+        })
+        .RequireAuthorization()
+        .WithSummary("Thử lại phiên quét tin bị lỗi")
+        .WithDescription("Kích hoạt chạy lại cho phiên quét tuyển dụng đã bị thất bại.");
+
+        // Keep the shared routes for existing clients.
+        tracking.MapPost("/scrape", (SearchCriteriaDto criteria, HttpContext context, JobCatalogService catalog) =>
+            StartAsync(criteria, context, catalog))
+        .RequireAuthorization()
+        .WithSummary("Kích hoạt phiên cào (Tương thích ngược)")
+        .WithDescription("Endpoint cào dữ liệu dùng chung DTO (Legacy).");
+
+        tracking.MapPost("/search", (SearchCriteriaDto criteria, JobCatalogService catalog) =>
+            ReadAsync(criteria, catalog))
+        .RequireAuthorization()
+        .WithSummary("Tìm kiếm tin tuyển dụng (Tương thích ngược)")
+        .WithDescription("Endpoint tìm kiếm dữ liệu dùng chung DTO (Legacy).");
+    }
+
+    private static async Task<IResult> StartAsync(SearchCriteriaDto criteria, HttpContext context, JobCatalogService catalog)
+    {
+        try
+        {
+            var key = context.Request.Headers["Idempotency-Key"].ToString();
+            if (string.IsNullOrWhiteSpace(key))
+            {
+                key = Guid.NewGuid().ToString();
+            }
+
+            return Results.Ok(await catalog.StartAsync(criteria, key, context.User.FindFirst("sub")!.Value,
+                context.User.IsInRole("Admin")));
+        }
+        catch (ScrapeAccessException error)
+        {
+            return AccessDenied(error);
+        }
+        catch (ArgumentException error)
+        {
+            return Results.BadRequest(new { message = error.Message });
+        }
+        catch (InvalidOperationException error)
+        {
+            return Results.Conflict(new { message = error.Message });
+        }
+    }
+
+    private static async Task<IResult> ReadAsync(SearchCriteriaDto criteria, JobCatalogService catalog)
+    {
+        try
+        {
+            return Results.Ok(await catalog.ReadAsync(criteria));
+        }
+        catch (ScrapeAccessException error)
+        {
+            return AccessDenied(error);
+        }
+        catch (ArgumentException error)
+        {
+            return Results.BadRequest(new { message = error.Message });
+        }
+    }
+
+    private static IResult AccessDenied(ScrapeAccessException error) =>
+        Results.Json(new { code = "scrape_access_denied", message = error.Message }, statusCode: StatusCodes.Status403Forbidden);
+}

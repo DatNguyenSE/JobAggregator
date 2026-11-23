@@ -4,11 +4,21 @@ import { AuthService } from './services/auth.service';
 import { environment } from '../../../environments/environment';
 
 export const adminGuard: CanActivateFn = async () => {
-  // [DEV TOGGLE] Cho qua trực tiếp khi ở Dev Mode
-  if (environment.devBypassAuth) return true;
-
   const auth = inject(AuthService),
     router = inject(Router);
+
+  // [DEV TOGGLE] Cho qua trực tiếp khi ở Dev Mode và đảm bảo nạp profile từ backend
+  if (environment.devBypassAuth) {
+    if (typeof auth.user === 'function' && !auth.user()) {
+      try {
+        await auth.restore();
+      } catch (e) {
+        console.warn('Dev mode: could not restore profile from backend', e);
+      }
+    }
+    return true;
+  }
+
   try {
     if (!(await auth.restoreForNavigation())) return router.createUrlTree(['/login']);
     return auth.isAdmin() || router.createUrlTree(['/']);

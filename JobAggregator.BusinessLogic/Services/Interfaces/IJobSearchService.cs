@@ -4,5 +4,5 @@ public interface IJobSearchService
 {
     Task<JobSearchResponse> SearchJobsAsync(SearchCriteriaDto criteria);
     Task<JobSearchResponse?> GetStatusAsync(Guid requestId);
-    Task FinishAsync(Guid? requestId, string? error = null);
+    Task FinishAsync(Guid? requestId, string? error = null, int? sourceItemCount = null);
 }

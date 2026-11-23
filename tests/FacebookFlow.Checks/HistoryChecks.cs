@@ -22,7 +22,7 @@ static class HistoryChecks
         var now = DateTime.UtcNow;
         var group = new FacebookGroup { Id = Guid.NewGuid(), Name = "History test group", CanonicalUrl = "https://www.facebook.com/groups/" + Guid.NewGuid() + "/", CreatedAt = now };
         db.Add(group);
-        var runs = Enumerable.Range(0, 23).Select(i => new JobSearchRequest {
+        var runs = Enumerable.Range(0, 23).Select(i => new ScrapeRun {
             Id = Guid.NewGuid(), OwnerId = owner, Platform = "facebook", FacebookGroupId = group.Id,
             CreatedAt = now.AddMinutes(-i), Status = i == 0 ? "failed" : i == 1 ? "partial" : "complete",
             RawDataKey = i == 0 ? "private/raw-key" : null, ApifyRunId = "private-provider-id",
@@ -30,11 +30,11 @@ static class HistoryChecks
             RequestedLimit = 20, FetchedCount = i, InsertedCount = i
         }).ToArray();
         db.AddRange(runs);
-        db.Add(new JobSearchRequest { Id = Guid.NewGuid(), OwnerId = other, Platform = "facebook", CreatedAt = now.AddMinutes(1) });
-        db.Add(new JobSearchRequest { Id = Guid.NewGuid(), OwnerId = null, Platform = "facebook", CreatedAt = now.AddMinutes(2) });
+        db.Add(new ScrapeRun { Id = Guid.NewGuid(), OwnerId = other, Platform = "facebook", CreatedAt = now.AddMinutes(1) });
+        db.Add(new ScrapeRun { Id = Guid.NewGuid(), OwnerId = null, Platform = "facebook", CreatedAt = now.AddMinutes(2) });
         await db.SaveChangesAsync();
         using var sqs = new NoQueue();
-        var catalog = new JobCatalogService(db, sqs);
+        var catalog = new JobCatalogService(db, sqs, serviceProvider: null);
         var count = 0;
         void Check(bool ok, string label) { if (!ok) throw new Exception(label); count++; Console.WriteLine("PASS " + label); }
         var first = await catalog.HistoryAsync(owner);
