@@ -82,6 +82,7 @@ public static class AccountSecurityEndpoints
             if (await db.ScrapeRuns.AnyAsync(x => x.OwnerId == sourceSub, ct) ||
                 (source != null && (await db.UserSubscriptions.AnyAsync(x => x.AppUserId == source.Id, ct) ||
                     await db.FacebookGroupDailyUsages.AnyAsync(x => x.AppUserId == source.Id, ct) ||
+                    await db.UserProfiles.AnyAsync(x => x.AppUserId == source.Id && x.DesiredJobTitle != "", ct) ||
                     await db.AccountIdentities.AnyAsync(x => x.AppUserId == source.Id, ct))) ||
                 await db.AdminAudits.AnyAsync(x => x.ActorSub == sourceSub, ct))
                 return Conflict("Tài khoản Google này đã có gói Pro hoặc dữ liệu riêng. Không thể gộp chung; dữ liệu hai bên được giữ nguyên.");

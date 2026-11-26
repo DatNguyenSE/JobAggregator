@@ -36,7 +36,7 @@
         } @else if (mode === 'callback') {
           @if (busy) {
             Đang xác nhận phiên và tải thông tin tài khoản. Bạn sẽ được chuyển vào ứng dụng tự động.
-          } @else if (sessionRetry) {
+          } @else if (sessionRetry && !googleLinkRequired) {
             Xem thông báo bên dưới và thử lại để tiếp tục.
           }
         } @else {
@@ -169,10 +169,11 @@
         </button>
       }
       @if (sessionRetry) {
-        <button class="text-button secondary" (click)="restoreSession()" [disabled]="busy">
-          Thử lại</button
-        ><button class="text-button secondary" (click)="switchAccount()" [disabled]="busy">
-          Đăng xuất và dùng tài khoản khác
+        @if (!googleLinkRequired) {
+          <button class="text-button secondary" (click)="restoreSession()" [disabled]="busy">Thử lại</button>
+        }
+        <button class="text-button secondary" (click)="switchAccount()" [disabled]="busy">
+          {{ googleLinkRequired ? 'Đăng xuất để đăng nhập bằng mật khẩu' : 'Đăng xuất và dùng tài khoản khác' }}
         </button>
       }
     </section>

@@ -29,7 +29,7 @@ builder.Services.AddSwaggerGen(c =>
 
     c.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
     {
-        Description = "Nhập token theo định dạng: Bearer {token}\n(Mẹo: Khi chạy ở Local Dev, bạn có thể để trống hoặc nhập 'Bearer dev-token' là có full quyền Admin + Pro)",
+        Description = "Nhập Cognito access token theo định dạng: Bearer {token}",
         Name = "Authorization",
         In = ParameterLocation.Header,
         Type = SecuritySchemeType.ApiKey,
@@ -75,15 +75,13 @@ if (app.Environment.IsDevelopment())
 // ==========================================
 // [DEV TOGGLE] Chế độ Bypass Auth khi chạy ở Localhost (Hỗ trợ chuyển đổi User Admin / Pro / Free)
 // ==========================================
-if (app.Environment.IsDevelopment())
+if (app.Environment.IsDevelopment() && builder.Configuration.GetValue<bool>("Auth:EnableLocalDevTokens"))
 {
     app.Use(async (context, next) =>
     {
-        // Nếu không có token Cognito hợp lệ, tự động gán tài khoản Dev theo token/header
-        if (!context.Request.Headers.ContainsKey("Authorization") || 
-            context.Request.Headers.Authorization.ToString().StartsWith("Bearer dev-", StringComparison.OrdinalIgnoreCase))
+        var authHeader = context.Request.Headers.Authorization.ToString();
+        if (authHeader is "Bearer dev-admin" or "Bearer dev-user-pro" or "Bearer dev-user-free" or "Bearer dev-user-limited")
         {
-            var authHeader = context.Request.Headers.Authorization.ToString();
             var devUserSub = "00000000-0000-0000-0000-000000000001";
             var devEmail = "dev.admin@jobaggregator.local";
             var devRole = "Admin";
@@ -140,7 +138,7 @@ app.Use(async (context, next) =>
         var db = context.RequestServices.GetRequiredService<AppDbContext>();
 
         // [DEV SEED] Đảm bảo Dev User luôn tồn tại và có gói Pro trong Database
-        if (app.Environment.IsDevelopment() && sub == "00000000-0000-0000-0000-000000000001")
+        if (context.User.Identity.AuthenticationType == "DevMockAuth" && sub == "00000000-0000-0000-0000-000000000001")
         {
             var devUser = await db.AppUsers.FirstOrDefaultAsync(u => u.CognitoSub == sub, context.RequestAborted);
             if (devUser == null)
@@ -200,6 +198,7 @@ app.MapCurrentUser();
 
 // 3. Nghiệp vụ Bảo mật & Liên kết tài khoản
 app.MapAccountSecurity();
+app.MapUserProfile();
 
 // 4. Nghiệp vụ Bảo trì cơ sở dữ liệu
 app.MapPost("/api/jobs/init-db", async (HttpContext context, AppDbContext db) =>

@@ -1,9 +1,12 @@
 import { adminGuard } from './core/auth/admin.guard';
 import { Routes } from '@angular/router';
 import { authGuard } from './core/auth/auth.guard';
-import { environment } from '../environments/environment';
 
 export const routes: Routes = [
+  {
+    path: 'account/profile', canActivate: [authGuard],
+    loadComponent: () => import('./features/auth/pages/user-profile/user-profile').then(m => m.UserProfilePage),
+  },
   {
     path: 'account', canActivate: [authGuard],
     loadComponent: () => import('./features/auth/pages/account-security/account-security').then(m => m.AccountSecurityPage),
@@ -14,8 +17,14 @@ export const routes: Routes = [
   },
   {
     path: '',
-    redirectTo: environment.devBypassAuth ? 'jobs' : 'login',
+    redirectTo: 'login',
     pathMatch: 'full',
+  },
+  {
+    path: 'my-scraped-jobs',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/jobs/pages/my-scraped-jobs/my-scraped-jobs').then(m => m.MyScrapedJobsPage),
   },
   {
     path: 'history',
@@ -31,6 +40,11 @@ export const routes: Routes = [
   },
   {
     path: 'login',
+    loadComponent: () => import('./features/auth/pages/login/login').then((m) => m.LoginComponent),
+  },
+  {
+    path: 'register',
+    data: { signup: true },
     loadComponent: () => import('./features/auth/pages/login/login').then((m) => m.LoginComponent),
   },
   {

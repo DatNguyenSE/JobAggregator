@@ -1,6 +1,7 @@
 <main class="security-page" [attr.aria-busy]="busy">
   <a routerLink="/jobs">← Trang việc làm</a>
   <h1>Tài khoản & bảo mật</h1>
+  <p><a routerLink="/account/profile">Hồ sơ tìm việc</a></p>
   <p>{{ auth.email() }}</p>
   @if (error) { <p class="error" role="alert">{{ error }}</p> }
   @if (message) { <p class="success" role="status">{{ message }}</p> }

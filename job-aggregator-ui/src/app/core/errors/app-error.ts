@@ -5,7 +5,8 @@ export class AppError extends Error {
     message: string,
     readonly status = 0,
     readonly code?: string,
-    readonly currentUser?: any
+    readonly currentUser?: any,
+    readonly fieldErrors?: Record<string, string[]>,
   ) {
     super(message);
     this.name = 'AppError';
@@ -15,6 +16,7 @@ export class AppError extends Error {
 const WHITELISTED_CODES = new Set([
   'scrape_access_denied',
   'account_link_conflict',
+  'google_link_required',
   'validation_error',
   'account_suspended',
   'self_account',
@@ -34,6 +36,14 @@ export function normalizeHttpError(error: unknown): AppError {
     return new AppError('Máy chủ phản hồi quá lâu. Vui lòng thử lại.', 408);
   if (!(error instanceof HttpErrorResponse))
     return new AppError('Không thể hoàn tất yêu cầu. Vui lòng thử lại.');
+
+  const fields: unknown = error.error?.errors;
+  if (error.status === 400 && fields && typeof fields === 'object' && !Array.isArray(fields)) {
+    const fieldErrors = Object.fromEntries(Object.entries(fields)
+      .filter(([, messages]) => Array.isArray(messages) && messages.every(message => typeof message === 'string')));
+    return new AppError('Thông tin gửi lên chưa hợp lệ. Vui lòng kiểm tra lại.',
+      400, 'validation_error', undefined, fieldErrors);
+  }
     
   if (
     error.error?.code &&

@@ -1,3 +1,22 @@
+export interface ScrapedJobItem {
+  id: string;
+  title: string;
+  platform: string;
+  groupName: string | null;
+  employerName: string | null;
+  location: string | null;
+  salaryInfo: string | null;
+  sourceUrl: string | null;
+  firstSeenAt: string;
+  lastSeenAt: string;
+}
+
+export interface ScrapedJobsPage {
+  jobs: ScrapedJobItem[];
+  page: number;
+  hasMore: boolean;
+}
+
 export interface JobPost {
   id: string;
   facebookGroupId?: string;

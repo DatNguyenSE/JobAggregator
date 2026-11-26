@@ -45,8 +45,7 @@
 ### 2.4. Frontend (`job-aggregator-ui`)
 * Trong `environment.ts`:
   * `apiBaseUrl`: `'http://localhost:5233/api/'`
-  * `devBypassAuth`: `true`
-* Trong `auth.guard.ts`: Nếu `devBypassAuth` bật, cho phép truy cập thẳng mà không yêu cầu session Cognito.
+* Route cần đăng nhập kiểm tra phiên Cognito. Các request vào API dùng access token.
 
 ---
 
@@ -57,7 +56,7 @@ Sau này khi bạn đã hoàn thiện mọi tính năng ở Local và muốn dep
 1. **Bước 1 (Frontend):** 
    Mở `job-aggregator-ui/src/environments/environment.ts`:
    - Đổi `apiBaseUrl` về URL của AWS API Gateway (được in ra ở phần Output của SAM).
-   - Tắt cờ `devBypassAuth: false`.
+   - Kiểm tra User Pool, app client, callback và logout URL của môi trường phát hành.
 2. **Bước 2 (Deploy SAM):**
    Mở terminal tại thư mục gốc dự án:
    ```powershell

@@ -5,7 +5,6 @@ import 'aws-amplify/auth/enable-oauth-listener';
 import { environment } from '../../../environments/environment';
 export function configureAuth(): void {
   const config = environment.cognito;
-  cognitoUserPoolsTokenProvider.setKeyValueStorage(sessionStorage);
   Amplify.configure({
     Auth: {
       Cognito: {
@@ -24,4 +23,23 @@ export function configureAuth(): void {
       },
     },
   });
+  // Amplify.configure installs its default token storage, so override it afterwards.
+  cognitoUserPoolsTokenProvider.setKeyValueStorage(sessionStorage);
+  clearLegacyLocalTokens(config.userPoolClientId);
+}
+
+function clearLegacyLocalTokens(clientId: string): void {
+  const prefix = `CognitoIdentityServiceProvider.${clientId}.`;
+  const oauthKeys = new Set(['inflightOAuth', 'oauthSignIn', 'oauthPKCE', 'oauthState']);
+
+  try {
+    for (let index = localStorage.length - 1; index >= 0; index--) {
+      const key = localStorage.key(index);
+      if (key?.startsWith(prefix) && !oauthKeys.has(key.slice(prefix.length))) {
+        localStorage.removeItem(key);
+      }
+    }
+  } catch {
+    // Storage may be unavailable in a restricted browser session.
+  }
 }

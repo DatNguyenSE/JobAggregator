@@ -4,29 +4,21 @@
   </div>
 }
 
-@if (backendError) {
-  <div class="app-notice error-notice" role="alert">
-    <span>⚠️ {{ backendError }}</span>
-    <button (click)="checkBackendConnection()">Thử kết nối lại</button>
-  </div>
-}
-
 <header class="account-bar">
   <div class="brand-group">
     <a routerLink="/" class="brand-title">
       <span class="brand-icon">💼</span>
       <span class="brand-name">Job<span class="brand-accent">Aggregator</span></span>
     </a>
-    @if (isDev) {
-      <span class="env-badge" [class.connected]="backendConnected" [title]="apiBaseUrl">
-        <span class="status-dot"></span> {{ backendConnected ? 'Localhost :5233' : 'Chưa kết nối' }}
-      </span>
-    }
   </div>
 
-  <nav class="main-nav">
+  @if (auth.user()) {
+  <nav class="main-nav" aria-label="Điều hướng chính">
     <a routerLink="/jobs" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: false }">
       <span>Việc làm</span>
+    </a>
+    <a routerLink="/my-scraped-jobs" routerLinkActive="active" ariaCurrentWhenActive="page">
+      <span>Tin tôi đã cào</span>
     </a>
     <a routerLink="/history" routerLinkActive="active">
       <span>Lịch sử cào</span>
@@ -40,27 +32,18 @@
       <span>Tài khoản</span>
     </a>
   </nav>
+  }
 
   <div class="user-profile-section">
-    @if (isDev) {
-      <div class="dev-user-select-wrapper" title="Chuyển đổi User để test cào và kiểm tra quyền">
-        <span class="switcher-label">🎭 Đổi vai trò:</span>
-        <select class="dev-user-select" [ngModel]="selectedDevUser" (ngModelChange)="switchDevUser($event)">
-          @for (u of devUsers; track u.key) {
-            <option [value]="u.key">{{ u.label }}</option>
-          }
-        </select>
-      </div>
-    }
-
     @if (auth.user()) {
       <div class="user-meta">
-        <span class="user-name">{{ auth.user()?.displayName || auth.email() || 'Dev Admin' }}</span>
+        <span class="user-name">{{ auth.user()?.displayName || auth.email() || 'Tài khoản' }}</span>
         <span class="role-badge" [class.admin]="auth.isAdmin()">{{ auth.isAdmin() ? 'Admin' : (auth.user()?.plan || 'Free') }}</span>
       </div>
       <button class="logout-btn" (click)="logout()" [disabled]="signingOut">Đăng xuất</button>
     } @else {
       <a routerLink="/login" class="login-btn">Đăng nhập</a>
+      <a routerLink="/register" class="login-btn register-btn">Đăng ký</a>
     }
   </div>
 </header>

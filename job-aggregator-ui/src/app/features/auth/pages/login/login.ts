@@ -32,6 +32,7 @@ export class LoginComponent implements OnInit, OnDestroy {
   error = '';
   message = '';
   sessionRetry = false;
+  googleLinkRequired = false;
   sharedSecret = '';
   setupUri = '';
   mfaOptions: string[] = [];
@@ -83,6 +84,7 @@ export class LoginComponent implements OnInit, OnDestroy {
     this.mode = 'callback';
     this.error = '';
     this.sessionRetry = false;
+    this.googleLinkRequired = false;
     try {
       if (this.links.pending()) {
         await this.router.navigateByUrl('/account/link');
@@ -92,7 +94,7 @@ export class LoginComponent implements OnInit, OnDestroy {
       if (await this.auth.restore()) {
         await this.router.navigateByUrl(this.auth.isAdmin() ? '/admin' : '/jobs');
       } else {
-        this.mode = 'login';
+        this.mode = this.route.snapshot.data['signup'] ? 'signup' : 'login';
         const sessionStatus = this.route.snapshot.queryParamMap.get('session');
         if (sessionStatus === 'expired') {
           this.message = 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.';
@@ -103,6 +105,7 @@ export class LoginComponent implements OnInit, OnDestroy {
     } catch (error: unknown) {
       this.error = authErrorMessage(error);
       this.sessionRetry = true;
+      this.googleLinkRequired = error instanceof AppError && error.code === 'google_link_required';
     } finally {
       this.busy = false;
     }
@@ -113,6 +116,7 @@ export class LoginComponent implements OnInit, OnDestroy {
     this.selectedMfa = '';
     this.mode = mode;
     this.sessionRetry = false;
+    this.googleLinkRequired = false;
     this.password = '';
     this.code = '';
     this.error = '';
