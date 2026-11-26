@@ -25,8 +25,12 @@ export class AuthService {
   private profileRevision = -1;
 
   restoreForNavigation(): Promise<boolean> {
-    if (this.state.user() && this.profileRevision === this.state.revision &&
-        Date.now() - this.profileCheckedAt < 10000) return Promise.resolve(true);
+    if (
+      this.state.user() &&
+      this.profileRevision === this.state.revision &&
+      Date.now() - this.profileCheckedAt < 10000
+    )
+      return Promise.resolve(true);
     return this.restore();
   }
 
@@ -60,7 +64,8 @@ export class AuthService {
       this.profileRevision = this.state.revision;
       return true;
     } catch (error) {
-      const expired = error instanceof Error &&
+      const expired =
+        error instanceof Error &&
         ['NotAuthorizedException', 'UserUnAuthenticatedException'].includes(error.name);
       const normalized = normalizeHttpError(error);
       if (expired || normalized.status === 401) {

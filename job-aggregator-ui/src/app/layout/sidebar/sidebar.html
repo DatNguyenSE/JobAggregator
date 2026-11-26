@@ -1,0 +1,72 @@
+<aside class="sidebar" aria-label="Thanh điều hướng">
+  <a routerLink="/" class="brand">
+    <img src="logo_only_icon_v2.png" alt="" width="44" height="40" />
+    <span class="brand-text">
+      <strong>JobAggregator</strong>
+      <small>Kho việc làm của bạn</small>
+    </span>
+  </a>
+
+  <p class="section-label">Khám phá</p>
+  <nav class="nav" aria-label="Điều hướng chính">
+    @for (item of items(); track item.label) {
+      @if (item.link) {
+        <a
+          [routerLink]="item.link"
+          routerLinkActive="active"
+          [routerLinkActiveOptions]="{ exact: item.exact ?? false }"
+          class="nav-item"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="item.icon" /></svg>
+          <span>{{ item.label }}</span>
+        </a>
+      } @else {
+        <a href="#" class="nav-item" (click)="$event.preventDefault()">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="item.icon" /></svg>
+          <span>{{ item.label }}</span>
+        </a>
+      }
+    }
+  </nav>
+
+  <div class="sidebar-footer">
+    @if (showUpgrade) {
+      <section class="promo" aria-label="Nâng cấp gói Pro">
+        <svg class="promo-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M3 8l4 4 5-7 5 7 4-4-2 11H5z" />
+        </svg>
+        <h2>Nâng cấp Pro</h2>
+        <p>Tự cào nhóm Facebook và Vieclam24h theo hạn mức mỗi ngày.</p>
+        <a routerLink="/account" class="promo-btn">Xem gói</a>
+      </section>
+    } @else if (limits; as quota) {
+      <section class="promo quota" aria-label="Hạn mức hôm nay">
+        <h2>Hạn mức hôm nay</h2>
+        <p>
+          <strong>{{ quota.groupsUsed }} / {{ quota.facebookGroupLimit }}</strong> nhóm Facebook
+        </p>
+        <p class="quota-sub">Tối đa {{ quota.postsPerRun }} bài mỗi lượt</p>
+      </section>
+    }
+
+    <div class="user-card">
+      <span class="avatar" aria-hidden="true">{{ initials }}</span>
+      <span class="user-text">
+        <strong [title]="displayName">{{ displayName }}</strong>
+        <small>{{ planLabel }}</small>
+      </span>
+      <button
+        type="button"
+        class="logout"
+        (click)="logout.emit()"
+        [disabled]="signingOut()"
+        aria-label="Đăng xuất"
+        title="Đăng xuất"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4 M16 17l5-5-5-5 M21 12H9" />
+        </svg>
+      </button>
+    </div>
+  </div>
+</aside>

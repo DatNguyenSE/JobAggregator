@@ -1,11 +1,25 @@
 <main class="security-page" [attr.aria-busy]="busy">
   <h1>Xác nhận liên kết Google</h1>
-  @if (error) { <p class="error" role="alert">{{ error }}</p> }
+  @if (error) {
+    <p class="error" role="alert">{{ error }}</p>
+  }
   @if (ready) {
-    <p>Liên kết Google <strong>{{ googleEmail }}</strong> với tài khoản email <strong>{{ targetEmail }}</strong>?</p>
-    <p>Sau khi xác nhận, bạn có thể dùng Google này để truy cập dữ liệu và gói của tài khoản email. <br/>
-    <small style="color: var(--danger-color);">*Lưu ý: Chỉ áp dụng nếu tài khoản Google chưa từng có dữ liệu hay gói Pro trên hệ thống.</small></p>
-    <button (click)="confirm()" [disabled]="busy" class="primary">Xác nhận liên kết hai tài khoản</button>
+    <p>
+      Liên kết Google <strong>{{ googleEmail }}</strong> với tài khoản email
+      <strong>{{ targetEmail }}</strong
+      >?
+    </p>
+    <p>
+      Sau khi xác nhận, bạn có thể dùng Google này để truy cập dữ liệu và gói của tài khoản email.
+      <br />
+      <small style="color: var(--danger-color)"
+        >*Lưu ý: Chỉ áp dụng nếu tài khoản Google chưa từng có dữ liệu hay gói Pro trên hệ
+        thống.</small
+      >
+    </p>
+    <button (click)="confirm()" [disabled]="busy" class="primary">
+      Xác nhận liên kết hai tài khoản
+    </button>
   } @else {
     <button (click)="load()" [disabled]="busy">Thử lại</button>
   }

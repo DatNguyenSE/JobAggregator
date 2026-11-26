@@ -9,7 +9,7 @@ import {
 import { AuthService } from './services/auth.service';
 import { adminGuard } from './admin.guard';
 describe('Admin dashboard boundary', () => {
-  const auth = { restore: async () => true, isAdmin: () => false };
+  const auth = { restoreForNavigation: async () => true, isAdmin: () => false };
   beforeEach(() =>
     TestBed.configureTestingModule({
       providers: [provideRouter([]), { provide: AuthService, useValue: auth }],
@@ -29,7 +29,7 @@ describe('Admin dashboard boundary', () => {
     expect(await check()).toBeTrue();
   });
   it('redirects signed-out users to login', async () => {
-    spyOn(auth, 'restore').and.resolveTo(false);
+    spyOn(auth, 'restoreForNavigation').and.resolveTo(false);
     expect(TestBed.inject(Router).serializeUrl((await check()) as UrlTree)).toBe('/login');
   });
 });

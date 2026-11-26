@@ -1,0 +1,24 @@
+import { DecimalPipe } from '@angular/common';
+import { Component, input, model, output } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { ScraperTab } from '../../services/job-search-session.service';
+
+@Component({
+  selector: 'app-scrape-limit-controls',
+  standalone: true,
+  imports: [DecimalPipe, FormsModule],
+  templateUrl: './scrape-limit-controls.html',
+  styleUrl: './scrape-limit-controls.scss',
+})
+export class ScrapeLimitControlsComponent {
+  readonly activeTab = input<ScraperTab>('vieclam24h');
+  readonly showScrapeControls = input(false);
+  readonly postLimit = input(20);
+  readonly isLoading = input(false);
+  readonly hasFacebookKeyword = input(false);
+  readonly limitTagLabel = input('Giới hạn gói');
+
+  readonly maxJobs = model(10);
+  readonly searchRequested = output<void>();
+  readonly scrape = output<void>();
+}

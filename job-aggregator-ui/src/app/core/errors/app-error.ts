@@ -5,7 +5,7 @@ export class AppError extends Error {
     message: string,
     readonly status = 0,
     readonly code?: string,
-    readonly currentUser?: any,
+    readonly currentUser?: unknown,
     readonly fieldErrors?: Record<string, string[]>,
   ) {
     super(message);
@@ -27,7 +27,7 @@ const WHITELISTED_CODES = new Set([
   'status_sync_pending',
   'status_sync_failed',
   'status_sync_not_retryable',
-  'protection_check_unavailable'
+  'protection_check_unavailable',
 ]);
 
 export function normalizeHttpError(error: unknown): AppError {
@@ -39,21 +39,35 @@ export function normalizeHttpError(error: unknown): AppError {
 
   const fields: unknown = error.error?.errors;
   if (error.status === 400 && fields && typeof fields === 'object' && !Array.isArray(fields)) {
-    const fieldErrors = Object.fromEntries(Object.entries(fields)
-      .filter(([, messages]) => Array.isArray(messages) && messages.every(message => typeof message === 'string')));
-    return new AppError('Thông tin gửi lên chưa hợp lệ. Vui lòng kiểm tra lại.',
-      400, 'validation_error', undefined, fieldErrors);
+    const fieldErrors = Object.fromEntries(
+      Object.entries(fields).filter(
+        ([, messages]) =>
+          Array.isArray(messages) && messages.every((message) => typeof message === 'string'),
+      ),
+    );
+    return new AppError(
+      'Thông tin gửi lên chưa hợp lệ. Vui lòng kiểm tra lại.',
+      400,
+      'validation_error',
+      undefined,
+      fieldErrors,
+    );
   }
-    
+
   if (
     error.error?.code &&
     WHITELISTED_CODES.has(error.error.code) &&
     typeof error.error.message === 'string' &&
     error.error.message.length <= 500
   ) {
-    return new AppError(error.error.message, error.status, error.error.code, error.error.currentUser);
+    return new AppError(
+      error.error.message,
+      error.status,
+      error.error.code,
+      error.error.currentUser,
+    );
   }
-  
+
   const messages: Record<number, string> = {
     0: 'Không thể kết nối máy chủ. Vui lòng kiểm tra mạng.',
     400: 'Thông tin gửi lên chưa hợp lệ. Vui lòng kiểm tra lại.',

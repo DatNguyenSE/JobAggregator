@@ -1,4 +1,12 @@
-import { afterNextRender, Component, DestroyRef, ElementRef, Injector, ViewChild, inject } from '@angular/core';
+import {
+  afterNextRender,
+  Component,
+  DestroyRef,
+  ElementRef,
+  Injector,
+  ViewChild,
+  inject,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DatePipe } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -58,16 +66,20 @@ export class Membership {
     this.selected = user;
     this.plan = user.subscription?.planCode ?? 'Pro';
     const expiry = user.subscription?.expiresAt ? new Date(user.subscription.expiresAt) : null;
-    this.expires = expiry && Number.isFinite(expiry.getTime())
-      ? new Date(expiry.getTime() - expiry.getTimezoneOffset() * 60000).toISOString().slice(0, 16)
-      : '';
+    this.expires =
+      expiry && Number.isFinite(expiry.getTime())
+        ? new Date(expiry.getTime() - expiry.getTimezoneOffset() * 60000).toISOString().slice(0, 16)
+        : '';
     this.reason = '';
     this.message = '';
     this.statusSelected = null;
-    afterNextRender(() => {
-      this.planEditor?.nativeElement.scrollIntoView({ block: 'center' });
-      this.planEditor?.nativeElement.querySelector('select')?.focus({ preventScroll: true });
-    }, { injector: this.injector });
+    afterNextRender(
+      () => {
+        this.planEditor?.nativeElement.scrollIntoView({ block: 'center' });
+        this.planEditor?.nativeElement.querySelector('select')?.focus({ preventScroll: true });
+      },
+      { injector: this.injector },
+    );
   }
   save() {
     if (!this.selected || this.busy) return;
@@ -83,19 +95,14 @@ export class Membership {
     const user = this.selected;
     this.busy = true;
     this.api
-      .subscription(
-        user,
-        this.plan,
-        expiry?.toISOString() ?? null,
-        this.reason.trim(),
-      )
+      .subscription(user, this.plan, expiry?.toISOString() ?? null, this.reason.trim())
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (s) => {
           user.subscription = s;
           this.selected = null;
           this.busy = false;
-          this.message = `Đã lưu gói ${s.planCode} cho ${user.email || user.displayName || user.cognitoSub}.`; 
+          this.message = `Đã lưu gói ${s.planCode} cho ${user.email || user.displayName || user.cognitoSub}.`;
         },
         error: (e) => this.error(e),
       });

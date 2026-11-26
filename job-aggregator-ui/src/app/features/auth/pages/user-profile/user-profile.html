@@ -1,14 +1,27 @@
 <main [attr.aria-busy]="busy()">
   <a routerLink="/account">Tài khoản &amp; bảo mật</a>
   <h1>Hồ sơ tìm việc</h1>
-  @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
-  @if (saved()) { <p class="success" role="status">Đã lưu hồ sơ.</p> }
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+  @if (saved()) {
+    <p class="success" role="status">Đã lưu hồ sơ.</p>
+  }
   @if (!loaded()) {
-    @if (busy()) { <p role="status">Đang tải hồ sơ…</p> }
-    @else { <button type="button" (click)="load()">Thử lại</button> }
+    @if (busy()) {
+      <p role="status">Đang tải hồ sơ…</p>
+    } @else {
+      <button type="button" (click)="load()">Thử lại</button>
+    }
   } @else {
     @if (!canEdit()) {
-      <p>{{ hasProfile() ? 'Bạn đang xem hồ sơ đã lưu. Cần gói Pro còn hiệu lực để chỉnh sửa.' : 'Bạn chưa có thông tin tìm việc. Gói Pro cho phép tạo hồ sơ.' }}</p>
+      <p>
+        {{
+          hasProfile()
+            ? 'Bạn đang xem hồ sơ đã lưu. Cần gói Pro còn hiệu lực để chỉnh sửa.'
+            : 'Bạn chưa có thông tin tìm việc. Gói Pro cho phép tạo hồ sơ.'
+        }}
+      </p>
     } @else if (!hasProfile()) {
       <p>Nhập nghề mong muốn để hoàn tất hồ sơ tìm việc.</p>
     }
@@ -16,28 +29,50 @@
       <fieldset [disabled]="busy() || !canEdit()">
         <section>
           <h2>Công việc mong muốn</h2>
-          <label>Nghề mong muốn (bắt buộc)
-            <input name="desiredJobTitle" [(ngModel)]="form.desiredJobTitle" required maxlength="150" />
+          <label
+            >Nghề mong muốn (bắt buộc)
+            <input
+              name="desiredJobTitle"
+              [(ngModel)]="form.desiredJobTitle"
+              required
+              maxlength="150"
+            />
             <small>{{ problems()['desiredJobTitle']?.[0] }}</small>
           </label>
-          <label>Kỹ năng
+          <label
+            >Kỹ năng
             <textarea name="skills" [(ngModel)]="form.skills" rows="3" maxlength="500"></textarea>
             <small>{{ problems()['skills']?.[0] }}</small>
           </label>
           <div class="columns">
-            <label>Kinh nghiệm (tháng)
-              <input type="number" name="experienceMonths" [(ngModel)]="form.experienceMonths" min="0" step="1" />
+            <label
+              >Kinh nghiệm (tháng)
+              <input
+                type="number"
+                name="experienceMonths"
+                [(ngModel)]="form.experienceMonths"
+                min="0"
+                step="1"
+              />
               <small>{{ problems()['experienceMonths']?.[0] }}</small>
             </label>
-            <label>Ca làm mong muốn
-              <input name="preferredShifts" [(ngModel)]="form.preferredShifts" maxlength="150" placeholder="Ví dụ: Ca sáng, cuối tuần" />
+            <label
+              >Ca làm mong muốn
+              <input
+                name="preferredShifts"
+                [(ngModel)]="form.preferredShifts"
+                maxlength="150"
+                placeholder="Ví dụ: Ca sáng, cuối tuần"
+              />
               <small>{{ problems()['preferredShifts']?.[0] }}</small>
             </label>
-            <label>Tỉnh / Thành phố
+            <label
+              >Tỉnh / Thành phố
               <input name="province" [(ngModel)]="form.province" maxlength="100" />
               <small>{{ problems()['province']?.[0] }}</small>
             </label>
-            <label>Quận / Huyện
+            <label
+              >Quận / Huyện
               <input name="district" [(ngModel)]="form.district" maxlength="100" />
               <small>{{ problems()['district']?.[0] }}</small>
             </label>
@@ -46,15 +81,32 @@
         <section>
           <h2>Khoảng lương mong muốn</h2>
           <div class="columns">
-            <label>Tối thiểu (VNĐ)
-              <input type="number" name="salaryMinVnd" [(ngModel)]="form.salaryMinVnd" min="0" max="1000000000" step="1" />
+            <label
+              >Tối thiểu (VNĐ)
+              <input
+                type="number"
+                name="salaryMinVnd"
+                [(ngModel)]="form.salaryMinVnd"
+                min="0"
+                max="1000000000"
+                step="1"
+              />
               <small>{{ problems()['salaryMinVnd']?.[0] }}</small>
             </label>
-            <label>Tối đa (VNĐ)
-              <input type="number" name="salaryMaxVnd" [(ngModel)]="form.salaryMaxVnd" min="0" max="1000000000" step="1" />
+            <label
+              >Tối đa (VNĐ)
+              <input
+                type="number"
+                name="salaryMaxVnd"
+                [(ngModel)]="form.salaryMaxVnd"
+                min="0"
+                max="1000000000"
+                step="1"
+              />
               <small>{{ problems()['salaryMaxVnd']?.[0] }}</small>
             </label>
-            <label>Kỳ trả lương
+            <label
+              >Kỳ trả lương
               <select name="salaryPeriod" [(ngModel)]="form.salaryPeriod">
                 <option value="">Chọn khi nhập lương</option>
                 <option value="hour">Theo giờ</option>
@@ -64,7 +116,9 @@
             </label>
           </div>
         </section>
-        @if (canEdit()) { <button type="submit">{{ busy() ? 'Đang lưu…' : 'Lưu hồ sơ' }}</button> }
+        @if (canEdit()) {
+          <button type="submit">{{ busy() ? 'Đang lưu…' : 'Lưu hồ sơ' }}</button>
+        }
       </fieldset>
     </form>
   }

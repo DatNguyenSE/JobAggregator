@@ -1,0 +1,62 @@
+<div class="tab-content">
+  <div class="source-badge vl24">
+    <span class="source-tag" aria-hidden="true">24h</span>
+    Nguồn tin việc làm từ <strong>vieclam24h.vn</strong>
+  </div>
+
+  <!-- Keyword -->
+  <div class="field-group">
+    <label class="field-label">🔍 Từ khóa tìm kiếm</label>
+    <div class="input-wrapper">
+      <input
+        type="text"
+        [ngModel]="keyword()"
+        (ngModelChange)="keyword.set($event)"
+        placeholder="Pha chế, Phục vụ, Nhân viên kinh doanh, Lập trình viên..."
+        (keyup.enter)="searchRequested.emit()"
+      />
+    </div>
+    <small class="field-hint">Để trống để xem tất cả tin đã lưu trong cơ sở dữ liệu.</small>
+  </div>
+
+  <!-- Grid for Job Type & Location -->
+  <div class="field-row">
+    <div class="field-group flex-1">
+      <label class="field-label">💼 Hình thức làm việc</label>
+      <div class="input-wrapper select-wrapper">
+        <select [ngModel]="jobType()" (ngModelChange)="jobType.set($event)">
+          <option value="">Tất cả hình thức</option>
+          <option value="Part-time">Part-time (Bán thời gian)</option>
+          <option value="Full-time">Full-time (Toàn thời gian)</option>
+          <option value="Sinh viên">Việc làm sinh viên</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="field-group flex-1">
+      <label class="field-label">📍 Tỉnh / Thành phố</label>
+      <div class="input-wrapper select-wrapper">
+        <select [ngModel]="province()" (ngModelChange)="province.set($event); onProvinceChange()">
+          <option value="">-- Tất cả địa điểm --</option>
+          @for (p of provinces; track p.province) {
+            <option [value]="p.province">{{ p.province }}</option>
+          }
+        </select>
+      </div>
+    </div>
+
+    @if (province()) {
+      <div class="field-group flex-1">
+        <label class="field-label">🏢 Quận / Huyện</label>
+        <div class="input-wrapper select-wrapper">
+          <select [ngModel]="district()" (ngModelChange)="district.set($event)">
+            <option value="">-- Tất cả quận/huyện --</option>
+            @for (d of districts; track d) {
+              <option [value]="d">{{ d }}</option>
+            }
+          </select>
+        </div>
+      </div>
+    }
+  </div>
+</div>

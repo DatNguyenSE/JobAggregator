@@ -15,9 +15,18 @@ import { toDataURL } from 'qrcode';
     }
   `,
   styles: `
-    :host { display: block; }
-    img { display: block; max-width: 100%; height: auto; background: white; }
-    p { line-height: 1.6; }
+    :host {
+      display: block;
+    }
+    img {
+      display: block;
+      max-width: 100%;
+      height: auto;
+      background: white;
+    }
+    p {
+      line-height: 1.6;
+    }
   `,
 })
 export class TotpQrComponent implements OnChanges, OnDestroy {
@@ -33,7 +42,9 @@ export class TotpQrComponent implements OnChanges, OnDestroy {
     try {
       // Encode locally: never send the provisioning secret to a QR image service.
       const image = await toDataURL(this.setupUri, {
-        width: 256, margin: 4, errorCorrectionLevel: 'M',
+        width: 256,
+        margin: 4,
+        errorCorrectionLevel: 'M',
         color: { dark: '#000000', light: '#ffffff' },
       });
       if (revision === this.revision) this.image = image;
@@ -41,5 +52,9 @@ export class TotpQrComponent implements OnChanges, OnDestroy {
       if (revision === this.revision) this.failed = true;
     }
   }
-  ngOnDestroy(): void { this.revision++; this.image = ''; this.setupUri = ''; }
+  ngOnDestroy(): void {
+    this.revision++;
+    this.image = '';
+    this.setupUri = '';
+  }
 }

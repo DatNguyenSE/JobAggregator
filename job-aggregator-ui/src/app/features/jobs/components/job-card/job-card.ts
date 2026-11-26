@@ -1,0 +1,56 @@
+import { DatePipe } from '@angular/common';
+import { Component, input, output } from '@angular/core';
+import { JobPost } from '../../models/job.model';
+
+interface JobDetailItem {
+  label: string;
+  value: string;
+}
+
+@Component({
+  selector: 'app-job-card',
+  standalone: true,
+  imports: [DatePipe],
+  templateUrl: './job-card.html',
+  styleUrl: './job-card.scss',
+})
+export class JobCardComponent {
+  readonly job = input.required<JobPost>();
+  readonly expanded = input(false);
+  readonly isNew = input(false);
+  readonly toggled = output<void>();
+
+  get requirementItems(): JobDetailItem[] {
+    const j = this.job();
+    const items: JobDetailItem[] = [];
+    if (j.workingFormat) items.push({ label: 'Hình thức:', value: j.workingFormat });
+    if (j.experience) items.push({ label: 'Kinh nghiệm:', value: j.experience });
+    if (j.gender) items.push({ label: 'Giới tính:', value: j.gender });
+    if (j.vacancies) items.push({ label: 'Số lượng tuyển:', value: `${j.vacancies} người` });
+    if (j.ageRequirement) items.push({ label: 'Độ tuổi:', value: j.ageRequirement });
+    return items;
+  }
+
+  get timeItems(): JobDetailItem[] {
+    const j = this.job();
+    const items: JobDetailItem[] = [];
+    if (j.workingHours) items.push({ label: 'Thời gian làm việc:', value: j.workingHours });
+    if (j.workingDays) items.push({ label: 'Ngày làm việc trong tuần:', value: j.workingDays });
+    return items;
+  }
+
+  get hasEmployerInfo(): boolean {
+    const j = this.job();
+    return Boolean(j.employerName || j.contactPhone || j.locations?.length || j.specificAddress);
+  }
+
+  get hasRequirements(): boolean {
+    return this.requirementItems.length > 0 || this.timeItems.length > 0;
+  }
+
+  formatLocation(loc: NonNullable<JobPost['locations']>[number]): string {
+    if (loc.exactAddress) return loc.exactAddress;
+    if (loc.district) return `${loc.district}, ${loc.province}`;
+    return loc.province ?? '';
+  }
+}

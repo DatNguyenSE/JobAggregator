@@ -1,0 +1,53 @@
+import { DatePipe } from '@angular/common';
+import { Component, input, model, output } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { FacebookGroup } from '../../models/job.model';
+import { buildFacebookGroupSearchUrl } from '../../services/facebook-url';
+
+@Component({
+  selector: 'app-facebook-panel',
+  standalone: true,
+  imports: [DatePipe, FormsModule],
+  templateUrl: './facebook-panel.html',
+  styleUrl: './facebook-panel.scss',
+})
+export class FacebookPanelComponent {
+  readonly canScrape = input(false);
+  readonly isLoading = input(false);
+  readonly groups = input<FacebookGroup[]>([]);
+  readonly selectedGroup = input<FacebookGroup | undefined>(undefined);
+  readonly groupPage = input(1);
+  readonly groupsHaveMore = input(false);
+  readonly groupsLoading = input(false);
+  readonly groupMessage = input('');
+  readonly facebookUrlHistory = input<string[]>([]);
+
+  readonly fbSearchText = model('');
+  readonly showScrapeForm = model(false);
+  readonly facebookGroupUrl = model('https://www.facebook.com/groups/sinhvientimvieclamthem/');
+  readonly facebookGroupSearchKeyword = model('');
+  readonly facebookUrlError = model('');
+
+  readonly loadGroups = output<number>();
+  readonly selectGroup = output<FacebookGroup>();
+  readonly newGroup = output<void>();
+  readonly searchSaved = output<void>();
+
+  showFacebookHistory = false;
+
+  get facebookGroupSearchUrl(): string | null {
+    return buildFacebookGroupSearchUrl(this.facebookGroupUrl(), this.facebookGroupSearchKeyword());
+  }
+
+  selectFacebookUrl(url: string): void {
+    this.facebookGroupUrl.set(url);
+    this.facebookUrlError.set('');
+    this.showFacebookHistory = false;
+  }
+
+  closeFacebookHistory(event: FocusEvent): void {
+    if (!(event.currentTarget as HTMLElement).contains(event.relatedTarget as Node | null)) {
+      this.showFacebookHistory = false;
+    }
+  }
+}

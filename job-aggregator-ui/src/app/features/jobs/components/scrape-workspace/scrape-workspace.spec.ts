@@ -1,13 +1,13 @@
 import { AuthService } from '../../../../core/auth/services/auth.service';
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { Subject, of } from 'rxjs';
-import { JobWorkspaceComponent } from './job-workspace';
+import { ScrapeWorkspaceComponent } from './scrape-workspace';
 import { JobService } from '../../services/job.service';
 import { JobSearchResponse, FacebookGroup } from '../../models/job.model';
 
 describe('Stored catalog and explicit scraping', () => {
-  let fixture: ComponentFixture<JobWorkspaceComponent>;
-  let component: JobWorkspaceComponent;
+  let fixture: ComponentFixture<ScrapeWorkspaceComponent>;
+  let component: ScrapeWorkspaceComponent;
   let api: jasmine.SpyObj<JobService>;
   const group: FacebookGroup = {
     id: 'g1',
@@ -37,16 +37,20 @@ describe('Stored catalog and explicit scraping', () => {
     api.scrapeJobs.and.returnValue(of(response(true)));
     api.getSearchStatus.and.returnValue(of({ ...response(), requestId: 'r1' }));
     TestBed.configureTestingModule({
-      imports: [JobWorkspaceComponent],
+      imports: [ScrapeWorkspaceComponent],
       providers: [
         { provide: JobService, useValue: api },
         {
           provide: AuthService,
-          useValue: { isAdmin: () => false, user: () => null, restore: () => Promise.resolve(true) },
+          useValue: {
+            isAdmin: () => false,
+            user: () => null,
+            restore: () => Promise.resolve(true),
+          },
         },
       ],
     });
-    fixture = TestBed.createComponent(JobWorkspaceComponent);
+    fixture = TestBed.createComponent(ScrapeWorkspaceComponent);
     component = fixture.componentInstance;
     component.adminWorkspace = true;
     fixture.detectChanges();
@@ -143,7 +147,9 @@ describe('Stored catalog and explicit scraping', () => {
     component.facebookGroupUrl = 'https://www.facebook.com/groups/558952182482387?ref=share';
     component.facebookGroupSearchKeyword = '  nhân viên văn phòng  ';
     fixture.detectChanges();
-    const link: HTMLAnchorElement = fixture.nativeElement.querySelector('.facebook-group-search-link');
+    const link: HTMLAnchorElement = fixture.nativeElement.querySelector(
+      '.facebook-group-search-link',
+    );
     expect(link.getAttribute('href')).toBe(
       'https://www.facebook.com/groups/558952182482387/search/?q=nh%C3%A2n%20vi%C3%AAn%20v%C4%83n%20ph%C3%B2ng',
     );
@@ -155,7 +161,9 @@ describe('Stored catalog and explicit scraping', () => {
     component.setTab('facebook');
     component.newGroup();
     fixture.detectChanges();
-    const link: HTMLAnchorElement = fixture.nativeElement.querySelector('.facebook-group-search-link');
+    const link: HTMLAnchorElement = fixture.nativeElement.querySelector(
+      '.facebook-group-search-link',
+    );
     expect(link.getAttribute('href')).toBeNull();
     component.facebookGroupSearchKeyword = 'nhân viên';
     component.facebookGroupUrl = 'https://example.com/groups/558952182482387/';
@@ -185,7 +193,9 @@ describe('Stored catalog and explicit scraping', () => {
     component.showScrapeForm = true;
     component.maxJobs = 5;
     fixture.detectChanges();
-    const field: HTMLInputElement = fixture.nativeElement.querySelector('#facebook-group-search-keyword');
+    const field: HTMLInputElement = fixture.nativeElement.querySelector(
+      '#facebook-group-search-keyword',
+    );
     const button: HTMLButtonElement = fixture.nativeElement.querySelector('.main-scrape-btn');
     expect(button.textContent?.trim()).toBe('Quét bảng tin nhóm Facebook');
     field.value = '  thu ngân  ';
@@ -233,7 +243,7 @@ describe('Stored catalog and explicit scraping', () => {
     expect(component.jobs).toEqual([]);
   });
   it('renders Facebook duties and schedules without inventing missing benefits', () => {
-    component.jobs = [
+    component.session.jobs = [
       {
         id: 'flower',
         title: 'Nhân viên gói hoa, cắm hoa, soạn và đóng hàng',
@@ -248,7 +258,7 @@ describe('Stored catalog and explicit scraping', () => {
         workingDays: 'Thứ 2–Thứ 7; Chủ nhật khi tăng ca',
       },
     ];
-    component.expandedJobIds.add('flower');
+    component.session.expandedJobIds.add('flower');
     fixture.detectChanges();
     const card = fixture.nativeElement.querySelector('.job-card');
     expect(card.textContent).toContain('Nhân viên gói hoa, cắm hoa, soạn và đóng hàng');
@@ -259,7 +269,7 @@ describe('Stored catalog and explicit scraping', () => {
     expect(card.textContent).not.toContain('Bất kỳ đâu');
   });
   it('hides empty general information and schedules on sparse posts', () => {
-    component.jobs = [
+    component.session.jobs = [
       {
         id: 'sparse',
         title: 'Tin tuyển dụng',
@@ -269,7 +279,7 @@ describe('Stored catalog and explicit scraping', () => {
         postedDate: '2026-09-15',
       },
     ];
-    component.expandedJobIds.add('sparse');
+    component.session.expandedJobIds.add('sparse');
     fixture.detectChanges();
     const card = fixture.nativeElement.querySelector('.job-card');
     expect(card.querySelector('.general-info-container')).toBeNull();

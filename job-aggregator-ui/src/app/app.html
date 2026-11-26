@@ -3,53 +3,30 @@
     {{ notice.message() }} <button (click)="notice.dismiss()">Đóng</button>
   </div>
 }
-
-<header class="account-bar">
-  <div class="brand-group">
-    <a routerLink="/" class="brand-title">
-      <span class="brand-icon">💼</span>
-      <span class="brand-name">Job<span class="brand-accent">Aggregator</span></span>
-    </a>
-  </div>
-
+<div class="app" [class.with-shell]="auth.user()">
   @if (auth.user()) {
-  <nav class="main-nav" aria-label="Điều hướng chính">
-    <a routerLink="/jobs" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: false }">
-      <span>Việc làm</span>
-    </a>
-    <a routerLink="/my-scraped-jobs" routerLinkActive="active" ariaCurrentWhenActive="page">
-      <span>Tin tôi đã cào</span>
-    </a>
-    <a routerLink="/history" routerLinkActive="active">
-      <span>Lịch sử cào</span>
-    </a>
-    @if (auth.isAdmin()) {
-      <a routerLink="/admin" routerLinkActive="active">
-        <span>Quản trị</span>
-      </a>
-    }
-    <a routerLink="/account" routerLinkActive="active">
-      <span>Tài khoản</span>
-    </a>
-  </nav>
+    <app-sidebar [signingOut]="signingOut" (logout)="logout()" />
   }
-
-  <div class="user-profile-section">
+  <div class="app-main">
     @if (auth.user()) {
-      <div class="user-meta">
-        <span class="user-name">{{ auth.user()?.displayName || auth.email() || 'Tài khoản' }}</span>
-        <span class="role-badge" [class.admin]="auth.isAdmin()">{{ auth.isAdmin() ? 'Admin' : (auth.user()?.plan || 'Free') }}</span>
-      </div>
-      <button class="logout-btn" (click)="logout()" [disabled]="signingOut">Đăng xuất</button>
+      <app-topbar />
     } @else {
-      <a routerLink="/login" class="login-btn">Đăng nhập</a>
-      <a routerLink="/register" class="login-btn register-btn">Đăng ký</a>
+      <header class="guest-bar">
+        <a routerLink="/" class="brand-title">
+          <span class="brand-icon">💼</span>
+          <span class="brand-name">Job<span class="brand-accent">Aggregator</span></span>
+        </a>
+        <div class="guest-actions">
+          <a routerLink="/login" class="login-btn">Đăng nhập</a>
+          <a routerLink="/register" class="login-btn register-btn">Đăng ký</a>
+        </div>
+      </header>
     }
+    @if (logoutError) {
+      <p class="logout-error-alert" role="alert">{{ logoutError }}</p>
+    }
+    <div class="app-content">
+      <router-outlet />
+    </div>
   </div>
-</header>
-
-@if (logoutError) {
-  <p class="logout-error-alert" role="alert">{{ logoutError }}</p>
-}
-
-<router-outlet />
+</div>

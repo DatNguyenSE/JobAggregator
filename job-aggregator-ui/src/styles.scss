@@ -1,47 +1,43 @@
 :root {
-  /* Colors */
-  --bg-color: #f8fafc;
-  --surface-color: #ffffff;
-  
-  --primary-color: #2563eb;
-  --primary-hover: #1d4ed8;
-  --primary-light: #eff6ff;
-  
-  --text-main: #0f172a;
-  --text-muted: #64748b;
+  /* Colors: warm cream canvas, sage sidebar, coral accent */
+  --bg-color: #fcefe0;
+  --surface-color: #fff8ef;
+  --surface-alt: #fbeedd;
+  --primary-color: #e56a3f;
+  --primary-hover: #cf5a30;
+  --primary-light: #fde6d9;
+  --sage: #bdd0bf;
+  --sage-strong: #a5bda8;
+  --sage-ink: #2f4a3a;
+  --text-main: #2b2118;
+  --text-muted: #8a7766;
   --text-inverse: #ffffff;
-  
-  --border-color: #e2e8f0;
-  
+  --border-color: #ecdcc8;
   --success-color: #10b981;
   --success-bg: #d1fae5;
   --success-text: #065f46;
-  
   --warning-color: #f59e0b;
   --warning-bg: #fef3c7;
   --warning-text: #92400e;
-  
   --danger-color: #ef4444;
   --danger-bg: #fee2e2;
   --danger-text: #991b1b;
-  
   /* Shadows */
-  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
-  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
-  --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
-  
+  --shadow-sm: 0 1px 2px 0 rgba(86, 52, 20, 0.06);
+  --shadow-md: 0 6px 14px -2px rgba(86, 52, 20, 0.1), 0 2px 4px -1px rgba(86, 52, 20, 0.05);
+  --shadow-lg: 0 14px 24px -4px rgba(86, 52, 20, 0.12), 0 4px 8px -2px rgba(86, 52, 20, 0.06);
   /* Borders */
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 16px;
-  
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 22px;
   /* Typography */
-  --font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --font-family:
+    'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
   --font-size-base: 15px;
   --line-height-base: 1.6;
 }
-
-html, body {
+html,
+body {
   margin: 0;
   padding: 0;
   min-height: 100vh;
@@ -55,7 +51,12 @@ html, body {
 }
 
 /* Global Typography Elements */
-h1, h2, h3, h4, h5, h6 {
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
   margin-top: 0;
   font-weight: 600;
   color: var(--text-main);
@@ -69,18 +70,18 @@ a {
   color: var(--primary-color);
   text-decoration: none;
   transition: color 0.2s ease;
-  
+
   &:hover {
     color: var(--primary-hover);
   }
 }
 
 /* Form Controls Base */
-input[type="text"],
-input[type="url"],
-input[type="email"],
-input[type="password"],
-input[type="date"],
+input[type='text'],
+input[type='url'],
+input[type='email'],
+input[type='password'],
+input[type='date'],
 select,
 textarea {
   width: 100%;
@@ -95,11 +96,11 @@ textarea {
   box-sizing: border-box;
 }
 
-input[type="text"]:focus,
-input[type="url"]:focus,
-input[type="email"]:focus,
-input[type="password"]:focus,
-input[type="date"]:focus,
+input[type='text']:focus,
+input[type='url']:focus,
+input[type='email']:focus,
+input[type='password']:focus,
+input[type='date']:focus,
 select:focus,
 textarea:focus {
   outline: none;
@@ -109,7 +110,7 @@ textarea:focus {
 
 input::placeholder,
 textarea::placeholder {
-  color: #94a3b8;
+  color: #b3a291;
 }
 
 /* Base Buttons */
@@ -142,7 +143,7 @@ button:active:not(:disabled) {
 button:disabled {
   opacity: 0.6;
   cursor: not-allowed;
-  background-color: #cbd5e1;
+  background-color: #e3d3bf;
   transform: none;
   box-shadow: none;
 }
@@ -154,8 +155,8 @@ button.secondary-btn {
 }
 
 button.secondary-btn:hover:not(:disabled) {
-  background-color: #f1f5f9;
-  border-color: #cbd5e1;
+  background-color: var(--surface-alt);
+  border-color: var(--sage-strong);
 }
 
 /* Custom Scrollbar */
@@ -167,11 +168,11 @@ button.secondary-btn:hover:not(:disabled) {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: #e0c9ae;
   border-radius: 4px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  background: #c9ad8c;
 }
 
 /* Common Card Base */

@@ -1,0 +1,75 @@
+<!-- Loading state -->
+@if (isLoading()) {
+  <div class="ai-status-card">
+    <div class="radar-container">
+      <div class="radar-ping"></div>
+      <div class="radar-core"></div>
+    </div>
+    <div class="status-text">
+      <h4>Đang xử lý yêu cầu</h4>
+      <p class="status-msg">{{ message() || 'Đang kết nối và trích xuất dữ liệu việc làm...' }}</p>
+    </div>
+  </div>
+} @else if (message()) {
+  <div [class.error-alert]="messageIsError()" [class.info-alert]="!messageIsError()">
+    <span class="alert-icon">{{ messageIsError() ? '⚠️' : '💡' }}</span>
+    <span>{{ message() }}</span>
+  </div>
+}
+
+<!-- Retry action -->
+@if (showRetry()) {
+  <div class="retry-card">
+    <span>Phiên quét trước có dữ liệu chưa hoàn tất.</span>
+    <button class="btn-secondary" (click)="retry.emit()">Thử xử lý lại dữ liệu đã lấy</button>
+  </div>
+}
+
+<!-- Results header & pagination -->
+@if (hasSearched() || jobs().length > 0) {
+  <div class="results-toolbar">
+    <div class="toolbar-left">
+      <h3 class="results-heading">Tin việc làm</h3>
+      @if (jobs().length) {
+        <span class="results-counter">{{ jobs().length }} kết quả</span>
+      }
+    </div>
+
+    <div class="toolbar-right">
+      @if (jobs().length > 0) {
+        <div class="toggle-actions">
+          @if (expandedJobIds().size < jobs().length) {
+            <button class="link-btn" (click)="expandAll.emit()">Mở rộng tất cả</button>
+          }
+          @if (expandedJobIds().size > 0) {
+            <button class="link-btn" (click)="collapseAll.emit()">Thu gọn tất cả</button>
+          }
+        </div>
+      }
+
+      @if (hasSearched() && (page() > 1 || hasMore())) {
+        <div class="pagination compact">
+          <button [disabled]="page() === 1 || isLoading()" (click)="pageChange.emit(-1)">
+            ← Trước
+          </button>
+          <span class="page-badge">Trang {{ page() }}</span>
+          <button [disabled]="!hasMore() || isLoading()" (click)="pageChange.emit(1)">Sau →</button>
+        </div>
+      }
+    </div>
+  </div>
+}
+
+<!-- Job list -->
+@if (jobs().length > 0) {
+  <div class="job-list">
+    @for (job of jobs(); track job.id) {
+      <app-job-card
+        [job]="job"
+        [expanded]="expandedJobIds().has(job.id)"
+        [isNew]="newScrapedJobIds().has(job.id)"
+        (toggled)="toggleJob.emit(job.id)"
+      />
+    }
+  </div>
+}

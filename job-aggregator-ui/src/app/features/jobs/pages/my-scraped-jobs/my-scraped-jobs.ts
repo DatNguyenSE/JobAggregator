@@ -36,7 +36,8 @@ export class MyScrapedJobsPage {
     this.requestedPage = page;
     this.loading.set(true);
     this.error.set('');
-    this.request = this.api.getMyScrapedJobs(page, this.filters.platform, this.filters.keyword)
+    this.request = this.api
+      .getMyScrapedJobs(page, this.filters.platform, this.filters.keyword)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (result) => {

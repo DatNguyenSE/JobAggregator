@@ -1,11 +1,13 @@
 import { AppNotice } from './core/errors/app-notice.service';
 import { Component, inject, OnInit } from '@angular/core';
-import { Router, RouterOutlet, RouterLink, RouterLinkActive } from '@angular/router';
+import { Router, RouterOutlet, RouterLink } from '@angular/router';
 import { AuthService } from './core/auth/services/auth.service';
+import { SidebarComponent } from './layout/sidebar/sidebar';
+import { TopbarComponent } from './layout/topbar/topbar';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [RouterOutlet, RouterLink, SidebarComponent, TopbarComponent],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })

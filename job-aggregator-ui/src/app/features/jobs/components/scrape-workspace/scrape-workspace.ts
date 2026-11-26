@@ -1,0 +1,226 @@
+import { DatePipe } from '@angular/common';
+import { ChangeDetectorRef, Component, Input, OnInit, inject } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { AuthService } from '../../../../core/auth/services/auth.service';
+import { FacebookGroup, JobPost, SearchCriteriaDto } from '../../models/job.model';
+import {
+  loadFacebookUrlHistory,
+  normalizeFacebookUrl,
+  rememberFacebookUrl,
+} from '../../services/facebook-url';
+import { JobSearchSession, ScraperTab } from '../../services/job-search-session.service';
+import { JobWorkspaceFacade } from '../../services/job-workspace.facade';
+import { FacebookPanelComponent } from '../facebook-panel/facebook-panel';
+import { JobResultsSectionComponent } from '../job-results-section/job-results-section';
+import { ScrapeLimitControlsComponent } from '../scrape-limit-controls/scrape-limit-controls';
+import { Vieclam24hPanelComponent } from '../vieclam24h-panel/vieclam24h-panel';
+
+const DEFAULT_FACEBOOK_GROUP_URL = 'https://www.facebook.com/groups/sinhvientimvieclamthem/';
+
+/**
+ * Container: owns the search/scrape form state and wires the presentational
+ * panels to JobSearchSession (results, polling and group catalog state).
+ */
+@Component({
+  selector: 'app-scrape-workspace',
+  providers: [JobWorkspaceFacade, JobSearchSession],
+  standalone: true,
+  imports: [
+    DatePipe,
+    FormsModule,
+    FacebookPanelComponent,
+    Vieclam24hPanelComponent,
+    ScrapeLimitControlsComponent,
+    JobResultsSectionComponent,
+  ],
+  templateUrl: './scrape-workspace.html',
+  styleUrl: './scrape-workspace.scss',
+})
+export class ScrapeWorkspaceComponent implements OnInit {
+  @Input() adminWorkspace = false;
+
+  readonly auth = inject(AuthService);
+  readonly session = inject(JobSearchSession);
+  private readonly cdr = inject(ChangeDetectorRef);
+
+  // ── Form state ────────────────────────────────────────────────────────
+  maxJobs = 10;
+  vl24Keyword = '';
+  vl24JobType = '';
+  selectedProvince = '';
+  selectedDistrict = '';
+  fbSearchText = '';
+  showScrapeForm = false;
+  facebookGroupUrl = DEFAULT_FACEBOOK_GROUP_URL;
+  facebookGroupSearchKeyword = '';
+  facebookUrlError = '';
+  facebookUrlHistory: string[] = loadFacebookUrlHistory();
+
+  constructor() {
+    this.facebookGroupUrl = this.facebookUrlHistory[0] ?? this.facebookGroupUrl;
+    this.session.configure({
+      onStateChange: () => this.cdr.markForCheck(),
+      getFacebookGroupUrl: () => this.facebookGroupUrl,
+      onScrapeResponse: () => {
+        if (!this.auth.isAdmin())
+          void this.auth.restore().catch(() => {
+            /* Interceptor handles session errors; preserve crawl progress. */
+          });
+      },
+    });
+  }
+
+  // ── Permissions and limits ────────────────────────────────────────────
+  get isAdmin(): boolean {
+    return this.adminWorkspace || this.auth.isAdmin();
+  }
+  get canScrape(): boolean {
+    return this.isAdmin || this.auth.user()?.canScrape === true;
+  }
+  get isPro(): boolean {
+    return this.auth.user()?.plan === 'Pro' || this.auth.isAdmin();
+  }
+  get postLimit(): number {
+    return this.isAdmin ? 500 : (this.auth.user()?.limits?.postsPerRun ?? 20);
+  }
+  get dailyLimits() {
+    return this.auth.user()?.limits;
+  }
+  get showScrapeControls(): boolean {
+    return this.canScrape && (this.activeTab === 'vieclam24h' || this.showScrapeForm);
+  }
+  get showRetry(): boolean {
+    return this.canScrape && ['partial', 'failed'].includes(this.session.runStatus);
+  }
+  get facebookScrapeKeyword(): string {
+    return this.facebookGroupSearchKeyword.trim();
+  }
+
+  // ── Session read-through (template and tests) ─────────────────────────
+  get activeTab(): ScraperTab {
+    return this.session.activeTab;
+  }
+  get jobs(): JobPost[] {
+    return this.session.jobs;
+  }
+  get message(): string {
+    return this.session.message;
+  }
+
+  ngOnInit(): void {
+    // Show the saved catalog immediately.
+    this.searchJobs();
+  }
+
+  // ── Actions ───────────────────────────────────────────────────────────
+  setTab(tab: ScraperTab): void {
+    this.showScrapeForm = false;
+    this.session.setTab(tab);
+  }
+
+  loadGroups(page = 1): void {
+    this.session.loadGroups(page);
+  }
+
+  selectGroup(group: FacebookGroup): void {
+    this.session.selectGroup(group);
+    this.facebookGroupUrl = group.canonicalUrl;
+    this.facebookGroupSearchKeyword = '';
+    this.fbSearchText = '';
+    this.showScrapeForm = false;
+    this.searchJobs();
+  }
+
+  newGroup(): void {
+    this.session.clearSelectedGroup();
+    this.facebookGroupSearchKeyword = '';
+    this.showScrapeForm = true;
+  }
+
+  changePage(delta: number): void {
+    this.searchJobs(Math.max(1, this.session.page + delta));
+  }
+
+  searchJobs(page = 1): void {
+    this.submit(page, false);
+  }
+
+  startScrape(): void {
+    if (!this.canScrape || this.session.isLoading) return;
+    const keyword = this.activeTab === 'facebook' ? this.facebookScrapeKeyword : '';
+    this.submit(1, true, keyword || undefined);
+  }
+
+  retryProcessing(): void {
+    if (!this.canScrape) return;
+    this.session.retryProcessing();
+  }
+
+  // ── Criteria building ─────────────────────────────────────────────────
+  private submit(page: number, scrape: boolean, facebookSearchKeyword?: string): void {
+    const input =
+      this.activeTab === 'facebook'
+        ? this.buildFacebookCriteria(scrape, facebookSearchKeyword)
+        : this.buildVieclam24hCriteria(scrape);
+    if (input) this.session.dispatch(input, scrape, page);
+  }
+
+  private buildVieclam24hCriteria(scrape: boolean): SearchCriteriaDto | null {
+    if (scrape && !this.vl24Keyword.trim()) {
+      this.session.message = 'Vui lòng nhập từ khóa tìm kiếm khi cào mới.';
+      this.session.messageIsError = true;
+      return null;
+    }
+    return {
+      Keyword: this.vl24Keyword.trim(),
+      Location: this.selectedDistrict
+        ? `${this.selectedDistrict}, ${this.selectedProvince}`
+        : this.selectedProvince,
+      JobType: this.vl24JobType,
+      Sources: ['vieclam24h'],
+      MaxJobs: this.clampedMaxJobs(),
+      Province: this.selectedProvince,
+      District: this.selectedDistrict,
+    };
+  }
+
+  private buildFacebookCriteria(
+    scrape: boolean,
+    facebookSearchKeyword?: string,
+  ): SearchCriteriaDto | null {
+    const input: SearchCriteriaDto = {
+      Keyword: '',
+      FacebookGroupId: this.session.selectedGroup?.id,
+      Location: '',
+      JobType: '',
+      Sources: ['facebook'],
+      MaxJobs: this.clampedMaxJobs(),
+    };
+    if (!scrape) {
+      if (!this.session.selectedGroup) {
+        this.session.message = 'Chọn nhóm để xem tin đã lưu.';
+        this.session.messageIsError = false;
+        return null;
+      }
+      input.Keyword = this.fbSearchText.trim();
+      return input;
+    }
+    const facebookUrl = normalizeFacebookUrl(this.facebookGroupUrl);
+    this.facebookUrlError = '';
+    if (!facebookUrl) {
+      this.facebookUrlError =
+        'Nhập URL nhóm Facebook hợp lệ, ví dụ https://www.facebook.com/groups/ten-nhom/';
+      return null;
+    }
+    input.FacebookGroupUrl = facebookUrl;
+    input.FacebookSearchKeyword = facebookSearchKeyword;
+    this.facebookGroupUrl = facebookUrl;
+    this.facebookUrlHistory = rememberFacebookUrl(this.facebookUrlHistory, facebookUrl);
+    this.fbSearchText = facebookSearchKeyword ?? '';
+    return input;
+  }
+
+  private clampedMaxJobs(): number {
+    return Math.min(this.postLimit, Math.max(1, this.maxJobs));
+  }
+}

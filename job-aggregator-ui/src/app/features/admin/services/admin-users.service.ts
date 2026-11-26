@@ -8,10 +8,7 @@ export interface Subscription {
 }
 export type AccountStatus = 'Active' | 'Suspended';
 export type StatusActionBlockReason =
-  | 'self_account'
-  | 'protected_admin'
-  | 'protection_check_unavailable'
-  | null;
+  'self_account' | 'protected_admin' | 'protection_check_unavailable' | null;
 
 export interface AccountStatusActions {
   canSuspend: boolean;
@@ -69,7 +66,7 @@ export class AdminUsersService {
   changeStatus(id: string, status: AccountStatus, reason: string) {
     return this.http.put<AccountStatusMutationResponse>(
       this.base + 'users/' + encodeURIComponent(id) + '/status',
-      { status, reason }
+      { status, reason },
     );
   }
 }
