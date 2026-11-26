@@ -12,6 +12,7 @@ import {
   JobSearchResponse,
   FacebookGroup,
   RunHistoryResponse,
+  ScrapedJobsPage,
 } from '../models/job.model';
 
 @Injectable({
@@ -23,6 +24,12 @@ export class JobService {
 
   getRunHistory(page = 1): Observable<RunHistoryResponse> {
     return this.http.get<RunHistoryResponse>(`${this.apiUrl}/runs`, { params: { page } });
+  }
+
+  getMyScrapedJobs(page: number, platform: string, keyword: string): Observable<ScrapedJobsPage> {
+    return this.http.get<ScrapedJobsPage>(`${this.apiUrl}/my-scraped-jobs`, {
+      params: { page, platform, keyword },
+    });
   }
 
   getGroups(page = 1): Observable<{ groups: FacebookGroup[]; page: number; hasMore: boolean }> {

@@ -43,36 +43,6 @@
       }
     }
 
-    .env-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.35rem;
-      font-size: 0.74rem;
-      font-weight: 600;
-      padding: 0.18rem 0.55rem;
-      border-radius: 9999px;
-      background: #f1f5f9;
-      color: #64748b;
-      border: 1px solid #e2e8f0;
-
-      .status-dot {
-        width: 7px;
-        height: 7px;
-        border-radius: 50%;
-        background: #94a3b8;
-      }
-
-      &.connected {
-        background: #ecfdf5;
-        color: #047857;
-        border-color: #a7f3d0;
-
-        .status-dot {
-          background: #10b981;
-          box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.25);
-        }
-      }
-    }
   }
 
   .main-nav {
@@ -116,38 +86,6 @@
     align-items: center;
     gap: 1rem;
     margin-left: auto;
-
-    .dev-user-select-wrapper {
-      display: flex;
-      align-items: center;
-      gap: 0.4rem;
-      background: #f8fafc;
-      border: 1px solid #cbd5e1;
-      padding: 0.2rem 0.5rem;
-      border-radius: var(--radius-sm);
-
-      .switcher-label {
-        font-size: 0.75rem;
-        font-weight: 600;
-        color: var(--text-muted);
-        white-space: nowrap;
-      }
-
-      .dev-user-select {
-        border: none;
-        background: transparent;
-        font-size: 0.82rem;
-        font-weight: 500;
-        color: var(--text-main);
-        padding: 0.2rem 0.4rem;
-        cursor: pointer;
-        outline: none;
-
-        &:focus {
-          outline: none;
-        }
-      }
-    }
 
     .user-meta {
       display: flex;
@@ -211,6 +149,15 @@
         background: var(--primary-hover);
       }
     }
+
+    .register-btn {
+      color: var(--primary-hover);
+      background: var(--primary-light);
+
+      &:hover {
+        background: #dbeafe;
+      }
+    }
   }
 }
 
@@ -223,22 +170,6 @@
   justify-content: space-between;
   border-bottom: 1px solid #fcd34d;
   font-size: 0.9rem;
-
-  &.error-notice {
-    background: #fef2f2;
-    color: #991b1b;
-    border-bottom: 1px solid #fecaca;
-
-    button {
-      border-color: #dc2626;
-      color: #dc2626;
-
-      &:hover {
-        background: #dc2626;
-        color: white;
-      }
-    }
-  }
 
   button {
     background: transparent;

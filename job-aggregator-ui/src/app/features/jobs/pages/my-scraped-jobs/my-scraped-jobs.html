@@ -1,0 +1,71 @@
+<main class="scraped-jobs">
+  <header class="page-heading">
+    <h1>Tin tôi đã cào</h1>
+    <a routerLink="/history">Xem lịch sử cào</a>
+  </header>
+
+  <form class="filters" (submit)="$event.preventDefault(); filter(platform.value, keyword.value)">
+    <label>
+      Từ khóa
+      <input #keyword type="search" maxlength="200" placeholder="Chức danh, công ty hoặc nhóm Facebook" />
+    </label>
+    <label>
+      Nguồn
+      <select #platform>
+        <option value="">Tất cả nguồn</option>
+        <option value="facebook">Facebook</option>
+        <option value="vieclam24h">Vieclam24h</option>
+      </select>
+    </label>
+    <button class="primary" type="submit">Lọc tin</button>
+  </form>
+
+  <section aria-label="Kết quả" [attr.aria-busy]="loading()">
+    @if (loading()) {
+      <p class="feedback" role="status">Đang tải danh sách…</p>
+    } @else if (error()) {
+      <div class="feedback" role="alert">{{ error() }} <button type="button" (click)="load()">Thử lại</button></div>
+    } @else if (result(); as data) {
+      @if (data.jobs.length) {
+        <ul class="jobs">
+          @for (job of data.jobs; track job.id) {
+            <li class="job">
+              <div>
+                <p class="source">{{ job.platform === 'facebook' ? 'Facebook' : job.platform === 'vieclam24h' ? 'Vieclam24h' : job.platform }}@if (job.groupName) { <span> / {{ job.groupName }}</span> }</p>
+                <h2>{{ job.title }}</h2>
+                @if (job.employerName) { <p>{{ job.employerName }}</p> }
+                @if (job.location) { <p>{{ job.location }}</p> }
+                @if (job.salaryInfo) { <p class="salary">{{ job.salaryInfo }}</p> }
+              </div>
+              <div class="job-meta">
+                <span>Cào lần đầu <time [attr.datetime]="job.firstSeenAt">{{ job.firstSeenAt | date:'dd/MM/yyyy HH:mm':'+0700' }}</time></span>
+                <span>Gần nhất <time [attr.datetime]="job.lastSeenAt">{{ job.lastSeenAt | date:'dd/MM/yyyy HH:mm':'+0700' }}</time></span>
+                @if (job.sourceUrl) {
+                  <a [href]="job.sourceUrl" target="_blank" rel="noopener noreferrer" [attr.aria-label]="'Mở tin gốc: ' + job.title">Mở tin gốc</a>
+                }
+              </div>
+            </li>
+          }
+        </ul>
+      } @else {
+        <div class="feedback">
+          @if (hasFilters) {
+            <p>Không có tin nào khớp bộ lọc.</p>
+            <button type="button" (click)="platform.value = ''; keyword.value = ''; filter('', '')">Xóa bộ lọc</button>
+          } @else {
+            <p>Chưa có tin nào được ghi nhận cho tài khoản này.</p>
+            <a routerLink="/jobs">Đến trang Việc làm</a>
+          }
+        </div>
+      }
+
+      @if (data.page > 1 || data.hasMore) {
+        <nav class="pagination" aria-label="Phân trang tin đã cào">
+          <button type="button" [disabled]="data.page === 1" (click)="load(data.page - 1)">Trang trước</button>
+          <span>Trang {{ data.page }}</span>
+          <button type="button" [disabled]="!data.hasMore" (click)="load(data.page + 1)">Trang sau</button>
+        </nav>
+      }
+    }
+  </section>
+</main>

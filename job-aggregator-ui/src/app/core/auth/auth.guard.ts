@@ -1,27 +1,18 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { AuthService } from './services/auth.service';
-import { environment } from '../../../environments/environment';
+import { AppError } from '../errors/app-error';
 
 export const authGuard: CanActivateFn = async () => {
   const auth = inject(AuthService),
     router = inject(Router);
 
-  // [DEV TOGGLE] Cho qua trực tiếp khi ở Dev Mode và đảm bảo nạp profile từ backend
-  if (environment.devBypassAuth) {
-    if (typeof auth.user === 'function' && !auth.user()) {
-      try {
-        await auth.restore();
-      } catch (e) {
-        console.warn('Dev mode: could not restore profile from backend', e);
-      }
-    }
-    return true;
-  }
-
   try {
     return (await auth.restoreForNavigation()) || router.createUrlTree(['/login']);
-  } catch {
+  } catch (error) {
+    if (error instanceof AppError && error.code === 'google_link_required') {
+      return router.createUrlTree(['/login'], { queryParams: { session: 'google-link' } });
+    }
     return router.createUrlTree(['/login'], { queryParams: { session: 'check' } });
   }
 };

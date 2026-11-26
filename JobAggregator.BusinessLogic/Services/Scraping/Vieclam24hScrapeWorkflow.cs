@@ -28,8 +28,10 @@ internal sealed class Vieclam24hScrapeWorkflow(AppDbContext db, IJobRepository r
         run.Status = ScrapeRunStatus.Processing;
         run.FetchedCount = jobDtos.Select(job => job.ExternalId).Distinct().Count();
         var ids = jobDtos.Select(j => j.ExternalId).ToArray();
-        var existingIds = (await db.JobPosts.AsNoTracking().Where(j => j.Platform == "vieclam24h" && ids.Contains(j.ExternalId))
-            .Select(j => j.ExternalId).ToListAsync()).ToHashSet();
+        var existingIds = (await db.JobPosts.AsNoTracking()
+            .Where(j => j.Platform.ToLower() == "vieclam24h" && ids.Contains(j.ExternalId))
+            .Select(j => new { j.Platform, j.ExternalId }).ToListAsync())
+            .Select(j => (j.Platform, j.ExternalId)).ToHashSet();
         var keywordEntity = await catalog.GetOrCreateSearchProfileAsync(criteria.Keyword, criteria.Location,
             criteria.JobType, DateTime.SpecifyKind(DateTime.MinValue, DateTimeKind.Utc));
 
@@ -42,8 +44,9 @@ internal sealed class Vieclam24hScrapeWorkflow(AppDbContext db, IJobRepository r
                 var jobEntity = jobDto.ToEntity(keywordEntity.Id);
                 jobEntity.LastScrapedAt = observedAt;
                 await catalog.SaveJobAsync(jobEntity);
-                receipts[jobDto.ExternalId] = existingIds.Contains(jobDto.ExternalId) ? "updated" : "inserted";
-                await catalog.RecordProgressAsync(run, receipts);
+                receipts[jobDto.ExternalId] = existingIds.Contains((jobEntity.Platform, jobEntity.ExternalId))
+                    ? "updated" : "inserted";
+                await catalog.RecordProgressAsync(run, receipts, jobEntity.ExternalId, jobEntity.Platform);
             }
 
             keywordEntity.LastScrapedAt = DateTime.UtcNow;

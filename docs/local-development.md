@@ -86,7 +86,6 @@ Mở file [`job-aggregator-ui/src/environments/environment.ts`](file:///d:/ADMIN
 export const environment = {
   // Trỏ về backend local thay vì AWS API Gateway
   apiBaseUrl: 'http://localhost:5233/api/',
-  devBypassAuth: true,
   cognito: {
     userPoolId: 'ap-southeast-1_X1dfux91l',
     userPoolClientId: '3vn2393bbgadsd25bog6ijbuqg',
@@ -96,6 +95,8 @@ export const environment = {
   },
 } as const;
 ```
+
+Angular chạy local đăng nhập qua Cognito. Kiểm tra callback và logout URL của app client khớp với cấu hình trên. Backend mặc định yêu cầu access token. Nếu cần kiểm thử API riêng bằng các tài khoản seed, có thể bật `Auth__EnableLocalDevTokens=true` trong tiến trình ASP.NET Development và gửi token test tường minh như `Bearer dev-admin`. Giao diện luôn dùng phiên Cognito.
 
 ---
 
@@ -155,7 +156,7 @@ Mở trình duyệt truy cập: `http://localhost:4200` (sẽ tự động vào 
 | :--- | :--- | :--- |
 | **Connection refused 5432** | PostgreSQL Local chưa được bật | Mở `services.msc` và đảm bảo service `postgresql-x64` đang ở trạng thái Running. |
 | **CORS error (blocked by CORS policy)** | Backend chưa nhận đúng Origin `http://localhost:4200` | Kiểm tra lại `appsettings.Development.json` đã có mục `"Frontend": { "Origin": "http://localhost:4200" }`. |
-| **401 Unauthorized khi gọi API** | Cờ `devBypassAuth` chưa bật | Đảm bảo `devBypassAuth: true` trong `environment.ts`. |
+| **401 Unauthorized khi gọi API** | Thiếu access token hoặc phiên Cognito hết hạn | Đăng nhập lại. Khi gọi API bằng công cụ thử, gửi Cognito access token và kiểm tra đúng app client, User Pool. |
 
 ---
 

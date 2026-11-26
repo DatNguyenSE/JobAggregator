@@ -13,10 +13,12 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<PlanPolicy> PlanPolicies => Set<PlanPolicy>();
     public DbSet<AdminAudit> AdminAudits => Set<AdminAudit>();
     public DbSet<AppUser> AppUsers => Set<AppUser>();
+    public DbSet<UserProfile> UserProfiles => Set<UserProfile>();
     public DbSet<FacebookGroup> FacebookGroups => Set<FacebookGroup>();
     public DbSet<SearchKeyword> SearchKeywords => Set<SearchKeyword>();
     public DbSet<ScrapeRun> ScrapeRuns => Set<ScrapeRun>();
     public DbSet<JobPost> JobPosts => Set<JobPost>();
+    public DbSet<UserScrapedJob> UserScrapedJobs => Set<UserScrapedJob>();
     public DbSet<JobLocation> JobLocations => Set<JobLocation>();
     public DbSet<WebSocketConnection> WebSocketConnections => Set<WebSocketConnection>();
 
@@ -30,8 +32,14 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         modelBuilder.ApplyConfiguration(new UserSubscriptionConfiguration());
         modelBuilder.ApplyConfiguration(new AdminAuditConfiguration());
         modelBuilder.ApplyConfiguration(new AppUserConfiguration());
+        modelBuilder.Entity<UserProfile>(profile =>
+        {
+            profile.HasKey(row => row.AppUserId);
+            profile.HasOne<AppUser>().WithOne().HasForeignKey<UserProfile>(row => row.AppUserId);
+        });
         modelBuilder.ApplyConfiguration(new FacebookGroupConfiguration());
         modelBuilder.ApplyConfiguration(new JobPostConfiguration());
+        modelBuilder.ApplyConfiguration(new UserScrapedJobConfiguration());
         modelBuilder.ApplyConfiguration(new ScrapeRunConfiguration());
         modelBuilder.ApplyConfiguration(new WebSocketConnectionConfiguration());
         modelBuilder.ApplyConfiguration(new JobLocationConfiguration());

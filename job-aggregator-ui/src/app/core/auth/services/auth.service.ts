@@ -8,13 +8,14 @@ import { AppError } from '../../errors/app-error';
 import { AppUser } from '../app-user.model';
 import { CognitoClient } from './cognito-client.service';
 import { SessionState } from './session-state.service';
-import { environment } from '../../../../environments/environment';
+import { AccountLinkService } from './account-link.service';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly state = inject(SessionState);
   private readonly http = inject(HttpClient);
   private readonly client = inject(CognitoClient);
+  private readonly links = inject(AccountLinkService);
   private readonly api = inject(API_BASE_URL);
   readonly user = this.state.user;
   readonly email = this.state.email;
@@ -41,23 +42,6 @@ export class AuthService {
   private async loadProfile(): Promise<boolean> {
     const revision = this.state.revision;
     try {
-      // [DEV TOGGLE] Chế độ Bypass Auth khi chạy Local
-      if (environment.devBypassAuth) {
-        const user = await firstValueFrom(
-          this.http.get<AppUser>(this.api + 'me', {
-            context: new HttpContext().set(REQUEST_TIMEOUT, 15000),
-          }),
-        );
-        const email = user.displayName?.includes('Pro') ? 'user.pro@jobaggregator.local' 
-          : user.displayName?.includes('Free') ? 'user.free@jobaggregator.local'
-          : user.displayName?.includes('Quota') ? 'user.limited@jobaggregator.local'
-          : 'dev.admin@jobaggregator.local';
-        this.state.set(user, email);
-        this.profileCheckedAt = Date.now();
-        this.profileRevision = this.state.revision;
-        return true;
-      }
-
       const session = await firstValueFrom(from(this.client.session()).pipe(timeout(10000)));
       if (revision !== this.state.revision) return false;
       if (!session.tokens) {
@@ -93,8 +77,7 @@ export class AuthService {
 
   async logout(): Promise<void> {
     this.clear();
-    if (!environment.devBypassAuth) {
-      await this.client.signOut();
-    }
+    this.links.clear();
+    await this.client.signOut();
   }
 }

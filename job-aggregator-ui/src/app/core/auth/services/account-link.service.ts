@@ -21,7 +21,9 @@ export class AccountLinkService {
     this.clear();
     return null;
   }
-  clear(): void { sessionStorage.removeItem(this.key); }
+  clear(): void {
+    try { sessionStorage.removeItem(this.key); } catch { /* Storage may be unavailable. */ }
+  }
   status() { return firstValueFrom(this.http.get<{ googleLinked: boolean; linkedLogin: boolean }>(this.api + 'account/security')); }
   async start(email: string): Promise<void> {
     const session = await this.client.session();

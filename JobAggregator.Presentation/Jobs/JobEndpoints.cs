@@ -46,6 +46,13 @@ internal static class JobEndpoints
         var tracking = app.MapGroup("/api/jobs")
             .WithTags("Jobs - Tracking & History");
 
+        tracking.MapGet("/my-scraped-jobs", async (int? page, string? platform, string? keyword,
+            HttpContext context, JobCatalogService catalog) =>
+            Results.Ok(await catalog.MyScrapedJobsAsync(context.User.FindFirst("sub")!.Value,
+                page ?? 1, platform, keyword, context.RequestAborted)))
+            .RequireAuthorization()
+            .WithSummary("Tin đã cào của tài khoản hiện tại");
+
         tracking.MapGet("/runs", async (int? page, HttpContext context, JobCatalogService catalog) =>
             Results.Ok(await catalog.HistoryAsync(context.User.FindFirst("sub")!.Value, page ?? 1, context.RequestAborted)))
             .RequireAuthorization()

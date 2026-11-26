@@ -118,7 +118,7 @@ internal sealed class FacebookScrapeWorkflow(AppDbContext db, ScrapeCatalogWrite
                     }
                 }
             }
-            await catalog.RecordProgressAsync(run, receipts);
+            await catalog.RecordProgressAsync(run, receipts, post.ExternalId, "facebook");
         }
         return batch.SourceItemCount;
     }

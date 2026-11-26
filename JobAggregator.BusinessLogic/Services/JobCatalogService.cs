@@ -16,6 +16,43 @@ namespace JobAggregator.BusinessLogic.Services;
 
 public sealed class JobCatalogService(AppDbContext db, IAmazonSQS sqs, IServiceProvider? serviceProvider)
 {
+    public async Task<ScrapedJobsPage> MyScrapedJobsAsync(string ownerId, int page, string? platform,
+        string? keyword, CancellationToken ct)
+    {
+        const int pageSize = 20;
+        page = Math.Clamp(page, 1, 10000);
+        var query = from link in db.UserScrapedJobs.AsNoTracking()
+                    join user in db.AppUsers on link.AppUserId equals user.Id
+                    join job in db.JobPosts on link.JobPostId equals job.Id
+                    where user.CognitoSub == ownerId
+                    select new { link, job };
+
+        if (!string.IsNullOrWhiteSpace(platform))
+        {
+            var source = platform.Trim().ToLowerInvariant();
+            query = query.Where(row => row.job.Platform.ToLower() == source);
+        }
+
+        if (!string.IsNullOrWhiteSpace(keyword))
+        {
+            var term = keyword.Trim().ToLowerInvariant();
+            query = query.Where(row => row.job.Title.ToLower().Contains(term) ||
+                (row.job.EmployerName ?? "").ToLower().Contains(term) ||
+                (row.job.FacebookGroup != null && row.job.FacebookGroup.Name.ToLower().Contains(term)));
+        }
+
+        var rows = await query.OrderByDescending(row => row.link.LastSeenAt)
+            .ThenByDescending(row => row.link.JobPostId)
+            .Skip((page - 1) * pageSize).Take(pageSize + 1)
+            .Select(row => new ScrapedJobItem(row.job.Id, row.job.Title, row.job.Platform.ToLower(),
+                row.job.FacebookGroup == null ? null : row.job.FacebookGroup.Name,
+                row.job.EmployerName, row.job.Location, row.job.SalaryInfo, row.job.SourceUrl,
+                row.link.FirstSeenAt, row.link.LastSeenAt))
+            .ToListAsync(ct);
+
+        return new ScrapedJobsPage(rows.Take(pageSize).ToArray(), page, rows.Count > pageSize);
+    }
+
     public async Task<RunHistoryResponse> HistoryAsync(string ownerId, int page = 1, CancellationToken ct = default)
     {
         if (string.IsNullOrWhiteSpace(ownerId)) throw new ScrapeAccessException("Thiếu danh tính người dùng.");
