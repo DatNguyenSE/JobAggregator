@@ -10,16 +10,16 @@
   align-items: center;
   gap: 0.5rem;
   font-size: 0.84rem;
-  color: #475569;
-  background: #f8fafc;
+  color: var(--text-muted);
+  background: var(--surface-alt);
   padding: 0.35rem 0.75rem;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border-color);
   width: fit-content;
 
   .source-tag {
-    background: #ff5722;
-    color: white;
+    background: var(--primary-color);
+    color: var(--on-primary);
     font-size: 0.7rem;
     font-weight: 700;
     padding: 1px 5px;
@@ -35,7 +35,7 @@
   .field-label {
     font-size: 0.88rem;
     font-weight: 600;
-    color: #1e293b;
+    color: var(--text-main);
     display: flex;
     align-items: center;
     gap: 0.25rem;
@@ -43,7 +43,7 @@
 
   .field-hint {
     font-size: 0.78rem;
-    color: #94a3b8;
+    color: var(--text-faint);
   }
 }
 
@@ -68,9 +68,13 @@
     font-size: 0.92rem;
     border: 1.5px solid var(--border-color);
     border-radius: var(--radius-sm);
-    color: #0f172a;
+    color: var(--text-main);
     background-color: var(--surface-color);
-    transition: all 0.2s ease;
+    transition:
+      background-color 0.15s ease,
+      border-color 0.15s ease,
+      color 0.15s ease,
+      box-shadow 0.15s ease;
 
     &:focus {
       border-color: var(--primary-color);

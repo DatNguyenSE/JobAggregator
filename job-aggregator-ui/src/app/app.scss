@@ -22,50 +22,51 @@
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  padding: 0.75rem 2rem;
+  padding: 0.7rem 2rem;
   background: var(--surface-color);
   border-bottom: 1px solid var(--border-color);
   .brand-title {
     display: inline-flex;
     align-items: center;
-    gap: 0.45rem;
-    font-size: 1.25rem;
-    font-weight: 800;
+    gap: 0.6rem;
     color: var(--text-main);
-    letter-spacing: -0.03em;
-    .brand-icon {
-      font-size: 1.35rem;
+    font-size: 1.15rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    &:hover {
+      color: var(--text-main);
     }
-    .brand-accent {
-      color: var(--primary-color);
-    }
+  }
+  .brand-title img {
+    filter: drop-shadow(0 0 0.75px rgb(0 0 0 / 0.35));
   }
   .guest-actions {
     display: flex;
+    align-items: center;
     gap: 0.5rem;
   }
   .login-btn {
+    padding: 0.5rem 1rem;
+    border-radius: var(--radius-sm);
     background: var(--primary-color);
-    color: #fff;
-    padding: 0.45rem 1rem;
-    border-radius: 999px;
-    font-size: 0.85rem;
+    color: var(--on-primary);
+    font-size: 0.86rem;
     font-weight: 600;
     &:hover {
       background: var(--primary-hover);
-      color: #fff;
+      color: var(--on-primary);
     }
   }
   .register-btn {
-    background: var(--primary-light);
-    color: var(--primary-hover);
+    background: transparent;
+    border: 1px solid var(--border-strong);
+    color: var(--text-main);
     &:hover {
-      background: #fbd5c2;
-      color: var(--primary-hover);
+      background: var(--surface-alt);
+      color: var(--text-main);
     }
   }
 }
-
 .app-notice {
   padding: 0.75rem 1.5rem;
   background: var(--warning-bg);
@@ -73,7 +74,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  border-bottom: 1px solid #fcd34d;
+  border-bottom: 1px solid var(--warning-border);
   font-size: 0.9rem;
   button {
     background: transparent;
@@ -88,8 +89,8 @@
 
 .logout-error-alert {
   padding: 0.75rem 1.5rem;
-  background: #fef2f2;
-  color: #dc2626;
+  background: var(--danger-bg);
+  color: var(--danger-text);
   margin: 0 0 1rem;
   border-radius: var(--radius-sm);
   font-size: 0.875rem;

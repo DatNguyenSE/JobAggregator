@@ -3,11 +3,12 @@ import { Component, inject, OnInit } from '@angular/core';
 import { Router, RouterOutlet, RouterLink } from '@angular/router';
 import { AuthService } from './core/auth/services/auth.service';
 import { SidebarComponent } from './layout/sidebar/sidebar';
+import { ThemeToggleComponent } from './layout/theme-toggle/theme-toggle';
 import { TopbarComponent } from './layout/topbar/topbar';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink, SidebarComponent, TopbarComponent],
+  imports: [RouterOutlet, RouterLink, SidebarComponent, ThemeToggleComponent, TopbarComponent],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })

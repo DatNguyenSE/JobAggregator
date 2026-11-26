@@ -14,8 +14,8 @@
   align-items: center;
   gap: 0.5rem;
   font-size: 0.84rem;
-  color: #475569;
-  background: #f8fafc;
+  color: var(--text-muted);
+  background: var(--surface-alt);
   padding: 0.35rem 0.75rem;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border-color);
@@ -23,7 +23,7 @@
 
   &.fb .fb-dot {
     background: #1877f2;
-    color: white;
+    color: var(--on-primary);
     width: 16px;
     height: 16px;
     border-radius: 50%;
@@ -44,7 +44,7 @@
   .field-label {
     font-size: 0.88rem;
     font-weight: 600;
-    color: #1e293b;
+    color: var(--text-main);
     display: flex;
     align-items: center;
     gap: 0.25rem;
@@ -56,7 +56,7 @@
 
   .field-hint {
     font-size: 0.78rem;
-    color: #94a3b8;
+    color: var(--text-faint);
   }
 
   .field-error {
@@ -87,9 +87,13 @@
     font-size: 0.92rem;
     border: 1.5px solid var(--border-color);
     border-radius: var(--radius-sm);
-    color: #0f172a;
+    color: var(--text-main);
     background-color: var(--surface-color);
-    transition: all 0.2s ease;
+    transition:
+      background-color 0.15s ease,
+      border-color 0.15s ease,
+      color 0.15s ease,
+      box-shadow 0.15s ease;
 
     &:focus {
       border-color: var(--primary-color);
@@ -125,7 +129,7 @@
   }
 
   &[aria-disabled='true'] {
-    color: #64748b;
+    color: var(--text-muted);
     cursor: default;
   }
 }
@@ -144,16 +148,16 @@
     h3 {
       font-size: 1.15rem;
       font-weight: 700;
-      color: #0f172a;
+      color: var(--text-main);
       margin: 0;
     }
 
     .badge-count {
       font-size: 0.75rem;
       font-weight: 600;
-      color: #2563eb;
-      background: #eff6ff;
-      border: 1px solid #bfdbfe;
+      color: var(--primary-color);
+      background: var(--primary-light);
+      border: 1px solid var(--primary-soft);
       padding: 0.15rem 0.55rem;
       border-radius: 9999px;
     }
@@ -166,25 +170,28 @@
     padding: 0.45rem 0.9rem;
     font-size: 0.85rem;
     font-weight: 600;
-    color: #2563eb;
-    background: #eff6ff;
-    border: 1.5px solid #bfdbfe;
+    color: var(--primary-color);
+    background: var(--primary-light);
+    border: 1.5px solid var(--primary-soft);
     border-radius: var(--radius-sm);
     cursor: pointer;
-    transition: all 0.15s ease;
+    transition:
+      background-color 0.15s ease,
+      border-color 0.15s ease,
+      color 0.15s ease,
+      box-shadow 0.15s ease;
 
     &:hover {
-      background: #2563eb;
-      color: white;
-      border-color: #2563eb;
-      transform: translateY(-1px);
+      background: var(--primary-color);
+      color: var(--on-primary);
+      border-color: var(--primary-color);
     }
   }
 }
 
 .catalog-desc {
   font-size: 0.85rem;
-  color: #64748b;
+  color: var(--text-muted);
   margin: 0 0 1rem 0;
 }
 
@@ -193,14 +200,14 @@
   align-items: center;
   gap: 0.6rem;
   font-size: 0.88rem;
-  color: #64748b;
+  color: var(--text-muted);
   padding: 1.5rem 0;
 
   .mini-spinner {
     width: 18px;
     height: 18px;
-    border: 2px solid #e2e8f0;
-    border-top-color: #2563eb;
+    border: 2px solid var(--border-color);
+    border-top-color: var(--primary-color);
     border-radius: 50%;
     animation: spin 0.8s linear infinite;
   }
@@ -208,8 +215,8 @@
 
 .group-alert {
   padding: 0.75rem 1rem;
-  background: #fef2f2;
-  color: #dc2626;
+  background: var(--danger-bg);
+  color: var(--danger-text);
   border-radius: var(--radius-sm);
   margin-bottom: 1rem;
   display: flex;
@@ -219,7 +226,7 @@
 
   .retry-link {
     background: transparent;
-    color: #dc2626;
+    color: var(--danger-text);
     text-decoration: underline;
     font-weight: 600;
     padding: 0;
@@ -231,10 +238,10 @@
 .empty-groups {
   padding: 2rem;
   text-align: center;
-  background: #f8fafc;
+  background: var(--surface-alt);
   border-radius: var(--radius-md);
-  border: 1px dashed #cbd5e1;
-  color: #64748b;
+  border: 1px dashed var(--border-strong);
+  color: var(--text-muted);
   margin-bottom: 1rem;
 }
 
@@ -254,20 +261,23 @@
   border-radius: 10px;
   padding: 0.9rem 1rem;
   cursor: pointer;
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease,
+    box-shadow 0.15s ease;
   text-align: left;
   position: relative;
 
   &:hover {
-    border-color: #93c5fd;
-    background: #f8fafc;
-    transform: translateY(-2px);
+    border-color: var(--primary-soft);
+    background: var(--surface-alt);
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
   }
 
   &.selected {
-    border-color: #2563eb;
-    background: #f0f7ff;
+    border-color: var(--primary-color);
+    background: var(--primary-light);
     box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
 
     &::after {
@@ -277,8 +287,8 @@
       right: 0.65rem;
       font-size: 0.8rem;
       font-weight: 800;
-      color: #2563eb;
-      background: #dbeafe;
+      color: var(--primary-color);
+      background: var(--primary-soft);
       width: 18px;
       height: 18px;
       border-radius: 50%;
@@ -297,7 +307,7 @@
       width: 32px;
       height: 32px;
       background: #1877f2;
-      color: white;
+      color: var(--on-primary);
       border-radius: 50%;
       display: flex;
       align-items: center;
@@ -315,7 +325,7 @@
       .group-name {
         font-size: 0.92rem;
         font-weight: 600;
-        color: #0f172a;
+        color: var(--text-main);
         line-height: 1.35;
         display: -webkit-box;
         -webkit-line-clamp: 2;
@@ -325,7 +335,7 @@
 
       .group-url-sub {
         font-size: 0.72rem;
-        color: #94a3b8;
+        color: var(--text-faint);
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -346,13 +356,13 @@
       font-weight: 500;
 
       &.job-count-chip {
-        background: #f1f5f9;
-        color: #334155;
+        background: var(--surface-alt);
+        color: var(--text-main);
       }
 
       &.sync-chip {
-        background: #ecfdf5;
-        color: #065f46;
+        background: var(--success-bg);
+        color: var(--success-text);
       }
     }
   }
@@ -365,29 +375,29 @@
 
   button {
     background: var(--surface-color);
-    color: #334155;
+    color: var(--text-main);
     border: 1px solid var(--border-color);
     padding: 0.4rem 0.85rem;
     font-size: 0.82rem;
     border-radius: var(--radius-sm);
 
     &:hover:not(:disabled) {
-      background: #f1f5f9;
-      border-color: #cbd5e1;
+      background: var(--surface-alt);
+      border-color: var(--border-strong);
     }
   }
 
   .page-indicator {
     font-size: 0.84rem;
     font-weight: 600;
-    color: #475569;
+    color: var(--text-muted);
     padding: 0 0.4rem;
   }
 }
 
 .selected-group-box {
-  background: #f8fafc;
-  border: 1.5px solid #cbd5e1;
+  background: var(--surface-alt);
+  border: 1.5px solid var(--border-strong);
   border-radius: var(--radius-md);
   padding: 1.15rem 1.25rem;
   margin-top: 1rem;
@@ -404,8 +414,8 @@
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.05em;
-      color: #2563eb;
-      background: #dbeafe;
+      color: var(--primary-color);
+      background: var(--primary-soft);
       padding: 0.15rem 0.45rem;
       border-radius: 4px;
     }
@@ -413,7 +423,7 @@
     h4 {
       margin: 0;
       font-size: 0.98rem;
-      color: #0f172a;
+      color: var(--text-main);
       font-weight: 600;
     }
   }
@@ -437,15 +447,15 @@
     }
 
     .scrape-toggle-btn {
-      background: #fef3c7;
-      color: #92400e;
-      border: 1px solid #fde68a;
+      background: var(--warning-bg);
+      color: var(--warning-text);
+      border: 1px solid var(--warning-border);
       padding: 0.6rem 1rem;
       font-size: 0.88rem;
       font-weight: 600;
 
       &:hover {
-        background: #fde68a;
+        background: var(--warning-border);
       }
     }
   }
@@ -471,7 +481,7 @@
       padding: 0.35rem 0.85rem;
       font-size: 0.75rem;
       font-weight: 700;
-      color: #94a3b8;
+      color: var(--text-faint);
       text-transform: uppercase;
     }
 
@@ -479,15 +489,15 @@
       width: 100%;
       text-align: left;
       background: transparent;
-      color: #334155;
+      color: var(--text-main);
       padding: 0.45rem 0.85rem;
       font-size: 0.84rem;
       border-radius: 0;
       display: block;
 
       &:hover {
-        background: #f1f5f9;
-        color: #2563eb;
+        background: var(--surface-alt);
+        color: var(--primary-color);
         transform: none;
       }
     }

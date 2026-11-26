@@ -70,7 +70,7 @@
 
     code {
       display: block;
-      background: #f1f5f9;
+      background: var(--surface-alt);
       padding: 1rem;
       border-radius: var(--radius-sm);
       font-family: monospace;
@@ -115,7 +115,7 @@
       margin-bottom: 1.5rem;
 
       &:hover {
-        background: #f1f5f9;
+        background: var(--surface-alt);
       }
     }
   }
@@ -131,7 +131,7 @@
       border: 1px solid var(--border-color);
 
       &:hover {
-        background: #f1f5f9;
+        background: var(--surface-alt);
       }
     }
   }

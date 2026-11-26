@@ -1,8 +1,9 @@
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { AuthService } from '../../../../core/auth/services/auth.service';
+import { IconComponent } from '../../../../shared/components/icon/icon';
 import { JobTileComponent } from '../../../jobs/components/job-tile/job-tile';
 import { FacebookGroup, JobPost, SearchCriteriaDto } from '../../../jobs/models/job.model';
 import { JobService } from '../../../jobs/services/job.service';
@@ -14,7 +15,7 @@ const PAGE_SIZE = 24;
 /** Home: browse the stored job catalog as cards. Reads PostgreSQL only; never starts a scrape. */
 @Component({
   selector: 'app-home',
-  imports: [JobTileComponent, RouterLink],
+  imports: [IconComponent, JobTileComponent, RouterLink],
   templateUrl: './home.html',
   styleUrl: './home.scss',
 })
@@ -22,6 +23,7 @@ export class HomePage {
   private readonly api = inject(JobService);
   private readonly auth = inject(AuthService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly router = inject(Router);
   private request?: Subscription;
   private groupsRequest?: Subscription;
   private requestId = 0;
@@ -80,9 +82,9 @@ export class HomePage {
     this.reload();
   }
 
-  search(value: string): void {
-    this.keyword.set(value.trim());
-    this.reload();
+  /** The keyword comes from the top bar search (?q=); clearing it drops the query param. */
+  clearKeyword(): void {
+    void this.router.navigate(['/'], { queryParams: {} });
   }
 
   reload(): void {

@@ -29,7 +29,7 @@ section {
   margin-bottom: 2rem;
 
   article {
-    background: #f8fafc;
+    background: var(--surface-alt);
     padding: 1.5rem;
     border-radius: var(--radius-sm);
     border: 1px solid var(--border-color);
@@ -73,7 +73,11 @@ section {
         font-weight: 500;
         border-radius: var(--radius-sm);
         cursor: pointer;
-        transition: all 0.2s;
+        transition:
+          background-color 0.15s ease,
+          border-color 0.15s ease,
+          color 0.15s ease,
+          box-shadow 0.15s ease;
       }
 
       .btn-edit {
@@ -92,20 +96,20 @@ section {
         color: var(--text-muted);
 
         &.btn-suspend {
-          border-color: #fca5a5;
-          color: #dc2626;
+          border-color: var(--danger-color);
+          color: var(--danger-text);
 
           &:hover:not(:disabled) {
-            background: #fee2e2;
+            background: var(--danger-bg);
           }
         }
 
         &.btn-activate {
-          border-color: #86efac;
-          color: #16a34a;
+          border-color: var(--success-border);
+          color: var(--success-text);
 
           &:hover:not(:disabled) {
-            background: #dcfce7;
+            background: var(--success-bg);
           }
         }
       }
@@ -135,14 +139,14 @@ section {
     border: 1px solid var(--border-color);
 
     &:hover:not(:disabled) {
-      background: #f1f5f9;
-      border-color: #cbd5e1;
+      background: var(--surface-alt);
+      border-color: var(--border-strong);
     }
   }
 }
 
 form {
-  background: #f8fafc;
+  background: var(--surface-alt);
   padding: 1.5rem;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border-color);
@@ -174,7 +178,7 @@ form {
       margin-left: 1rem;
 
       &:hover {
-        background: #e2e8f0;
+        background: var(--border-color);
       }
     }
   }

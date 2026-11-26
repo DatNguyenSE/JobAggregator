@@ -1,4 +1,4 @@
-﻿// ═══════════════════════════════════════════════════════════════════════════
+// ═══════════════════════════════════════════════════════════════════════════
 // JOB WORKSPACE STYLES - MODERN, RESPONSIVE, COHESIVE
 // ═══════════════════════════════════════════════════════════════════════════
 
@@ -13,14 +13,13 @@
   max-width: 1060px;
   margin: 1.25rem auto 0;
   padding: 0.9rem 1.25rem;
-  background: linear-gradient(135deg, #f0f7ff 0%, #ecfdf5 100%);
-  border: 1px solid #bfdbfe;
+  background: var(--primary-light);
+  border: 1px solid var(--primary-soft);
   border-radius: var(--radius-md);
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.05);
   flex-wrap: wrap;
 
   .banner-left {
@@ -34,15 +33,14 @@
       display: inline-flex;
       align-items: center;
       gap: 0.35rem;
-      background: #2563eb;
-      color: white;
+      background: var(--primary-color);
+      color: var(--on-primary);
       padding: 0.3rem 0.65rem;
       border-radius: 9999px;
       font-size: 0.78rem;
       font-weight: 700;
       letter-spacing: 0.02em;
       white-space: nowrap;
-      box-shadow: 0 2px 4px rgba(37, 99, 235, 0.2);
 
       .badge-icon {
         font-size: 0.85rem;
@@ -52,23 +50,23 @@
     .banner-content {
       .banner-headline {
         font-size: 0.92rem;
-        color: #1e293b;
+        color: var(--text-main);
         font-weight: 500;
 
         strong {
-          color: #1d4ed8;
+          color: var(--primary-hover);
           font-weight: 700;
         }
 
         .dot-separator {
           margin: 0 0.35rem;
-          color: #94a3b8;
+          color: var(--text-faint);
         }
       }
 
       .banner-subtext {
         font-size: 0.78rem;
-        color: #64748b;
+        color: var(--text-muted);
         margin: 0.15rem 0 0 0;
       }
     }
@@ -81,7 +79,7 @@
       gap: 0.35rem;
       font-size: 0.78rem;
       font-weight: 500;
-      color: #047857;
+      color: var(--success-text);
       background: rgba(16, 185, 129, 0.12);
       border: 1px solid rgba(16, 185, 129, 0.25);
       padding: 0.25rem 0.65rem;
@@ -89,7 +87,7 @@
       white-space: nowrap;
 
       svg {
-        color: #059669;
+        color: var(--success-text);
       }
     }
   }
@@ -103,14 +101,14 @@
     h2 {
       font-size: 1.65rem;
       font-weight: 800;
-      color: #0f172a;
+      color: var(--text-main);
       letter-spacing: -0.025em;
       margin: 0 0 0.3rem 0;
     }
 
     p {
       font-size: 0.92rem;
-      color: #64748b;
+      color: var(--text-muted);
       margin: 0;
     }
   }
@@ -132,7 +130,7 @@
 // ── SEGMENTED TAB SWITCHER ─────────────────────────────────────────────────
 .tab-switcher {
   display: flex;
-  background: #f1f5f9;
+  background: var(--surface-alt);
   padding: 5px;
   border-radius: var(--radius-md);
   margin: 1.25rem 1.5rem 0.5rem;
@@ -147,12 +145,16 @@
     padding: 0.65rem 1rem;
     font-size: 0.9rem;
     font-weight: 500;
-    color: #64748b;
+    color: var(--text-muted);
     background: transparent;
     border: none;
     border-radius: var(--radius-sm);
     cursor: pointer;
-    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    transition:
+      background-color 0.15s ease,
+      border-color 0.15s ease,
+      color 0.15s ease,
+      box-shadow 0.15s ease;
 
     .tab-icon {
       font-size: 1.05rem;
@@ -168,7 +170,7 @@
 
     &:hover:not(.active) {
       background: rgba(255, 255, 255, 0.5);
-      color: #334155;
+      color: var(--text-main);
       transform: none;
     }
   }

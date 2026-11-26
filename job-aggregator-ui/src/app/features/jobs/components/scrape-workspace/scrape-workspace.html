@@ -3,7 +3,7 @@
   <section class="pro-usage-banner" aria-label="Hạn mức Pro">
     <div class="banner-left">
       <div class="banner-badge">
-        <span class="badge-icon">⚡</span>
+        <span class="badge-icon"><app-icon name="zap" [size]="16" /></span>
         <span class="badge-text">{{ auth.isAdmin() ? 'Quản trị viên (Admin)' : 'Gói Pro' }}</span>
       </div>
       <div class="banner-content">
@@ -21,19 +21,7 @@
     </div>
     <div class="banner-right">
       <span class="reset-pill">
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          width="14"
-          height="14"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        >
-          <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67" />
-        </svg>
+        <app-icon name="history" [size]="14" />
         Reset: {{ dailyLimits.resetsAt | date: 'dd/MM/yyyy HH:mm' : '+0700' }}
       </span>
     </div>
@@ -59,7 +47,7 @@
         [class.active]="activeTab === 'vieclam24h'"
         (click)="setTab('vieclam24h')"
       >
-        <span class="tab-icon">💼</span>
+        <span class="tab-icon"><app-icon name="briefcase" [size]="18" /></span>
         <span class="tab-label">Việc Làm 24h</span>
       </button>
       <button
@@ -67,7 +55,7 @@
         [class.active]="activeTab === 'facebook'"
         (click)="setTab('facebook')"
       >
-        <span class="tab-icon">📘</span>
+        <span class="tab-icon"><app-icon name="users" [size]="18" /></span>
         <span class="tab-label">Facebook Groups</span>
       </button>
     </div>

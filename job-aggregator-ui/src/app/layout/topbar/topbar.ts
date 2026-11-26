@@ -1,8 +1,11 @@
-import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { Component, DestroyRef, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { filter } from 'rxjs';
 import { AuthService } from '../../core/auth/services/auth.service';
+import { IconComponent } from '../../shared/components/icon/icon';
+import { NotificationsComponent } from '../notifications/notifications';
+import { ThemeToggleComponent } from '../theme-toggle/theme-toggle';
 
 const PAGE_TITLES: Record<string, string> = {
   '': 'Trang chủ',
@@ -15,14 +18,17 @@ const PAGE_TITLES: Record<string, string> = {
 
 @Component({
   selector: 'app-topbar',
-  imports: [RouterLink],
+  imports: [IconComponent, NotificationsComponent, RouterLink, ThemeToggleComponent],
   templateUrl: './topbar.html',
   styleUrl: './topbar.scss',
+  host: { '(document:keydown)': 'focusSearchOnShortcut($event)' },
 })
 export class TopbarComponent {
   private readonly router = inject(Router);
+  private readonly searchInput = viewChild<ElementRef<HTMLInputElement>>('q');
   readonly auth = inject(AuthService);
   readonly pageTitle = signal(this.titleFor(this.router.url));
+  readonly shortcut = /Mac|iPhone|iPad/.test(navigator.userAgent) ? '⌘ K' : 'Ctrl K';
 
   constructor() {
     this.router.events
@@ -41,6 +47,13 @@ export class TopbarComponent {
   search(value: string): void {
     const q = value.trim();
     void this.router.navigate(['/'], { queryParams: q ? { q } : {} });
+  }
+
+  focusSearchOnShortcut(event: KeyboardEvent): void {
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+      event.preventDefault();
+      this.searchInput()?.nativeElement.focus();
+    }
   }
 
   private titleFor(url: string): string {

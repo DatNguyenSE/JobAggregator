@@ -14,6 +14,7 @@ import { FacebookPanelComponent } from '../facebook-panel/facebook-panel';
 import { JobResultsSectionComponent } from '../job-results-section/job-results-section';
 import { ScrapeLimitControlsComponent } from '../scrape-limit-controls/scrape-limit-controls';
 import { Vieclam24hPanelComponent } from '../vieclam24h-panel/vieclam24h-panel';
+import { IconComponent } from '../../../../shared/components/icon/icon';
 
 const DEFAULT_FACEBOOK_GROUP_URL = 'https://www.facebook.com/groups/sinhvientimvieclamthem/';
 
@@ -26,6 +27,7 @@ const DEFAULT_FACEBOOK_GROUP_URL = 'https://www.facebook.com/groups/sinhvientimv
   providers: [JobWorkspaceFacade, JobSearchSession],
   standalone: true,
   imports: [
+    IconComponent,
     DatePipe,
     FormsModule,
     FacebookPanelComponent,
