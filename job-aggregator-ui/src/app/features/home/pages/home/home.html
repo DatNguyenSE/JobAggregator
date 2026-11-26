@@ -1,0 +1,114 @@
+<section class="home">
+  <header class="home-head">
+    <div>
+      <h1>Kho việc làm</h1>
+      <p class="sub">
+        {{ jobs().length }}{{ hasMore() ? '+' : '' }} tin đang hiển thị · nguồn {{ sourceLabel() }}
+      </p>
+    </div>
+    @if (canScrape()) {
+      <a routerLink="/scrape" class="cta">Cào thêm tin mới</a>
+    }
+  </header>
+
+  <div class="tabs" role="tablist" aria-label="Nguồn việc làm">
+    <button
+      type="button"
+      role="tab"
+      [attr.aria-selected]="source() === 'vieclam24h'"
+      [class.active]="source() === 'vieclam24h'"
+      (click)="setSource('vieclam24h')"
+    >
+      Vieclam24h
+    </button>
+    <button
+      type="button"
+      role="tab"
+      [attr.aria-selected]="source() === 'facebook'"
+      [class.active]="source() === 'facebook'"
+      (click)="setSource('facebook')"
+    >
+      Nhóm Facebook
+    </button>
+  </div>
+
+  <form class="toolbar" role="search" (submit)="$event.preventDefault(); search(box.value)">
+    <input
+      #box
+      type="search"
+      name="keyword"
+      autocomplete="off"
+      aria-label="Tìm trong kho việc làm"
+      placeholder="Tìm theo chức danh, ví dụ: pha chế, thu ngân…"
+      [value]="keyword()"
+    />
+    <button type="submit" class="submit">Tìm</button>
+  </form>
+
+  <div class="chips" role="group" aria-label="Bộ lọc">
+    @if (source() === 'vieclam24h') {
+      @for (type of jobTypes; track type.value) {
+        <button
+          type="button"
+          class="chip"
+          [class.active]="jobType() === type.value"
+          [attr.aria-pressed]="jobType() === type.value"
+          (click)="setJobType(type.value)"
+        >
+          {{ type.label }}
+        </button>
+      }
+    } @else {
+      @for (group of groups(); track group.id) {
+        <button
+          type="button"
+          class="chip"
+          [class.active]="groupId() === group.id"
+          [attr.aria-pressed]="groupId() === group.id"
+          (click)="setGroup(group.id)"
+        >
+          {{ group.name }} <span class="count">{{ group.jobCount }}</span>
+        </button>
+      }
+    }
+  </div>
+
+  <div class="panel" [attr.aria-busy]="loading()">
+    @if (error()) {
+      <div class="state error" role="alert">
+        <p>{{ error() }}</p>
+        <button type="button" (click)="reload()">Thử lại</button>
+      </div>
+    } @else if (jobs().length) {
+      <div class="grid">
+        @for (job of jobs(); track job.id) {
+          <app-job-tile [job]="job" />
+        }
+      </div>
+      @if (hasMore()) {
+        <div class="more">
+          <button type="button" (click)="loadMore()" [disabled]="loading()">
+            {{ loading() ? 'Đang tải…' : 'Xem thêm' }}
+          </button>
+        </div>
+      }
+    } @else if (loading()) {
+      <div class="grid" aria-hidden="true">
+        @for (n of skeletons; track n) {
+          <div class="skeleton"></div>
+        }
+      </div>
+    } @else {
+      <div class="state">
+        @if (source() === 'facebook' && !groups().length) {
+          <p>Chưa có nhóm Facebook nào trong kho.</p>
+        } @else {
+          <p>Chưa có tin phù hợp trong kho việc làm.</p>
+        }
+        @if (canScrape()) {
+          <a routerLink="/scrape">Đến trang cào dữ liệu</a>
+        }
+      </div>
+    }
+  </div>
+</section>

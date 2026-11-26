@@ -1,0 +1,175 @@
+﻿// ═══════════════════════════════════════════════════════════════════════════
+// JOB WORKSPACE STYLES - MODERN, RESPONSIVE, COHESIVE
+// ═══════════════════════════════════════════════════════════════════════════
+
+.job-container {
+  max-width: 1060px;
+  margin: 1.5rem auto 3.5rem;
+  padding: 0 1.25rem;
+}
+
+// ── PRO USAGE BANNER ────────────────────────────────────────────────────────
+.pro-usage-banner {
+  max-width: 1060px;
+  margin: 1.25rem auto 0;
+  padding: 0.9rem 1.25rem;
+  background: linear-gradient(135deg, #f0f7ff 0%, #ecfdf5 100%);
+  border: 1px solid #bfdbfe;
+  border-radius: var(--radius-md);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.05);
+  flex-wrap: wrap;
+
+  .banner-left {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    flex: 1;
+    min-width: 280px;
+
+    .banner-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      background: #2563eb;
+      color: white;
+      padding: 0.3rem 0.65rem;
+      border-radius: 9999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+      box-shadow: 0 2px 4px rgba(37, 99, 235, 0.2);
+
+      .badge-icon {
+        font-size: 0.85rem;
+      }
+    }
+
+    .banner-content {
+      .banner-headline {
+        font-size: 0.92rem;
+        color: #1e293b;
+        font-weight: 500;
+
+        strong {
+          color: #1d4ed8;
+          font-weight: 700;
+        }
+
+        .dot-separator {
+          margin: 0 0.35rem;
+          color: #94a3b8;
+        }
+      }
+
+      .banner-subtext {
+        font-size: 0.78rem;
+        color: #64748b;
+        margin: 0.15rem 0 0 0;
+      }
+    }
+  }
+
+  .banner-right {
+    .reset-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      font-size: 0.78rem;
+      font-weight: 500;
+      color: #047857;
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid rgba(16, 185, 129, 0.25);
+      padding: 0.25rem 0.65rem;
+      border-radius: 9999px;
+      white-space: nowrap;
+
+      svg {
+        color: #059669;
+      }
+    }
+  }
+}
+
+// ── WORKSPACE HERO ─────────────────────────────────────────────────────────
+.workspace-header {
+  margin-bottom: 1.25rem;
+
+  .header-intro {
+    h2 {
+      font-size: 1.65rem;
+      font-weight: 800;
+      color: #0f172a;
+      letter-spacing: -0.025em;
+      margin: 0 0 0.3rem 0;
+    }
+
+    p {
+      font-size: 0.92rem;
+      color: #64748b;
+      margin: 0;
+    }
+  }
+}
+
+// ── SEARCH PANEL ───────────────────────────────────────────────────────────
+.search-panel {
+  background: var(--surface-color);
+  border-radius: var(--radius-lg);
+  box-shadow:
+    0 4px 20px -2px rgba(15, 23, 42, 0.06),
+    0 2px 6px -1px rgba(15, 23, 42, 0.04);
+  border: 1px solid var(--border-color);
+  overflow: hidden;
+  margin-bottom: 2rem;
+  transition: border-color 0.2s ease;
+}
+
+// ── SEGMENTED TAB SWITCHER ─────────────────────────────────────────────────
+.tab-switcher {
+  display: flex;
+  background: #f1f5f9;
+  padding: 5px;
+  border-radius: var(--radius-md);
+  margin: 1.25rem 1.5rem 0.5rem;
+  gap: 4px;
+
+  .tab-btn {
+    flex: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.65rem 1rem;
+    font-size: 0.9rem;
+    font-weight: 500;
+    color: #64748b;
+    background: transparent;
+    border: none;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+
+    .tab-icon {
+      font-size: 1.05rem;
+    }
+
+    &.active {
+      background: var(--surface-color);
+      color: var(--primary-color);
+      font-weight: 600;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+      transform: none;
+    }
+
+    &:hover:not(.active) {
+      background: rgba(255, 255, 255, 0.5);
+      color: #334155;
+      transform: none;
+    }
+  }
+}

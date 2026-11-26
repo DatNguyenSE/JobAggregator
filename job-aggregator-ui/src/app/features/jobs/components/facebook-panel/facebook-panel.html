@@ -1,0 +1,245 @@
+<section class="facebook-workspace">
+  <!-- Group Catalog Header -->
+  <div class="catalog-heading">
+    <div class="heading-left">
+      <h3>Nhóm Facebook đã lưu</h3>
+      @if (groups().length) {
+        <span class="badge-count">{{ groups().length }} nhóm</span>
+      }
+    </div>
+    @if (canScrape()) {
+      <button type="button" class="btn-new-group" (click)="newGroup.emit()">
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          width="15"
+          height="15"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.5"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <line x1="12" y1="5" x2="12" y2="19"></line>
+          <line x1="5" y1="12" x2="19" y2="12"></line>
+        </svg>
+        Cào nhóm mới
+      </button>
+    }
+  </div>
+
+  @if (!groupsLoading() && groups().length) {
+    <p class="catalog-desc">
+      Chọn một nhóm dưới đây để tra cứu các tin đã lưu hoặc kích hoạt cào thêm tin mới.
+    </p>
+  }
+
+  @if (groupsLoading()) {
+    <div class="loading-inline">
+      <span class="mini-spinner"></span> Đang tải danh sách nhóm Facebook...
+    </div>
+  }
+
+  @if (groupMessage()) {
+    <div class="group-alert">
+      <span>{{ groupMessage() }}</span>
+      <button class="retry-link" (click)="loadGroups.emit(1)">Thử lại</button>
+    </div>
+  }
+
+  @if (!groupsLoading() && !groupMessage() && !groups().length) {
+    <div class="empty-groups">
+      <p>Chưa có nhóm Facebook nào trong hệ thống.</p>
+      @if (canScrape()) {
+        <button class="btn-primary" (click)="newGroup.emit()">+ Cào nhóm đầu tiên</button>
+      }
+    </div>
+  }
+
+  <!-- Groups Grid -->
+  @if (groups().length) {
+    <div class="group-grid">
+      @for (group of groups(); track group.id) {
+        <div
+          class="group-card"
+          (click)="selectGroup.emit(group)"
+          [class.selected]="selectedGroup()?.id === group.id"
+        >
+          <div class="group-card-top">
+            <div class="fb-avatar">f</div>
+            <div class="group-title-wrap">
+              <strong class="group-name" [title]="group.name">{{ group.name }}</strong>
+              <span class="group-url-sub">{{ group.canonicalUrl }}</span>
+            </div>
+          </div>
+          <div class="group-card-meta">
+            <span class="meta-chip job-count-chip"> 📑 {{ group.jobCount }} tin đã lưu </span>
+            @if (group.lastSuccessfulScrapedAt) {
+              <span class="meta-chip sync-chip">
+                ✅ {{ group.lastSuccessfulScrapedAt | date: 'dd/MM/yyyy' }}
+              </span>
+            }
+          </div>
+        </div>
+      }
+    </div>
+  }
+
+  <!-- Group Pagination -->
+  @if (groupPage() > 1 || groupsHaveMore()) {
+    <div class="pagination group-pagination">
+      <button
+        [disabled]="groupPage() === 1 || groupsLoading()"
+        (click)="loadGroups.emit(groupPage() - 1)"
+      >
+        ← Trước
+      </button>
+      <span class="page-indicator">Trang {{ groupPage() }}</span>
+      <button
+        [disabled]="!groupsHaveMore() || groupsLoading()"
+        (click)="loadGroups.emit(groupPage() + 1)"
+      >
+        Sau →
+      </button>
+    </div>
+  }
+
+  <!-- Selected Group Active Box -->
+  @if (selectedGroup(); as activeGroup) {
+    <div class="selected-group-box">
+      <div class="selected-box-header">
+        <div class="selected-badge">Đang chọn</div>
+        <h4>{{ activeGroup.name }}</h4>
+      </div>
+
+      <div class="selected-search-row">
+        <div class="input-wrapper flex-1">
+          <input
+            id="saved-keyword"
+            type="text"
+            aria-label="Tìm trong tin đã lưu"
+            [ngModel]="fbSearchText()"
+            (ngModelChange)="fbSearchText.set($event)"
+            (keyup.enter)="searchSaved.emit()"
+            placeholder="Tìm theo chức danh, nghề nghiệp (ví dụ: phục vụ, pha chế, bảo vệ...)"
+          />
+        </div>
+        <button
+          class="btn-primary search-inline-btn"
+          (click)="searchSaved.emit()"
+          [disabled]="isLoading()"
+        >
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          Tìm trong tin đã lưu
+        </button>
+        @if (canScrape()) {
+          <button
+            class="btn-secondary scrape-toggle-btn"
+            (click)="showScrapeForm.set(!showScrapeForm())"
+          >
+            {{ showScrapeForm() ? '▲ Đóng mẫu cào' : '⚡ Cào thêm bài mới' }}
+          </button>
+        }
+      </div>
+    </div>
+  }
+
+  <!-- Scrape Form for Facebook (Toggleable or New Group) -->
+  @if (canScrape() && showScrapeForm()) {
+    <div class="tab-content scrape-subform">
+      <div class="source-badge fb">
+        <span class="fb-dot">f</span>
+        Cào từ <strong>nhóm Facebook công khai</strong> qua Apify
+      </div>
+
+      <div class="field-group">
+        <label class="field-label" for="facebook-group-url"
+          >🔗 URL Nhóm Facebook công khai <span class="required">*</span></label
+        >
+        <div
+          class="facebook-url-control"
+          (mouseenter)="showFacebookHistory = true"
+          (mouseleave)="showFacebookHistory = false"
+          (focusout)="closeFacebookHistory($event)"
+          (keydown.escape)="showFacebookHistory = false"
+        >
+          <div class="input-wrapper" [class.input-error]="facebookUrlError()">
+            <input
+              id="facebook-group-url"
+              type="url"
+              [ngModel]="facebookGroupUrl()"
+              [readOnly]="!!selectedGroup()"
+              (ngModelChange)="
+                facebookGroupUrl.set($event); facebookUrlError.set(''); showFacebookHistory = true
+              "
+              (focus)="showFacebookHistory = true"
+              (click)="showFacebookHistory = true"
+              autocomplete="off"
+              [attr.aria-invalid]="facebookUrlError() ? 'true' : null"
+              placeholder="https://www.facebook.com/groups/ten-nhom/"
+            />
+          </div>
+          @if (showFacebookHistory && facebookUrlHistory().length) {
+            <div class="facebook-url-history">
+              <span class="history-label">📌 Nhóm đã dùng gần đây</span>
+              @for (url of facebookUrlHistory(); track url) {
+                <button type="button" (click)="selectFacebookUrl(url)">
+                  {{ url }}
+                </button>
+              }
+            </div>
+          }
+        </div>
+        @if (facebookUrlError()) {
+          <p class="field-error">⚠️ {{ facebookUrlError() }}</p>
+        }
+        <small class="field-hint"
+          >URL nhóm công khai, ví dụ:
+          https://www.facebook.com/groups/vieclamvinhomesgrandpark/</small
+        >
+      </div>
+
+      <div class="field-group facebook-group-search">
+        <label class="field-label" for="facebook-group-search-keyword"
+          >Từ khóa cào trong nhóm</label
+        >
+        <div class="field-row">
+          <div class="input-wrapper flex-1">
+            <input
+              id="facebook-group-search-keyword"
+              type="text"
+              [ngModel]="facebookGroupSearchKeyword()"
+              (ngModelChange)="facebookGroupSearchKeyword.set($event)"
+              aria-describedby="facebook-group-search-hint"
+              placeholder="Ví dụ: nhân viên văn phòng"
+            />
+          </div>
+          <a
+            class="facebook-group-search-link"
+            [attr.href]="facebookGroupSearchUrl"
+            [attr.aria-disabled]="facebookGroupSearchUrl ? null : 'true'"
+            target="_blank"
+            rel="noopener noreferrer"
+            >Mở kết quả trên Facebook ↗</a
+          >
+        </div>
+        <small id="facebook-group-search-hint" class="field-hint">
+          Nhập từ khóa để cào tin phù hợp trong nhóm. Để trống để quét bảng tin.
+        </small>
+      </div>
+    </div>
+  }
+</section>

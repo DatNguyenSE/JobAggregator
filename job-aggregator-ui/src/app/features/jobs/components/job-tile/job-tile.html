@@ -1,0 +1,46 @@
+<article class="tile">
+  <div class="tile-top">
+    <span class="source" [class.fb]="isFacebook()">
+      <span class="dot" aria-hidden="true"></span>{{ sourceLabel() }}
+    </span>
+    @if (job().postedDate) {
+      <time class="posted" [attr.datetime]="job().postedDate">{{
+        job().postedDate | date: 'dd/MM/yyyy'
+      }}</time>
+    }
+  </div>
+
+  <h3 class="title">{{ job().title }}</h3>
+  @if (job().employerName) {
+    <p class="employer">{{ job().employerName }}</p>
+  }
+
+  <ul class="chips">
+    @if (job().salaryInfo) {
+      <li class="chip salary">{{ job().salaryInfo }}</li>
+    }
+    @if (job().location) {
+      <li class="chip">{{ job().location }}</li>
+    }
+    @if (job().workingFormat) {
+      <li class="chip">{{ job().workingFormat }}</li>
+    }
+  </ul>
+
+  @if (snippet()) {
+    <p class="snippet">{{ snippet() }}</p>
+  }
+
+  <div class="tile-foot">
+    <span class="roles">
+      @for (role of roles(); track $index) {
+        <span class="role">{{ role }}</span>
+      }
+    </span>
+    @if (job().sourceUrl) {
+      <a [href]="job().sourceUrl" target="_blank" rel="noopener noreferrer" class="open">
+        Xem bài gốc<span aria-hidden="true"> ↗</span>
+      </a>
+    }
+  </div>
+</article>

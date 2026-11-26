@@ -25,7 +25,15 @@
       @if (mode === 'callback' && busy) {
         <span class="auth-spinner" aria-hidden="true"></span>
       }
-      <h2 id="form-title">{{ mode === 'callback' ? (sessionRetry ? 'Chưa thể hoàn tất đăng nhập' : 'Đang hoàn tất đăng nhập') : title }}</h2>
+      <h2 id="form-title">
+        {{
+          mode === 'callback'
+            ? sessionRetry
+              ? 'Chưa thể hoàn tất đăng nhập'
+              : 'Đang hoàn tất đăng nhập'
+            : title
+        }}
+      </h2>
       <p class="subtitle" role="status" aria-live="polite">
         @if (mode === 'login') {
           Đăng nhập để khám phá các tin tuyển dụng đã lưu.
@@ -72,7 +80,13 @@
       @if (mode !== 'callback') {
         <form #form="ngForm" (ngSubmit)="form.valid && submit()">
           <fieldset [disabled]="busy">
-            @if (mode === 'login' || mode === 'signup' || mode === 'verify' || mode === 'forgot' || mode === 'reset') {
+            @if (
+              mode === 'login' ||
+              mode === 'signup' ||
+              mode === 'verify' ||
+              mode === 'forgot' ||
+              mode === 'reset'
+            ) {
               <label for="email">Email</label
               ><input
                 id="email"
@@ -98,13 +112,28 @@
               <label for="mfa-method">Phương thức xác thực</label>
               <select id="mfa-method" name="mfaMethod" [(ngModel)]="selectedMfa" required>
                 @for (option of mfaOptions; track option) {
-                  <option [value]="option">{{ option === 'TOTP' ? 'Ứng dụng xác thực' : option === 'SMS' ? 'Tin nhắn SMS' : 'Email' }}</option>
+                  <option [value]="option">
+                    {{
+                      option === 'TOTP'
+                        ? 'Ứng dụng xác thực'
+                        : option === 'SMS'
+                          ? 'Tin nhắn SMS'
+                          : 'Email'
+                    }}
+                  </option>
                 }
               </select>
             }
             @if (mode === 'emailSetup') {
               <label for="setup-email">Email nhận mã xác thực</label>
-              <input id="setup-email" name="setupEmail" type="email" [(ngModel)]="setupEmail" required email />
+              <input
+                id="setup-email"
+                name="setupEmail"
+                type="email"
+                [(ngModel)]="setupEmail"
+                required
+                email
+              />
             }
             @if (codeField) {
               <label for="code">Mã xác nhận</label>
@@ -170,10 +199,16 @@
       }
       @if (sessionRetry) {
         @if (!googleLinkRequired) {
-          <button class="text-button secondary" (click)="restoreSession()" [disabled]="busy">Thử lại</button>
+          <button class="text-button secondary" (click)="restoreSession()" [disabled]="busy">
+            Thử lại
+          </button>
         }
         <button class="text-button secondary" (click)="switchAccount()" [disabled]="busy">
-          {{ googleLinkRequired ? 'Đăng xuất để đăng nhập bằng mật khẩu' : 'Đăng xuất và dùng tài khoản khác' }}
+          {{
+            googleLinkRequired
+              ? 'Đăng xuất để đăng nhập bằng mật khẩu'
+              : 'Đăng xuất và dùng tài khoản khác'
+          }}
         </button>
       }
     </section>

@@ -1,21 +1,38 @@
 <main class="security-page" [attr.aria-busy]="busy">
-  <a routerLink="/jobs">← Trang việc làm</a>
+  <a routerLink="/">← Trang việc làm</a>
   <h1>Tài khoản & bảo mật</h1>
   <p><a routerLink="/account/profile">Hồ sơ tìm việc</a></p>
   <p>{{ auth.email() }}</p>
-  @if (error) { <p class="error" role="alert">{{ error }}</p> }
-  @if (message) { <p class="success" role="status">{{ message }}</p> }
+  @if (error) {
+    <p class="error" role="alert">{{ error }}</p>
+  }
+  @if (message) {
+    <p class="success" role="status">{{ message }}</p>
+  }
   @if (!loaded) {
     <button (click)="load()" [disabled]="busy">{{ busy ? 'Đang tải…' : 'Thử lại' }}</button>
   } @else {
     <section>
       <h2>Xác thực hai bước</h2>
       @if (googleSession) {
-        <p>Phiên này đăng nhập qua Google. Thiết lập xác minh hai bước trong tài khoản Google của bạn.</p>
-        <a href="https://myaccount.google.com/security" target="_blank" rel="noopener noreferrer">Mở bảo mật Google</a>
-        <p>Để thiết lập MFA cho đăng nhập bằng email và mật khẩu, hãy đăng nhập bằng phương thức đó.</p>
+        <p>
+          Phiên này đăng nhập qua Google. Thiết lập xác minh hai bước trong tài khoản Google của
+          bạn.
+        </p>
+        <a href="https://myaccount.google.com/security" target="_blank" rel="noopener noreferrer"
+          >Mở bảo mật Google</a
+        >
+        <p>
+          Để thiết lập MFA cho đăng nhập bằng email và mật khẩu, hãy đăng nhập bằng phương thức đó.
+        </p>
       } @else {
-        <p>{{ totpEnabled ? 'Ứng dụng xác thực đã được bật.' : 'Dùng Google Authenticator hoặc ứng dụng tương tự để tạo mã xác thực khi đăng nhập bằng mật khẩu.' }}</p>
+        <p>
+          {{
+            totpEnabled
+              ? 'Ứng dụng xác thực đã được bật.'
+              : 'Dùng Google Authenticator hoặc ứng dụng tương tự để tạo mã xác thực khi đăng nhập bằng mật khẩu.'
+          }}
+        </p>
         @if (totpEnabled && !totpPreferred) {
           <button (click)="preferTotp()" [disabled]="busy">Đặt làm phương thức ưu tiên</button>
         }
@@ -40,7 +57,9 @@
                 required
               ></app-otp-input>
             }
-            <button type="submit" [disabled]="busy || (!verified && form.invalid)">{{ verified ? 'Thử lại bật MFA' : 'Xác nhận và bật MFA' }}</button>
+            <button type="submit" [disabled]="busy || (!verified && form.invalid)">
+              {{ verified ? 'Thử lại bật MFA' : 'Xác nhận và bật MFA' }}
+            </button>
             <button type="button" (click)="cancelSetup()" [disabled]="busy">Hủy</button>
           </form>
         }
@@ -49,16 +68,35 @@
     <section>
       <h2>Liên kết Google</h2>
       @if (googleLinked) {
-        <p>Đã liên kết Google. Hai cách đăng nhập cùng sử dụng dữ liệu và gói của tài khoản email.</p>
+        <p>
+          Đã liên kết Google. Hai cách đăng nhập cùng sử dụng dữ liệu và gói của tài khoản email.
+        </p>
       } @else if (googleSession) {
-        <p>Để bắt đầu liên kết, hãy <strong>đăng xuất và đăng nhập lại bằng Email & Mật khẩu</strong>, sau đó mở lại trang này.</p>
+        <p>
+          Để bắt đầu liên kết, hãy
+          <strong>đăng xuất và đăng nhập lại bằng Email & Mật khẩu</strong>, sau đó mở lại trang
+          này.
+        </p>
       } @else {
-        <p>Xác thực Google để có thể đăng nhập nhanh thay cho mật khẩu, dùng chung dữ liệu và gói hiện tại của tài khoản Email này.</p>
-        <p><strong>Lưu ý quan trọng:</strong> Bạn chỉ có thể liên kết với một tài khoản Google <strong>mới tinh</strong> hoặc chưa có dữ liệu. Nếu tài khoản Google bạn đem đi liên kết đã mua gói Pro hoặc đã có lịch sử cào riêng, hệ thống sẽ <strong>chặn việc gộp</strong> để bảo vệ dữ liệu cũ của bạn.</p>
+        <p>
+          Xác thực Google để có thể đăng nhập nhanh thay cho mật khẩu, dùng chung dữ liệu và gói
+          hiện tại của tài khoản Email này.
+        </p>
+        <p>
+          <strong>Lưu ý quan trọng:</strong> Bạn chỉ có thể liên kết với một tài khoản Google
+          <strong>mới tinh</strong> hoặc chưa có dữ liệu. Nếu tài khoản Google bạn đem đi liên kết
+          đã mua gói Pro hoặc đã có lịch sử cào riêng, hệ thống sẽ <strong>chặn việc gộp</strong> để
+          bảo vệ dữ liệu cũ của bạn.
+        </p>
         <p>Cần đăng nhập bằng mật khẩu trong vòng 5 phút trước khi bắt đầu.</p>
-        <button (click)="linkGoogle()" [disabled]="busy" class="primary">Xác thực Google để liên kết</button>
+        <button (click)="linkGoogle()" [disabled]="busy" class="primary">
+          Xác thực Google để liên kết
+        </button>
       }
-      <p>MFA của đăng nhập bằng mật khẩu và xác minh hai bước của Google được quản lý riêng. Quyền Admin chỉ dùng qua tài khoản email.</p>
+      <p>
+        MFA của đăng nhập bằng mật khẩu và xác minh hai bước của Google được quản lý riêng. Quyền
+        Admin chỉ dùng qua tài khoản email.
+      </p>
     </section>
   }
 </main>

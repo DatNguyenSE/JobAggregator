@@ -1,0 +1,102 @@
+.slider-section {
+  padding: 1rem 1.5rem;
+  background: #f8fafc;
+  border-top: 1px solid var(--border-color);
+  border-bottom: 1px solid var(--border-color);
+
+  .slider-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.45rem;
+
+    .field-label {
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: #1e293b;
+
+      strong {
+        color: #2563eb;
+      }
+    }
+
+    .slider-limit-tag {
+      font-size: 0.75rem;
+      color: #64748b;
+      background: #e2e8f0;
+      padding: 0.15rem 0.5rem;
+      border-radius: 4px;
+    }
+  }
+
+  .modern-slider {
+    width: 100%;
+    accent-color: #2563eb;
+    cursor: pointer;
+    height: 6px;
+  }
+
+  .slider-ticks {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.75rem;
+    color: #94a3b8;
+    margin-top: 0.25rem;
+  }
+}
+
+.action-footer {
+  padding: 1.25rem 1.5rem;
+
+  .action-buttons-group {
+    display: flex;
+    gap: 0.85rem;
+    flex-wrap: wrap;
+
+    .main-search-btn {
+      flex: 1.2;
+      min-width: 220px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      padding: 0.75rem 1.5rem;
+      font-size: 0.98rem;
+      font-weight: 600;
+      background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+
+      &:hover:not(:disabled) {
+        box-shadow: 0 6px 16px rgba(37, 99, 235, 0.35);
+        transform: translateY(-1px);
+      }
+    }
+
+    .main-scrape-btn {
+      flex: 1;
+      min-width: 200px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      padding: 0.75rem 1.5rem;
+      font-size: 0.98rem;
+      font-weight: 600;
+      background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+      color: white;
+      box-shadow: 0 4px 12px rgba(217, 119, 6, 0.25);
+
+      &:hover:not(:disabled) {
+        background: linear-gradient(135deg, #d97706 0%, #b45309 100%);
+        box-shadow: 0 6px 16px rgba(217, 119, 6, 0.35);
+        transform: translateY(-1px);
+      }
+    }
+  }
+
+  .action-notice {
+    font-size: 0.8rem;
+    color: #64748b;
+    margin: 0.75rem 0 0 0;
+  }
+}

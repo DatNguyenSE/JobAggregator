@@ -1,0 +1,136 @@
+<!-- ══ PRO USAGE BANNER ═════════════════════════════════════════════ -->
+@if (isPro && dailyLimits) {
+  <section class="pro-usage-banner" aria-label="Hạn mức Pro">
+    <div class="banner-left">
+      <div class="banner-badge">
+        <span class="badge-icon">⚡</span>
+        <span class="badge-text">{{ auth.isAdmin() ? 'Quản trị viên (Admin)' : 'Gói Pro' }}</span>
+      </div>
+      <div class="banner-content">
+        <div class="banner-headline">
+          Hạn mức quét tin Facebook:
+          <strong>{{ dailyLimits.groupsUsed }} / {{ dailyLimits.facebookGroupLimit }}</strong> nhóm
+          hôm nay
+          <span class="dot-separator">·</span>
+          Tối đa <strong>{{ dailyLimits.postsPerRun }}</strong> bài/lượt
+        </div>
+        <p class="banner-subtext">
+          Làm mới lúc 00:00 (giờ VN). Quét lại cùng nhóm trong ngày không tính thêm lượt nhóm.
+        </p>
+      </div>
+    </div>
+    <div class="banner-right">
+      <span class="reset-pill">
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          width="14"
+          height="14"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67" />
+        </svg>
+        Reset: {{ dailyLimits.resetsAt | date: 'dd/MM/yyyy HH:mm' : '+0700' }}
+      </span>
+    </div>
+  </section>
+}
+
+<div class="job-container">
+  <!-- ══ HEADER ═════════════════════════════════════════════════════════ -->
+  <header class="workspace-header">
+    <div class="header-intro">
+      <h2>Tìm kiếm & Quét tin việc làm</h2>
+      <p>
+        Tổng hợp tin tuyển dụng từ Việc Làm 24h và các nhóm Facebook công khai theo thời gian thực.
+      </p>
+    </div>
+  </header>
+
+  <!-- ══ SEARCH PANEL ══════════════════════════════════════════════════ -->
+  <div class="search-panel">
+    <div class="tab-switcher">
+      <button
+        class="tab-btn"
+        [class.active]="activeTab === 'vieclam24h'"
+        (click)="setTab('vieclam24h')"
+      >
+        <span class="tab-icon">💼</span>
+        <span class="tab-label">Việc Làm 24h</span>
+      </button>
+      <button
+        class="tab-btn"
+        [class.active]="activeTab === 'facebook'"
+        (click)="setTab('facebook')"
+      >
+        <span class="tab-icon">📘</span>
+        <span class="tab-label">Facebook Groups</span>
+      </button>
+    </div>
+
+    @if (activeTab === 'facebook') {
+      <app-facebook-panel
+        [canScrape]="canScrape"
+        [isLoading]="session.isLoading"
+        [groups]="session.groups"
+        [selectedGroup]="session.selectedGroup"
+        [groupPage]="session.groupPage"
+        [groupsHaveMore]="session.groupsHaveMore"
+        [groupsLoading]="session.groupsLoading"
+        [groupMessage]="session.groupMessage"
+        [facebookUrlHistory]="facebookUrlHistory"
+        [(fbSearchText)]="fbSearchText"
+        [(showScrapeForm)]="showScrapeForm"
+        [(facebookGroupUrl)]="facebookGroupUrl"
+        [(facebookGroupSearchKeyword)]="facebookGroupSearchKeyword"
+        [(facebookUrlError)]="facebookUrlError"
+        (loadGroups)="loadGroups($event)"
+        (selectGroup)="selectGroup($event)"
+        (newGroup)="newGroup()"
+        (searchSaved)="searchJobs()"
+      />
+    } @else {
+      <app-vieclam24h-panel
+        [(keyword)]="vl24Keyword"
+        [(jobType)]="vl24JobType"
+        [(province)]="selectedProvince"
+        [(district)]="selectedDistrict"
+        (searchRequested)="searchJobs()"
+      />
+    }
+
+    <app-scrape-limit-controls
+      [activeTab]="activeTab"
+      [showScrapeControls]="showScrapeControls"
+      [postLimit]="postLimit"
+      [isLoading]="session.isLoading"
+      [hasFacebookKeyword]="!!facebookScrapeKeyword"
+      [(maxJobs)]="maxJobs"
+      (searchRequested)="searchJobs()"
+      (scrape)="startScrape()"
+    />
+  </div>
+
+  <!-- ══ RESULTS ═══════════════════════════════════════════════════════ -->
+  <app-job-results-section
+    [isLoading]="session.isLoading"
+    [message]="session.message"
+    [messageIsError]="session.messageIsError"
+    [showRetry]="showRetry"
+    [hasSearched]="session.hasSearched"
+    [jobs]="session.jobs"
+    [page]="session.page"
+    [hasMore]="session.hasMore"
+    [expandedJobIds]="session.expandedJobIds"
+    [newScrapedJobIds]="session.newScrapedJobIds"
+    (retry)="retryProcessing()"
+    (pageChange)="changePage($event)"
+    (toggleJob)="session.toggleJob($event)"
+    (expandAll)="session.expandAll()"
+    (collapseAll)="session.collapseAll()"
+  />
+</div>

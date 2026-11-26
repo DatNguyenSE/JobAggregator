@@ -9,8 +9,10 @@ import { authErrorMessage } from '../../../../core/auth/auth-error';
 import { OtpInputComponent } from '../../components/otp-input/otp-input';
 
 @Component({
-  selector: 'app-account-security', imports: [FormsModule, RouterLink, TotpQrComponent, OtpInputComponent],
-  templateUrl: './account-security.html', styleUrl: './account-security.scss',
+  selector: 'app-account-security',
+  imports: [FormsModule, RouterLink, TotpQrComponent, OtpInputComponent],
+  templateUrl: './account-security.html',
+  styleUrl: './account-security.scss',
 })
 export class AccountSecurityPage implements OnInit, OnDestroy {
   readonly auth = inject(AuthService);
@@ -28,8 +30,12 @@ export class AccountSecurityPage implements OnInit, OnDestroy {
   sharedSecret = '';
   setupUri = '';
   code = '';
-  async ngOnInit(): Promise<void> { await this.load(); }
-  ngOnDestroy(): void { this.cancelSetup(); }
+  async ngOnInit(): Promise<void> {
+    await this.load();
+  }
+  ngOnDestroy(): void {
+    this.cancelSetup();
+  }
   async load(): Promise<void> {
     await this.run(async () => {
       const session = await this.client.session();
@@ -48,21 +54,33 @@ export class AccountSecurityPage implements OnInit, OnDestroy {
     await this.run(async () => {
       const details = await this.client.setUpTOTP();
       this.sharedSecret = details.sharedSecret;
-      this.setupUri = details.getSetupUri('JobAggregator', this.auth.email() || undefined).toString();
+      this.setupUri = details
+        .getSetupUri('JobAggregator', this.auth.email() || undefined)
+        .toString();
       this.verified = false;
       this.code = '';
     });
   }
-  cancelSetup(): void { this.setupUri = ''; this.sharedSecret = ''; this.code = ''; this.verified = false; }
+  cancelSetup(): void {
+    this.setupUri = '';
+    this.sharedSecret = '';
+    this.code = '';
+    this.verified = false;
+  }
   async confirmTotp(): Promise<void> {
     await this.run(async () => {
       // If setting the preference fails, retry that step without verifying the same code again.
-      if (!this.verified) { await this.client.verifyTOTP(this.code.trim()); this.verified = true; this.code = ''; }
+      if (!this.verified) {
+        await this.client.verifyTOTP(this.code.trim());
+        this.verified = true;
+        this.code = '';
+      }
       await this.client.preferTOTP();
       this.totpEnabled = true;
       this.totpPreferred = true;
       this.cancelSetup();
-      this.message = 'Đã bật ứng dụng xác thực. Lần đăng nhập bằng mật khẩu tiếp theo sẽ yêu cầu mã MFA.';
+      this.message =
+        'Đã bật ứng dụng xác thực. Lần đăng nhập bằng mật khẩu tiếp theo sẽ yêu cầu mã MFA.';
     });
   }
   async preferTotp(): Promise<void> {
@@ -81,9 +99,15 @@ export class AccountSecurityPage implements OnInit, OnDestroy {
   }
   private async run(action: () => Promise<void>): Promise<void> {
     if (this.busy) return;
-    this.busy = true; this.error = ''; this.message = '';
-    try { await action(); }
-    catch (error) { this.error = authErrorMessage(error); }
-    finally { this.busy = false; }
+    this.busy = true;
+    this.error = '';
+    this.message = '';
+    try {
+      await action();
+    } catch (error) {
+      this.error = authErrorMessage(error);
+    } finally {
+      this.busy = false;
+    }
   }
 }

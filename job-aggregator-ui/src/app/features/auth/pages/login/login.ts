@@ -10,7 +10,17 @@ import { authErrorMessage } from '../../../../core/auth/auth-error';
 import { AuthService } from '../../../../core/auth/services/auth.service';
 
 type Mode =
-  'login' | 'signup' | 'verify' | 'forgot' | 'reset' | 'challenge' | 'newPassword' | 'callback' | 'mfaSelection' | 'totpSetup' | 'emailSetup';
+  | 'login'
+  | 'signup'
+  | 'verify'
+  | 'forgot'
+  | 'reset'
+  | 'challenge'
+  | 'newPassword'
+  | 'callback'
+  | 'mfaSelection'
+  | 'totpSetup'
+  | 'emailSetup';
 @Component({
   selector: 'app-login',
   imports: [FormsModule, TotpQrComponent, OtpInputComponent],
@@ -38,7 +48,12 @@ export class LoginComponent implements OnInit, OnDestroy {
   mfaOptions: string[] = [];
   selectedMfa = '';
   setupEmail = '';
-  ngOnDestroy(): void { this.setupUri = ''; this.sharedSecret = ''; this.password = ''; this.code = ''; }
+  ngOnDestroy(): void {
+    this.setupUri = '';
+    this.sharedSecret = '';
+    this.password = '';
+    this.code = '';
+  }
   get title(): string {
     return {
       login: 'Chào mừng trở lại',
@@ -92,7 +107,7 @@ export class LoginComponent implements OnInit, OnDestroy {
       }
       // fetchAuthSession refreshes an expired access token when refresh is possible.
       if (await this.auth.restore()) {
-        await this.router.navigateByUrl(this.auth.isAdmin() ? '/admin' : '/jobs');
+        await this.router.navigateByUrl(this.auth.isAdmin() ? '/admin' : '/');
       } else {
         this.mode = this.route.snapshot.data['signup'] ? 'signup' : 'login';
         const sessionStatus = this.route.snapshot.queryParamMap.get('session');
@@ -111,7 +126,8 @@ export class LoginComponent implements OnInit, OnDestroy {
     }
   }
   change(mode: Mode): void {
-    this.setupUri = ''; this.sharedSecret = '';
+    this.setupUri = '';
+    this.sharedSecret = '';
     this.mfaOptions = [];
     this.selectedMfa = '';
     this.mode = mode;
@@ -124,7 +140,10 @@ export class LoginComponent implements OnInit, OnDestroy {
     this.showPassword = false;
   }
   private async finish(): Promise<void> {
-    if (this.links.pending()) { await this.router.navigateByUrl('/account/link'); return; }
+    if (this.links.pending()) {
+      await this.router.navigateByUrl('/account/link');
+      return;
+    }
     let restored: boolean;
     try {
       restored = await this.auth.restore();
@@ -137,7 +156,7 @@ export class LoginComponent implements OnInit, OnDestroy {
       this.mode = 'login';
       throw new AppError('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.', 401);
     }
-    await this.router.navigateByUrl(this.auth.isAdmin() ? '/admin' : '/jobs');
+    await this.router.navigateByUrl(this.auth.isAdmin() ? '/admin' : '/');
   }
   async switchAccount(): Promise<void> {
     await this.run(async () => {
@@ -194,11 +213,18 @@ export class LoginComponent implements OnInit, OnDestroy {
         });
         this.change('login');
         this.message = 'Đã đổi mật khẩu. Hãy đăng nhập lại.';
-      } else if (['challenge', 'newPassword', 'totpSetup', 'mfaSelection', 'emailSetup'].includes(this.mode)) {
+      } else if (
+        ['challenge', 'newPassword', 'totpSetup', 'mfaSelection', 'emailSetup'].includes(this.mode)
+      ) {
         const result = await this.client.confirmSignIn({
-          challengeResponse: this.mode === 'newPassword' ? this.password
-            : this.mode === 'mfaSelection' ? this.selectedMfa
-            : this.mode === 'emailSetup' ? this.setupEmail.trim() : this.code.trim(),
+          challengeResponse:
+            this.mode === 'newPassword'
+              ? this.password
+              : this.mode === 'mfaSelection'
+                ? this.selectedMfa
+                : this.mode === 'emailSetup'
+                  ? this.setupEmail.trim()
+                  : this.code.trim(),
         });
         this.password = '';
         this.code = '';
@@ -207,20 +233,29 @@ export class LoginComponent implements OnInit, OnDestroy {
     });
   }
   private async handleStep(next: SignInStep, signedIn: boolean): Promise<void> {
-    if (signedIn) { this.setupUri = ''; this.sharedSecret = ''; return this.finish(); }
+    if (signedIn) {
+      this.setupUri = '';
+      this.sharedSecret = '';
+      return this.finish();
+    }
     const step = next.signInStep;
     if (next.signInStep === 'CONTINUE_SIGN_IN_WITH_TOTP_SETUP') {
       this.change('totpSetup');
       this.sharedSecret = next.totpSetupDetails.sharedSecret;
-      this.setupUri = next.totpSetupDetails.getSetupUri('JobAggregator', this.email.trim() || undefined).toString();
+      this.setupUri = next.totpSetupDetails
+        .getSetupUri('JobAggregator', this.email.trim() || undefined)
+        .toString();
       return;
     }
-    if (next.signInStep === 'CONTINUE_SIGN_IN_WITH_MFA_SELECTION' ||
-        next.signInStep === 'CONTINUE_SIGN_IN_WITH_MFA_SETUP_SELECTION') {
+    if (
+      next.signInStep === 'CONTINUE_SIGN_IN_WITH_MFA_SELECTION' ||
+      next.signInStep === 'CONTINUE_SIGN_IN_WITH_MFA_SETUP_SELECTION'
+    ) {
       this.change('mfaSelection');
       this.mfaOptions = next.allowedMFATypes ?? [];
       this.selectedMfa = this.mfaOptions[0] ?? '';
-      if (!this.selectedMfa) throw new AppError('Chưa có phương thức MFA khả dụng. Vui lòng liên hệ quản trị viên.');
+      if (!this.selectedMfa)
+        throw new AppError('Chưa có phương thức MFA khả dụng. Vui lòng liên hệ quản trị viên.');
       return;
     }
     if (next.signInStep === 'CONTINUE_SIGN_IN_WITH_EMAIL_SETUP') {

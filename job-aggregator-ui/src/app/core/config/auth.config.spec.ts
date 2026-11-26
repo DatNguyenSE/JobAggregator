@@ -7,10 +7,15 @@ describe('Cognito token storage', () => {
   it('selects session storage after configuration and clears only legacy tokens for this client', () => {
     const prefix = `CognitoIdentityServiceProvider.${environment.cognito.userPoolClientId}.`;
     const legacyKeys = [
-      `${prefix}LastAuthUser`, `${prefix}example.accessToken`,
-      `${prefix}example.refreshToken`, `${prefix}example.signInDetails`,
+      `${prefix}LastAuthUser`,
+      `${prefix}example.accessToken`,
+      `${prefix}example.refreshToken`,
+      `${prefix}example.signInDetails`,
     ];
-    const retainedKeys = [`${prefix}oauthState`, 'CognitoIdentityServiceProvider.other.LastAuthUser'];
+    const retainedKeys = [
+      `${prefix}oauthState`,
+      'CognitoIdentityServiceProvider.other.LastAuthUser',
+    ];
     const setStorage = spyOn(cognitoUserPoolsTokenProvider, 'setKeyValueStorage').and.callThrough();
 
     try {

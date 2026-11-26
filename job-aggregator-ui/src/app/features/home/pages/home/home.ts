@@ -1,0 +1,157 @@
+import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { Subscription } from 'rxjs';
+import { AuthService } from '../../../../core/auth/services/auth.service';
+import { JobTileComponent } from '../../../jobs/components/job-tile/job-tile';
+import { FacebookGroup, JobPost, SearchCriteriaDto } from '../../../jobs/models/job.model';
+import { JobService } from '../../../jobs/services/job.service';
+
+type Source = 'vieclam24h' | 'facebook';
+
+const PAGE_SIZE = 24;
+
+/** Home: browse the stored job catalog as cards. Reads PostgreSQL only; never starts a scrape. */
+@Component({
+  selector: 'app-home',
+  imports: [JobTileComponent, RouterLink],
+  templateUrl: './home.html',
+  styleUrl: './home.scss',
+})
+export class HomePage {
+  private readonly api = inject(JobService);
+  private readonly auth = inject(AuthService);
+  private readonly destroyRef = inject(DestroyRef);
+  private request?: Subscription;
+  private groupsRequest?: Subscription;
+  private requestId = 0;
+
+  readonly jobTypes = [
+    { value: '', label: 'Tất cả' },
+    { value: 'Full-time', label: 'Toàn thời gian' },
+    { value: 'Part-time', label: 'Bán thời gian' },
+    { value: 'Sinh viên', label: 'Sinh viên' },
+  ];
+  readonly skeletons = [1, 2, 3, 4, 5, 6];
+
+  readonly source = signal<Source>('vieclam24h');
+  readonly jobType = signal('');
+  readonly keyword = signal('');
+  readonly groups = signal<FacebookGroup[]>([]);
+  readonly groupId = signal<string | null>(null);
+  readonly jobs = signal<JobPost[]>([]);
+  readonly page = signal(1);
+  readonly hasMore = signal(false);
+  readonly loading = signal(false);
+  readonly error = signal('');
+
+  readonly canScrape = computed(() => this.auth.isAdmin() || this.auth.user()?.canScrape === true);
+  readonly sourceLabel = computed(() =>
+    this.source() === 'facebook' ? 'Nhóm Facebook' : 'Vieclam24h',
+  );
+
+  constructor() {
+    inject(ActivatedRoute)
+      .queryParamMap.pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((params) => {
+        this.keyword.set(params.get('q') ?? '');
+        this.reload();
+      });
+    this.destroyRef.onDestroy(() => {
+      this.request?.unsubscribe();
+      this.groupsRequest?.unsubscribe();
+    });
+  }
+
+  setSource(source: Source): void {
+    if (this.source() === source) return;
+    this.source.set(source);
+    if (source === 'facebook' && !this.groups().length) this.loadGroups();
+    else this.reload();
+  }
+
+  setJobType(value: string): void {
+    this.jobType.set(value);
+    this.reload();
+  }
+
+  setGroup(id: string): void {
+    this.groupId.set(id);
+    this.reload();
+  }
+
+  search(value: string): void {
+    this.keyword.set(value.trim());
+    this.reload();
+  }
+
+  reload(): void {
+    this.fetch(1);
+  }
+
+  loadMore(): void {
+    if (!this.loading() && this.hasMore()) this.fetch(this.page() + 1);
+  }
+
+  private loadGroups(): void {
+    this.request?.unsubscribe();
+    this.groupsRequest?.unsubscribe();
+    this.loading.set(true);
+    this.error.set('');
+    this.jobs.set([]);
+    this.groupsRequest = this.api.getGroups(1).subscribe({
+      next: ({ groups }) => {
+        this.groups.set(groups);
+        this.groupId.set(groups[0]?.id ?? null);
+        this.reload();
+      },
+      error: () => {
+        this.loading.set(false);
+        this.error.set('Không thể tải danh sách nhóm Facebook. Vui lòng thử lại.');
+      },
+    });
+  }
+
+  private fetch(page: number): void {
+    this.request?.unsubscribe();
+    const id = ++this.requestId;
+    const facebook = this.source() === 'facebook';
+    if (facebook && !this.groupId()) {
+      this.jobs.set([]);
+      this.hasMore.set(false);
+      this.loading.set(false);
+      return;
+    }
+    const criteria: SearchCriteriaDto = {
+      Keyword: this.keyword(),
+      Location: '',
+      JobType: facebook ? '' : this.jobType(),
+      Sources: [this.source()],
+      MaxJobs: 0,
+      FacebookGroupId: facebook ? (this.groupId() ?? undefined) : undefined,
+      Page: page,
+      PageSize: PAGE_SIZE,
+    };
+    this.loading.set(true);
+    this.error.set('');
+    if (page === 1) this.jobs.set([]);
+    this.request = this.api.searchJobs(criteria).subscribe({
+      next: (response) => {
+        if (id !== this.requestId) return;
+        const known = page === 1 ? new Set<string>() : new Set(this.jobs().map((j) => j.id));
+        const fresh = (response.jobs ?? []).filter((job) => !known.has(job.id));
+        this.jobs.update((current) => (page === 1 ? fresh : [...current, ...fresh]));
+        this.page.set(response.page ?? page);
+        this.hasMore.set(response.hasMore ?? false);
+        this.loading.set(false);
+      },
+      error: (error: unknown) => {
+        if (id !== this.requestId) return;
+        this.loading.set(false);
+        this.error.set(
+          error instanceof Error ? error.message : 'Không thể tải việc làm. Vui lòng thử lại.',
+        );
+      },
+    });
+  }
+}

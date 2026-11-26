@@ -5,25 +5,62 @@
 ## Cấu trúc
 ```text
 src/
+  assets/locations.json               Dữ liệu địa danh tĩnh (asset)
   environments/environment.ts         Cấu hình public API/Cognito/redirect
   app/
     core/
-      config/                         Khởi tạo Amplify và DI token API_BASE_URL
-      auth/                           SDK adapter, session state, auth service, guard, model user
-      http/                           Token interceptor, error interceptor, timeout context
-      errors/                         AppError, thông báo và GlobalErrorHandler
+      config/                         Khởi tạo Amplify (auth.config.ts) và DI token API_BASE_URL (api.config.ts)
+      auth/                           SDK adapter, session state, auth/account-link service, guards, model user, auth-error
+        services/                     CognitoClientService, AuthService, SessionStateService, AccountLinkService
+      http/                           Token interceptor, error interceptor, timeout/request context
+      errors/                         AppError, AppNoticeService và GlobalErrorHandler
+    layout/
+      sidebar/                        Thanh điều hướng trái, thẻ nâng cấp/hạn mức, thẻ người dùng, đăng xuất
+      topbar/                         Breadcrumb, ô tìm nhanh (chuyển về Trang chủ với ?q=), avatar
     features/
-      auth/pages/login/               Form đăng nhập và các bước xác thực
-      admin/pages/dashboard/          Dashboard riêng, guard Admin
+      home/
+        pages/home/                   Trang chủ: kho việc làm dạng thẻ (đọc catalog, không cào)
+      auth/
+        components/
+          otp-input/                  Input nhập mã OTP/MFA (ControlValueAccessor)
+          totp-qr/                    Hiển thị QR thiết lập TOTP MFA
+        pages/
+          login/                      Đăng nhập, đăng ký, OAuth callback, MFA
+          account-link/               Liên kết tài khoản Google/Email
+          account-security/           Quản lý bảo mật tài khoản (đổi mật khẩu, MFA)
+          user-profile/               Hồ sơ người dùng
+      admin/
+        components/
+          membership/                 Quản lý gói Pro/subscription, trạng thái tài khoản và policy hạn mức
+        pages/
+          dashboard/                  Dashboard riêng, guard Admin
+        services/
+          admin-users.service.ts      HTTP quản trị người dùng & chính sách
       jobs/
-        pages/jobs-page.ts           Trang người dùng
-        components/job-workspace/     Component nghiệp vụ dùng chung với admin
-        data/locations.ts             Dữ liệu địa danh
-        services/job.service.ts    HTTP nghiệp vụ việc làm
+        components/
+          scrape-workspace/           Container: giữ state form, dựng tiêu chí, nối các panel với JobSearchSession (dùng chung với admin)
+          facebook-panel/             Danh mục nhóm Facebook, form cào nhóm (presentational)
+          vieclam24h-panel/           Form tìm Vieclam24h: từ khóa, hình thức, tỉnh/quận (presentational)
+          scrape-limit-controls/      Thanh trượt số bài và nút tìm/cào (presentational)
+          job-results-section/        Trạng thái, retry, phân trang, danh sách kết quả (presentational)
+          job-tile/                   Thẻ gọn một tin cho kho việc làm (Trang chủ)
+          job-card/                   Thẻ một tin việc làm (presentational)
+        data/locations.ts             Dữ liệu/mapping địa danh
         models/job.model.ts           DTO của tính năng jobs
-    app.config.ts                     Đăng ký providers một lần
-    app.routes.ts                     Điều hướng lazy và guard
-    app.ts/html/scss                   Shell tài khoản, đăng xuất, thông báo toàn app
+        pages/
+          scrape-jobs/                Trang cào dữ liệu (/scrape): tìm tin đã lưu và cào
+          my-scraped-jobs/            Trang việc làm đã cào của người dùng
+          run-history/                Trang lịch sử các lần chạy cào
+        services/
+          job.service.ts              HTTP nghiệp vụ việc làm
+          job-workspace.facade.ts     Facade chạy tìm/cào và polling theo mã lượt
+          job-search-session.service.ts  State kết quả, danh mục nhóm, phân trang (cấp component, không dùng chung)
+          facebook-url.ts             Chuẩn hóa URL nhóm Facebook và lịch sử URL
+      errors/
+        pages/not-found/              Trang 404
+    app.config.ts                     Đăng ký providers một lần (ErrorHandler, Router, HttpClient + interceptors)
+    app.routes.ts                     Điều hướng lazy và guard (authGuard, adminGuard)
+    app.ts/html/scss                  Shell tài khoản, đăng xuất, thông báo toàn app
 ```
 
 Chỉ tạo shared/components, shared/pipes khi thực sự có thành phần dùng lại giữa nhiều feature; không tạo thư mục rỗng để làm bộ khung. Kiểm thử đặt cạnh file được kiểm thử. Một file chứa một service/component chính.
@@ -71,13 +108,14 @@ Kết quả 18/09/2026: production build đạt (initial khoảng 434 kB), forma
 
 
 ## Rà soát sau khi tách Admin
-- Dashboard không import page người dùng: cả hai dùng component JobWorkspace trong feature jobs.
+- Dashboard không import page người dùng: cả hai dùng component ScrapeWorkspace trong feature jobs.
 - JobsPage không bật adminWorkspace; dashboard bật chế độ quản lý, và component vẫn kiểm tra quyền từ AuthService.
 - Sử dụng component nghiệp vụ chung không có nghĩa dùng chung trang Admin/User.
 - Dữ liệu địa danh đặt trong jobs/data. Core không import feature; data-access không import UI.
-- TypeScript strict và strictTemplates đang bật. Không cần đổi toàn bộ tên file sang *.component.ts: tên file ngắn đang dùng là nhất quán với Angular standalone hiện tại.
-- Component JobWorkspace vẫn phụ trách khá nhiều state tìm kiếm/polling; trước khi thêm Pro/policy nên tách logic tác vụ thành facade riêng. Đây là giới hạn bảo trì hiện tại, không đánh dấu đã giải quyết.
-- Chưa có ESLint kiểm tra ranh giới import tự động; Prettier chỉ kiểm tra định dạng, không thay thế lint.
+- TypeScript `strict` và `strictTemplates` đang bật. Không cần đổi toàn bộ tên file sang `*.component.ts`: tên file ngắn đang dùng là nhất quán với Angular standalone hiện tại.
+- Logic state tìm kiếm/polling của `ScrapeWorkspace` đã được tách sang `ScrapeWorkspaceFacade` (`features/jobs/services/job-workspace.facade.ts`).
+- ESLint (`eslint.config.mjs`) đã bật rule `architecture/boundaries` kiểm tra ranh giới import tự động (`core` không import `features`, `services`/`data-access` không import `pages`/`components`, `features` không import `aws-amplify` trực tiếp, code dùng lại không import `pages`, `admin` không import `jobs/pages`).
+- Prettier (`npm run format:check`) kiểm tra định dạng; `npm run lint` kiểm tra ESLint với `--max-warnings=0`.
 - Build và 27 kiểm thử đạt sau lần rà soát này. Không đổi database hoặc backend.
 
 

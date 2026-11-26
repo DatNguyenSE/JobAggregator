@@ -7,7 +7,8 @@ import { authErrorMessage } from '../../../../core/auth/auth-error';
 
 @Component({
   selector: 'app-account-link',
-  templateUrl: './account-link.html', styleUrl: '../account-security/account-security.scss',
+  templateUrl: './account-link.html',
+  styleUrl: '../account-security/account-security.scss',
 })
 export class AccountLinkPage implements OnInit {
   private readonly client = inject(CognitoClient);
@@ -19,14 +20,20 @@ export class AccountLinkPage implements OnInit {
   ready = false;
   busy = false;
   error = '';
-  async ngOnInit(): Promise<void> { await this.load(); }
+  async ngOnInit(): Promise<void> {
+    await this.load();
+  }
   async load(): Promise<void> {
     await this.run(async () => {
       this.ready = false;
-      if (!this.links.pending()) { this.error = 'Yêu cầu liên kết đã hết hạn. Hãy bắt đầu lại từ tài khoản email.'; return; }
+      if (!this.links.pending()) {
+        this.error = 'Yêu cầu liên kết đã hết hạn. Hãy bắt đầu lại từ tài khoản email.';
+        return;
+      }
       const session = await this.client.session();
       if (!session.tokens?.idToken?.payload['identities']) {
-        this.error = 'Chưa hoàn tất đăng nhập Google. Hãy đăng nhập Google để tiếp tục.'; return;
+        this.error = 'Chưa hoàn tất đăng nhập Google. Hãy đăng nhập Google để tiếp tục.';
+        return;
       }
       this.googleEmail = String(session.tokens.idToken.payload['email'] ?? 'Google');
       this.ready = true;
@@ -34,7 +41,10 @@ export class AccountLinkPage implements OnInit {
   }
   async google(): Promise<void> {
     await this.run(async () => {
-      if (!this.links.pending()) { this.error = 'Yêu cầu đã hết hạn. Hãy hủy và bắt đầu lại.'; return; }
+      if (!this.links.pending()) {
+        this.error = 'Yêu cầu đã hết hạn. Hãy hủy và bắt đầu lại.';
+        return;
+      }
       await this.auth.logout();
       await this.client.google();
     });
@@ -55,8 +65,14 @@ export class AccountLinkPage implements OnInit {
   }
   private async run(action: () => Promise<void>): Promise<void> {
     if (this.busy) return;
-    this.busy = true; this.error = '';
-    try { await action(); } catch (error) { this.error = authErrorMessage(error); }
-    finally { this.busy = false; }
+    this.busy = true;
+    this.error = '';
+    try {
+      await action();
+    } catch (error) {
+      this.error = authErrorMessage(error);
+    } finally {
+      this.busy = false;
+    }
   }
 }

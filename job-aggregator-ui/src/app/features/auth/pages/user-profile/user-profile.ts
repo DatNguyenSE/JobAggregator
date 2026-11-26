@@ -8,9 +8,15 @@ import { API_BASE_URL } from '../../../../core/config/api.config';
 import { AppError } from '../../../../core/errors/app-error';
 
 const emptyProfile = {
-  desiredJobTitle: '', skills: '', experienceMonths: null as number | null,
-  province: '', district: '', preferredShifts: '', salaryMinVnd: null as number | null,
-  salaryMaxVnd: null as number | null, salaryPeriod: '',
+  desiredJobTitle: '',
+  skills: '',
+  experienceMonths: null as number | null,
+  province: '',
+  district: '',
+  preferredShifts: '',
+  salaryMinVnd: null as number | null,
+  salaryMaxVnd: null as number | null,
+  salaryPeriod: '',
 };
 
 type ProfileForm = typeof emptyProfile;
@@ -45,10 +51,14 @@ export class UserProfilePage {
   load(): void {
     this.busy.set(true);
     this.error.set('');
-    this.http.get<ProfileResponse>(this.url)
-      .pipe(takeUntilDestroyed(this.destroyRef), finalize(() => this.busy.set(false)))
+    this.http
+      .get<ProfileResponse>(this.url)
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.busy.set(false)),
+      )
       .subscribe({
-        next: response => this.apply(response),
+        next: (response) => this.apply(response),
         error: () => this.error.set('Không thể tải hồ sơ. Hãy thử lại.'),
       });
   }
@@ -59,21 +69,33 @@ export class UserProfilePage {
     this.saved.set(false);
     this.error.set('');
     this.problems.set({});
-    this.http.put<ProfileResponse>(this.url, this.form)
-      .pipe(takeUntilDestroyed(this.destroyRef), finalize(() => this.busy.set(false)))
+    this.http
+      .put<ProfileResponse>(this.url, this.form)
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.busy.set(false)),
+      )
       .subscribe({
-        next: response => {
+        next: (response) => {
           this.apply(response);
           this.saved.set(true);
         },
         error: (error: unknown) => {
-          if (error instanceof AppError && error.fieldErrors && Object.keys(error.fieldErrors).length) {
+          if (
+            error instanceof AppError &&
+            error.fieldErrors &&
+            Object.keys(error.fieldErrors).length
+          ) {
             this.problems.set(error.fieldErrors);
             this.error.set('Kiểm tra các trường được đánh dấu.');
           } else {
-            this.error.set(error instanceof AppError && error.status === 403
-              ? 'Bạn cần gói Pro còn hiệu lực để chỉnh sửa hồ sơ.'
-              : error instanceof AppError ? error.message : 'Không thể lưu hồ sơ. Hãy thử lại.');
+            this.error.set(
+              error instanceof AppError && error.status === 403
+                ? 'Bạn cần gói Pro còn hiệu lực để chỉnh sửa hồ sơ.'
+                : error instanceof AppError
+                  ? error.message
+                  : 'Không thể lưu hồ sơ. Hãy thử lại.',
+            );
           }
         },
       });

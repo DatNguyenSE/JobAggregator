@@ -4,27 +4,43 @@ import { authGuard } from './core/auth/auth.guard';
 
 export const routes: Routes = [
   {
-    path: 'account/profile', canActivate: [authGuard],
-    loadComponent: () => import('./features/auth/pages/user-profile/user-profile').then(m => m.UserProfilePage),
+    path: 'account/profile',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/auth/pages/user-profile/user-profile').then((m) => m.UserProfilePage),
   },
   {
-    path: 'account', canActivate: [authGuard],
-    loadComponent: () => import('./features/auth/pages/account-security/account-security').then(m => m.AccountSecurityPage),
+    path: 'account',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/auth/pages/account-security/account-security').then(
+        (m) => m.AccountSecurityPage,
+      ),
   },
   {
     path: 'account/link',
-    loadComponent: () => import('./features/auth/pages/account-link/account-link').then(m => m.AccountLinkPage),
+    loadComponent: () =>
+      import('./features/auth/pages/account-link/account-link').then((m) => m.AccountLinkPage),
   },
   {
     path: '',
-    redirectTo: 'login',
     pathMatch: 'full',
+    canActivate: [authGuard],
+    loadComponent: () => import('./features/home/pages/home/home').then((m) => m.HomePage),
+  },
+  {
+    path: 'scrape',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/jobs/pages/scrape-jobs/scrape-jobs').then((m) => m.ScrapeJobsPage),
   },
   {
     path: 'my-scraped-jobs',
     canActivate: [authGuard],
     loadComponent: () =>
-      import('./features/jobs/pages/my-scraped-jobs/my-scraped-jobs').then(m => m.MyScrapedJobsPage),
+      import('./features/jobs/pages/my-scraped-jobs/my-scraped-jobs').then(
+        (m) => m.MyScrapedJobsPage,
+      ),
   },
   {
     path: 'history',
@@ -51,12 +67,8 @@ export const routes: Routes = [
     path: 'auth/callback',
     loadComponent: () => import('./features/auth/pages/login/login').then((m) => m.LoginComponent),
   },
+  { path: 'jobs', redirectTo: 'scrape' },
   {
-    path: 'jobs',
-    canActivate: [authGuard],
-    loadComponent: () => import('./features/jobs/pages/jobs-page').then((m) => m.JobsPage),
-  },
-   {
     path: '**',
     loadComponent: () =>
       import('./features/errors/pages/not-found/not-found').then((m) => m.NotFoundPage),

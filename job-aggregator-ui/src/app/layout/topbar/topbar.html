@@ -1,0 +1,27 @@
+<header class="topbar">
+  <nav class="breadcrumb" aria-label="Vị trí hiện tại">
+    <a routerLink="/">JobAggregator</a>
+    @if (pageTitle()) {
+      <span aria-hidden="true">›</span>
+      <span class="current" aria-current="page">{{ pageTitle() }}</span>
+    }
+  </nav>
+
+  <form class="search" role="search" (submit)="$event.preventDefault(); search(q.value)">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16z M21 21l-4.3-4.3" />
+    </svg>
+    <input
+      #q
+      type="search"
+      name="q"
+      autocomplete="off"
+      aria-label="Tìm việc làm"
+      placeholder="Tìm việc, công ty, địa điểm…"
+    />
+  </form>
+
+  <a routerLink="/account" class="avatar" aria-label="Tài khoản" title="Tài khoản">{{
+    initials
+  }}</a>
+</header>
