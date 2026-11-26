@@ -63,7 +63,7 @@ select {
 button {
   cursor: pointer;
   background: var(--primary-color);
-  color: white;
+  color: var(--on-primary);
   padding-inline: 18px;
 }
 button:disabled {

@@ -14,9 +14,13 @@ src/
         services/                     CognitoClientService, AuthService, SessionStateService, AccountLinkService
       http/                           Token interceptor, error interceptor, timeout/request context
       errors/                         AppError, AppNoticeService và GlobalErrorHandler
+    core/theme/                       ThemeService: sáng/tối, lưu localStorage, mặc định theo hệ điều hành
+    shared/components/icon/           app-icon: bộ icon SVG (Lucide) dùng chung, thay emoji và SVG inline
     layout/
       sidebar/                        Thanh điều hướng trái, thẻ nâng cấp/hạn mức, thẻ người dùng, đăng xuất
-      topbar/                         Breadcrumb, ô tìm nhanh (chuyển về Trang chủ với ?q=), avatar
+      topbar/                         Breadcrumb, ô tìm nhanh (Ctrl/⌘ K, chuyển về Trang chủ với ?q=), đổi giao diện, chuông, avatar
+      notifications/                  Chuông: danh sách lượt cào vừa kết thúc (lấy từ API lịch sử), badge chưa xem
+      theme-toggle/                   Nút đổi giao diện sáng/tối
     features/
       home/
         pages/home/                   Trang chủ: kho việc làm dạng thẻ (đọc catalog, không cào)

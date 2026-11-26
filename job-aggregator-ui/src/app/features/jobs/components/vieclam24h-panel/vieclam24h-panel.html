@@ -6,7 +6,7 @@
 
   <!-- Keyword -->
   <div class="field-group">
-    <label class="field-label">🔍 Từ khóa tìm kiếm</label>
+    <label class="field-label">Từ khóa tìm kiếm</label>
     <div class="input-wrapper">
       <input
         type="text"
@@ -22,7 +22,7 @@
   <!-- Grid for Job Type & Location -->
   <div class="field-row">
     <div class="field-group flex-1">
-      <label class="field-label">💼 Hình thức làm việc</label>
+      <label class="field-label">Hình thức làm việc</label>
       <div class="input-wrapper select-wrapper">
         <select [ngModel]="jobType()" (ngModelChange)="jobType.set($event)">
           <option value="">Tất cả hình thức</option>
@@ -34,7 +34,7 @@
     </div>
 
     <div class="field-group flex-1">
-      <label class="field-label">📍 Tỉnh / Thành phố</label>
+      <label class="field-label">Tỉnh / Thành phố</label>
       <div class="input-wrapper select-wrapper">
         <select [ngModel]="province()" (ngModelChange)="province.set($event); onProvinceChange()">
           <option value="">-- Tất cả địa điểm --</option>
@@ -47,7 +47,7 @@
 
     @if (province()) {
       <div class="field-group flex-1">
-        <label class="field-label">🏢 Quận / Huyện</label>
+        <label class="field-label">Quận / Huyện</label>
         <div class="input-wrapper select-wrapper">
           <select [ngModel]="district()" (ngModelChange)="district.set($event)">
             <option value="">-- Tất cả quận/huyện --</option>

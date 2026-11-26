@@ -3,11 +3,12 @@ import { Component, input, model, output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { FacebookGroup } from '../../models/job.model';
 import { buildFacebookGroupSearchUrl } from '../../services/facebook-url';
+import { IconComponent } from '../../../../shared/components/icon/icon';
 
 @Component({
   selector: 'app-facebook-panel',
   standalone: true,
-  imports: [DatePipe, FormsModule],
+  imports: [IconComponent, DatePipe, FormsModule],
   templateUrl: './facebook-panel.html',
   styleUrl: './facebook-panel.scss',
 })

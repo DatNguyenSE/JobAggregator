@@ -18,27 +18,30 @@
   border-radius: var(--radius-md);
   border: 1px solid var(--border-color);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
-  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease,
+    box-shadow 0.15s ease;
   overflow: hidden;
   position: relative;
 
   &:hover {
     box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
-    border-color: #cbd5e1;
-    transform: translateY(-2px);
+    border-color: var(--border-strong);
   }
 
   &.is-new-job {
     animation: highlight-pulse 2s infinite;
     border-color: #10b981;
-    background: linear-gradient(to right, #f0fdf4 0%, var(--surface-color) 25%);
+    background: var(--success-bg);
 
     .new-badge {
       position: absolute;
       top: 0;
       right: 1.5rem;
       background: #10b981;
-      color: white;
+      color: var(--on-primary);
       padding: 0.2rem 0.65rem;
       border-radius: 0 0 var(--radius-sm) var(--radius-sm);
       font-size: 0.72rem;
@@ -68,7 +71,7 @@
         .job-title {
           font-size: 1.12rem;
           font-weight: 700;
-          color: #1e293b;
+          color: var(--text-main);
           margin: 0;
           line-height: 1.4;
           transition: color 0.15s ease;
@@ -79,12 +82,12 @@
           font-weight: 600;
           padding: 0.15rem 0.55rem;
           border-radius: 9999px;
-          background: #ffedd5;
-          color: #c2410c;
+          background: var(--warning-bg);
+          color: var(--warning-text);
 
           &.fb {
-            background: #dbeafe;
-            color: #1e40af;
+            background: var(--primary-soft);
+            color: var(--primary-hover);
           }
         }
       }
@@ -94,20 +97,20 @@
         align-items: center;
         gap: 0.35rem;
         font-size: 0.88rem;
-        color: #475569;
+        color: var(--text-muted);
         font-weight: 500;
         margin-top: 0.35rem;
       }
     }
 
     &:hover .job-title {
-      color: #2563eb;
+      color: var(--primary-color);
     }
 
     .expand-btn {
-      background: #f8fafc;
+      background: var(--surface-alt);
       border: 1px solid var(--border-color);
-      color: #64748b;
+      color: var(--text-muted);
       padding: 0.4rem;
       border-radius: 50%;
       flex-shrink: 0;
@@ -115,8 +118,8 @@
       height: 34px;
 
       &:hover {
-        background: #f1f5f9;
-        color: #0f172a;
+        background: var(--surface-alt);
+        color: var(--text-main);
       }
 
       .chevron-icon {
@@ -146,28 +149,28 @@
       font-weight: 500;
 
       &.salary-tag {
-        background: #ecfdf5;
-        color: #047857;
+        background: var(--success-bg);
+        color: var(--success-text);
         font-weight: 600;
-        border: 1px solid #a7f3d0;
+        border: 1px solid var(--success-border);
       }
 
       &.location-tag {
-        background: #f1f5f9;
-        color: #334155;
-        border: 1px solid #e2e8f0;
+        background: var(--surface-alt);
+        color: var(--text-main);
+        border: 1px solid var(--border-color);
       }
 
       &.format-tag {
-        background: #f5f3ff;
-        color: #6d28d9;
-        border: 1px solid #ddd6fe;
+        background: var(--primary-light);
+        color: var(--primary-hover);
+        border: 1px solid var(--primary-soft);
       }
 
       &.role-tag {
-        background: #eff6ff;
-        color: #1d4ed8;
-        border: 1px solid #bfdbfe;
+        background: var(--primary-light);
+        color: var(--primary-hover);
+        border: 1px solid var(--primary-soft);
       }
     }
   }
@@ -175,7 +178,7 @@
   .card-body {
     padding: 1.25rem 1.5rem;
     border-top: 1px dashed var(--border-color);
-    background: #fafafa;
+    background: var(--surface-alt);
     display: flex;
     flex-direction: column;
     gap: 1.25rem;
@@ -191,7 +194,7 @@
         font-weight: 700;
         text-transform: uppercase;
         letter-spacing: 0.05em;
-        color: #64748b;
+        color: var(--text-muted);
         margin: 0 0 0.75rem 0;
       }
 
@@ -214,17 +217,17 @@
 
         .label {
           font-size: 0.78rem;
-          color: #94a3b8;
+          color: var(--text-faint);
         }
 
         .value {
           font-size: 0.88rem;
           font-weight: 500;
-          color: #1e293b;
+          color: var(--text-main);
         }
 
         .link-phone {
-          color: #2563eb;
+          color: var(--primary-color);
           text-decoration: none;
           font-weight: 600;
 
@@ -237,11 +240,11 @@
       .location-list {
         margin-top: 0.75rem;
         padding-top: 0.5rem;
-        border-top: 1px solid #f1f5f9;
+        border-top: 1px solid var(--surface-alt);
 
         .label {
           font-size: 0.78rem;
-          color: #94a3b8;
+          color: var(--text-faint);
           display: block;
           margin-bottom: 0.35rem;
         }
@@ -253,7 +256,7 @@
 
           li {
             font-size: 0.86rem;
-            color: #334155;
+            color: var(--text-main);
             padding: 0.2rem 0;
           }
         }
@@ -262,7 +265,7 @@
       .time-info {
         margin-top: 0.75rem;
         padding-top: 0.5rem;
-        border-top: 1px solid #f1f5f9;
+        border-top: 1px solid var(--surface-alt);
         display: flex;
         flex-direction: column;
         gap: 0.4rem;
@@ -270,12 +273,12 @@
 
       .text-block {
         p {
-          background: #f8fafc;
-          border-left: 3px solid #cbd5e1;
+          background: var(--surface-alt);
+          border-left: 3px solid var(--border-strong);
           padding: 0.75rem 1rem;
           border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
           font-size: 0.88rem;
-          color: #334155;
+          color: var(--text-main);
           line-height: 1.6;
           white-space: pre-wrap;
           margin: 0.4rem 0 0 0;
@@ -292,8 +295,8 @@
 
         li {
           font-size: 0.88rem;
-          color: #15803d;
-          background: #f0fdf4;
+          color: var(--success-text);
+          background: var(--success-bg);
           padding: 0.4rem 0.75rem;
           border-radius: 4px;
         }
@@ -307,7 +310,7 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    background: #fafafa;
+    background: var(--surface-alt);
     flex-wrap: wrap;
     gap: 0.75rem;
 
@@ -316,7 +319,7 @@
       align-items: center;
       gap: 0.35rem;
       font-size: 0.8rem;
-      color: #94a3b8;
+      color: var(--text-faint);
     }
 
     .action-buttons {
@@ -328,17 +331,21 @@
         padding: 0.45rem 0.9rem;
         font-size: 0.85rem;
         font-weight: 500;
-        color: #475569;
+        color: var(--text-muted);
         background: var(--surface-color);
         border: 1px solid var(--border-color);
         border-radius: var(--radius-sm);
         text-decoration: none;
-        transition: all 0.15s ease;
+        transition:
+          background-color 0.15s ease,
+          border-color 0.15s ease,
+          color 0.15s ease,
+          box-shadow 0.15s ease;
 
         &:hover {
-          background: #f1f5f9;
-          color: #0f172a;
-          border-color: #cbd5e1;
+          background: var(--surface-alt);
+          color: var(--text-main);
+          border-color: var(--border-strong);
         }
       }
 
@@ -346,17 +353,18 @@
         padding: 0.45rem 1.15rem;
         font-size: 0.85rem;
         font-weight: 600;
-        color: white;
-        background: #2563eb;
+        color: var(--on-primary);
+        background: var(--primary-color);
         border-radius: var(--radius-sm);
         text-decoration: none;
-        transition: all 0.15s ease;
-        box-shadow: 0 2px 6px rgba(37, 99, 235, 0.25);
+        transition:
+          background-color 0.15s ease,
+          border-color 0.15s ease,
+          color 0.15s ease,
+          box-shadow 0.15s ease;
 
         &:hover {
-          background: #1d4ed8;
-          transform: translateY(-1px);
-          box-shadow: 0 4px 10px rgba(37, 99, 235, 0.35);
+          background: var(--primary-hover);
         }
       }
     }

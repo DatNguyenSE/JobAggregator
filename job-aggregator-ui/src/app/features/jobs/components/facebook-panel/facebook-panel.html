@@ -9,20 +9,7 @@
     </div>
     @if (canScrape()) {
       <button type="button" class="btn-new-group" (click)="newGroup.emit()">
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          width="15"
-          height="15"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2.5"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        >
-          <line x1="12" y1="5" x2="12" y2="19"></line>
-          <line x1="5" y1="12" x2="19" y2="12"></line>
-        </svg>
+        <app-icon name="plus" [size]="15" />
         Cào nhóm mới
       </button>
     }
@@ -73,10 +60,13 @@
             </div>
           </div>
           <div class="group-card-meta">
-            <span class="meta-chip job-count-chip"> 📑 {{ group.jobCount }} tin đã lưu </span>
+            <span class="meta-chip job-count-chip">
+              <app-icon name="bookmark" [size]="13" /> {{ group.jobCount }} tin đã lưu
+            </span>
             @if (group.lastSuccessfulScrapedAt) {
               <span class="meta-chip sync-chip">
-                ✅ {{ group.lastSuccessfulScrapedAt | date: 'dd/MM/yyyy' }}
+                <app-icon name="checkCircle" [size]="13" />
+                {{ group.lastSuccessfulScrapedAt | date: 'dd/MM/yyyy' }}
               </span>
             }
           </div>
@@ -92,14 +82,14 @@
         [disabled]="groupPage() === 1 || groupsLoading()"
         (click)="loadGroups.emit(groupPage() - 1)"
       >
-        ← Trước
+        <app-icon name="chevronLeft" [size]="15" /> Trước
       </button>
       <span class="page-indicator">Trang {{ groupPage() }}</span>
       <button
         [disabled]="!groupsHaveMore() || groupsLoading()"
         (click)="loadGroups.emit(groupPage() + 1)"
       >
-        Sau →
+        Sau <app-icon name="chevronRight" [size]="15" />
       </button>
     </div>
   }
@@ -129,20 +119,7 @@
           (click)="searchSaved.emit()"
           [disabled]="isLoading()"
         >
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            width="16"
-            height="16"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2.5"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          >
-            <circle cx="11" cy="11" r="8"></circle>
-            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-          </svg>
+          <app-icon name="search" [size]="16" />
           Tìm trong tin đã lưu
         </button>
         @if (canScrape()) {
@@ -150,7 +127,7 @@
             class="btn-secondary scrape-toggle-btn"
             (click)="showScrapeForm.set(!showScrapeForm())"
           >
-            {{ showScrapeForm() ? '▲ Đóng mẫu cào' : '⚡ Cào thêm bài mới' }}
+            {{ showScrapeForm() ? 'Đóng mẫu cào' : 'Cào thêm bài mới' }}
           </button>
         }
       </div>
@@ -167,7 +144,7 @@
 
       <div class="field-group">
         <label class="field-label" for="facebook-group-url"
-          >🔗 URL Nhóm Facebook công khai <span class="required">*</span></label
+          >URL Nhóm Facebook công khai <span class="required">*</span></label
         >
         <div
           class="facebook-url-control"
@@ -194,7 +171,7 @@
           </div>
           @if (showFacebookHistory && facebookUrlHistory().length) {
             <div class="facebook-url-history">
-              <span class="history-label">📌 Nhóm đã dùng gần đây</span>
+              <span class="history-label">Nhóm đã dùng gần đây</span>
               @for (url of facebookUrlHistory(); track url) {
                 <button type="button" (click)="selectFacebookUrl(url)">
                   {{ url }}
@@ -204,7 +181,7 @@
           }
         </div>
         @if (facebookUrlError()) {
-          <p class="field-error">⚠️ {{ facebookUrlError() }}</p>
+          <p class="field-error"><app-icon name="alert" [size]="14" /> {{ facebookUrlError() }}</p>
         }
         <small class="field-hint"
           >URL nhóm công khai, ví dụ:
@@ -233,8 +210,8 @@
             [attr.aria-disabled]="facebookGroupSearchUrl ? null : 'true'"
             target="_blank"
             rel="noopener noreferrer"
-            >Mở kết quả trên Facebook ↗</a
-          >
+            >Mở kết quả trên Facebook <app-icon name="externalLink" [size]="14"
+          /></a>
         </div>
         <small id="facebook-group-search-hint" class="field-hint">
           Nhập từ khóa để cào tin phù hợp trong nhóm. Để trống để quét bảng tin.

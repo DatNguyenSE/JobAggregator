@@ -1,13 +1,12 @@
 <aside class="sidebar" aria-label="Thanh điều hướng">
-  <a routerLink="/" class="brand">
-    <img src="logo_only_icon_v2.png" alt="" width="44" height="40" />
+  <a routerLink="/" class="brand" aria-label="GomViec, về trang chủ">
+    <img src="logo_mark.png" alt="" width="36" height="41" />
     <span class="brand-text">
-      <strong>JobAggregator</strong>
-      <small>Kho việc làm của bạn</small>
+      <strong translate="no">GomViec</strong>
+      <small>Gom tin tuyển dụng</small>
     </span>
   </a>
 
-  <p class="section-label">Khám phá</p>
   <nav class="nav" aria-label="Điều hướng chính">
     @for (item of items(); track item.label) {
       @if (item.link) {
@@ -17,12 +16,12 @@
           [routerLinkActiveOptions]="{ exact: item.exact ?? false }"
           class="nav-item"
         >
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="item.icon" /></svg>
+          <app-icon [name]="item.icon" [size]="19" />
           <span>{{ item.label }}</span>
         </a>
       } @else {
         <a href="#" class="nav-item" (click)="$event.preventDefault()">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="item.icon" /></svg>
+          <app-icon [name]="item.icon" [size]="19" />
           <span>{{ item.label }}</span>
         </a>
       }
@@ -31,21 +30,21 @@
 
   <div class="sidebar-footer">
     @if (showUpgrade) {
-      <section class="promo" aria-label="Nâng cấp gói Pro">
-        <svg class="promo-icon" viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M3 8l4 4 5-7 5 7 4-4-2 11H5z" />
-        </svg>
-        <h2>Nâng cấp Pro</h2>
+      <section class="note" aria-labelledby="upgrade-title">
+        <h2 id="upgrade-title">
+          <app-icon name="crown" [size]="16" />
+          Gói Pro
+        </h2>
         <p>Tự cào nhóm Facebook và Vieclam24h theo hạn mức mỗi ngày.</p>
-        <a routerLink="/account" class="promo-btn">Xem gói</a>
+        <a routerLink="/account" class="note-btn">Xem gói Pro</a>
       </section>
     } @else if (limits; as quota) {
-      <section class="promo quota" aria-label="Hạn mức hôm nay">
-        <h2>Hạn mức hôm nay</h2>
-        <p>
-          <strong>{{ quota.groupsUsed }} / {{ quota.facebookGroupLimit }}</strong> nhóm Facebook
+      <section class="note" aria-labelledby="quota-title">
+        <h2 id="quota-title">Hạn mức hôm nay</h2>
+        <p class="quota">
+          <strong>{{ quota.groupsUsed }}/{{ quota.facebookGroupLimit }}</strong> nhóm Facebook
         </p>
-        <p class="quota-sub">Tối đa {{ quota.postsPerRun }} bài mỗi lượt</p>
+        <p>Tối đa {{ quota.postsPerRun }} bài mỗi lượt.</p>
       </section>
     }
 
@@ -63,9 +62,7 @@
         aria-label="Đăng xuất"
         title="Đăng xuất"
       >
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4 M16 17l5-5-5-5 M21 12H9" />
-        </svg>
+        <app-icon name="logout" [size]="18" />
       </button>
     </div>
   </div>

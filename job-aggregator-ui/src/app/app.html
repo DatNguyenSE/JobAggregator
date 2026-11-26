@@ -12,11 +12,12 @@
       <app-topbar />
     } @else {
       <header class="guest-bar">
-        <a routerLink="/" class="brand-title">
-          <span class="brand-icon">💼</span>
-          <span class="brand-name">Job<span class="brand-accent">Aggregator</span></span>
+        <a routerLink="/" class="brand-title" aria-label="GomViec, về trang chủ">
+          <img src="logo_mark.png" alt="" width="30" height="34" />
+          <span translate="no">GomViec</span>
         </a>
         <div class="guest-actions">
+          <app-theme-toggle />
           <a routerLink="/login" class="login-btn">Đăng nhập</a>
           <a routerLink="/register" class="login-btn register-btn">Đăng ký</a>
         </div>

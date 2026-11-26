@@ -1,13 +1,20 @@
-<section class="home">
-  <header class="home-head">
+<section class="home" aria-labelledby="home-title">
+  <header class="head">
     <div>
-      <h1>Kho việc làm</h1>
-      <p class="sub">
-        {{ jobs().length }}{{ hasMore() ? '+' : '' }} tin đang hiển thị · nguồn {{ sourceLabel() }}
+      <h1 id="home-title">Việc làm đã lưu</h1>
+      <p class="sub" aria-live="polite">
+        @if (loading() && !jobs().length) {
+          Đang tải…
+        } @else {
+          {{ jobs().length }}{{ hasMore() ? '+' : '' }} tin từ {{ sourceLabel() }}
+        }
       </p>
     </div>
     @if (canScrape()) {
-      <a routerLink="/scrape" class="cta">Cào thêm tin mới</a>
+      <a routerLink="/scrape" class="cta">
+        <app-icon name="zap" [size]="16" />
+        Cào tin mới
+      </a>
     }
   </header>
 
@@ -32,20 +39,14 @@
     </button>
   </div>
 
-  <form class="toolbar" role="search" (submit)="$event.preventDefault(); search(box.value)">
-    <input
-      #box
-      type="search"
-      name="keyword"
-      autocomplete="off"
-      aria-label="Tìm trong kho việc làm"
-      placeholder="Tìm theo chức danh, ví dụ: pha chế, thu ngân…"
-      [value]="keyword()"
-    />
-    <button type="submit" class="submit">Tìm</button>
-  </form>
-
-  <div class="chips" role="group" aria-label="Bộ lọc">
+  <div class="filters" role="group" aria-label="Bộ lọc">
+    @if (keyword()) {
+      <button type="button" class="chip keyword" (click)="clearKeyword()">
+        Từ khóa: {{ keyword() }}
+        <span class="x" aria-hidden="true">×</span>
+        <span class="visually-hidden">Xóa từ khóa</span>
+      </button>
+    }
     @if (source() === 'vieclam24h') {
       @for (type of jobTypes; track type.value) {
         <button
@@ -73,11 +74,12 @@
     }
   </div>
 
-  <div class="panel" [attr.aria-busy]="loading()">
+  <div class="results" [attr.aria-busy]="loading()">
     @if (error()) {
       <div class="state error" role="alert">
+        <app-icon name="alert" [size]="22" />
         <p>{{ error() }}</p>
-        <button type="button" (click)="reload()">Thử lại</button>
+        <button type="button" class="secondary-btn" (click)="reload()">Thử lại</button>
       </div>
     } @else if (jobs().length) {
       <div class="grid">
@@ -87,7 +89,7 @@
       </div>
       @if (hasMore()) {
         <div class="more">
-          <button type="button" (click)="loadMore()" [disabled]="loading()">
+          <button type="button" class="secondary-btn" (click)="loadMore()" [disabled]="loading()">
             {{ loading() ? 'Đang tải…' : 'Xem thêm' }}
           </button>
         </div>
@@ -100,8 +102,11 @@
       </div>
     } @else {
       <div class="state">
+        <app-icon name="inbox" [size]="26" />
         @if (source() === 'facebook' && !groups().length) {
           <p>Chưa có nhóm Facebook nào trong kho.</p>
+        } @else if (keyword()) {
+          <p>Không có tin nào khớp với “{{ keyword() }}”.</p>
         } @else {
           <p>Chưa có tin phù hợp trong kho việc làm.</p>
         }

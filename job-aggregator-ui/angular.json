@@ -30,6 +30,18 @@
               }
             ],
             "styles": [
+              "node_modules/@fontsource/be-vietnam-pro/latin-400.css",
+              "node_modules/@fontsource/be-vietnam-pro/latin-500.css",
+              "node_modules/@fontsource/be-vietnam-pro/latin-600.css",
+              "node_modules/@fontsource/be-vietnam-pro/latin-700.css",
+              "node_modules/@fontsource/be-vietnam-pro/latin-ext-400.css",
+              "node_modules/@fontsource/be-vietnam-pro/latin-ext-500.css",
+              "node_modules/@fontsource/be-vietnam-pro/latin-ext-600.css",
+              "node_modules/@fontsource/be-vietnam-pro/latin-ext-700.css",
+              "node_modules/@fontsource/be-vietnam-pro/vietnamese-400.css",
+              "node_modules/@fontsource/be-vietnam-pro/vietnamese-500.css",
+              "node_modules/@fontsource/be-vietnam-pro/vietnamese-600.css",
+              "node_modules/@fontsource/be-vietnam-pro/vietnamese-700.css",
               "src/styles.scss"
             ]
           },
@@ -88,6 +100,18 @@
               }
             ],
             "styles": [
+              "node_modules/@fontsource/be-vietnam-pro/latin-400.css",
+              "node_modules/@fontsource/be-vietnam-pro/latin-500.css",
+              "node_modules/@fontsource/be-vietnam-pro/latin-600.css",
+              "node_modules/@fontsource/be-vietnam-pro/latin-700.css",
+              "node_modules/@fontsource/be-vietnam-pro/latin-ext-400.css",
+              "node_modules/@fontsource/be-vietnam-pro/latin-ext-500.css",
+              "node_modules/@fontsource/be-vietnam-pro/latin-ext-600.css",
+              "node_modules/@fontsource/be-vietnam-pro/latin-ext-700.css",
+              "node_modules/@fontsource/be-vietnam-pro/vietnamese-400.css",
+              "node_modules/@fontsource/be-vietnam-pro/vietnamese-500.css",
+              "node_modules/@fontsource/be-vietnam-pro/vietnamese-600.css",
+              "node_modules/@fontsource/be-vietnam-pro/vietnamese-700.css",
               "src/styles.scss"
             ]
           }

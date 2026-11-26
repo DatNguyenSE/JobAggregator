@@ -1,6 +1,8 @@
 import { DatePipe } from '@angular/common';
 import { Component, input, output } from '@angular/core';
+import { IconComponent } from '../../../../shared/components/icon/icon';
 import { JobPost } from '../../models/job.model';
+import { formatSalary } from '../../utils/job-format';
 
 interface JobDetailItem {
   label: string;
@@ -10,7 +12,7 @@ interface JobDetailItem {
 @Component({
   selector: 'app-job-card',
   standalone: true,
-  imports: [DatePipe],
+  imports: [IconComponent, DatePipe],
   templateUrl: './job-card.html',
   styleUrl: './job-card.scss',
 })
@@ -19,6 +21,10 @@ export class JobCardComponent {
   readonly expanded = input(false);
   readonly isNew = input(false);
   readonly toggled = output<void>();
+
+  get salary(): string {
+    return formatSalary(this.job().salaryInfo);
+  }
 
   get requirementItems(): JobDetailItem[] {
     const j = this.job();

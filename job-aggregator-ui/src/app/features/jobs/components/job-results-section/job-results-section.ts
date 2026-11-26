@@ -1,11 +1,12 @@
 import { Component, input, output } from '@angular/core';
 import { JobPost } from '../../models/job.model';
 import { JobCardComponent } from '../job-card/job-card';
+import { IconComponent } from '../../../../shared/components/icon/icon';
 
 @Component({
   selector: 'app-job-results-section',
   standalone: true,
-  imports: [JobCardComponent],
+  imports: [IconComponent, JobCardComponent],
   templateUrl: './job-results-section.html',
   styleUrl: './job-results-section.scss',
 })

@@ -1,6 +1,6 @@
 <article class="job-card" [class.expanded]="expanded()" [class.is-new-job]="isNew()">
   @if (isNew()) {
-    <div class="new-badge">✨ Mới cào</div>
+    <div class="new-badge">Mới cào</div>
   }
 
   <!-- Card Header -->
@@ -15,28 +15,14 @@
 
       @if (job().employerName) {
         <div class="employer-line">
-          <span class="employer-icon">🏢</span>
+          <span class="employer-icon"><app-icon name="building" [size]="15" /></span>
           <span class="employer-name">{{ job().employerName }}</span>
         </div>
       }
     </div>
 
     <button class="expand-btn" [attr.aria-expanded]="expanded()" aria-label="Chi tiết">
-      <svg
-        class="chevron-icon"
-        [class.rotated]="expanded()"
-        xmlns="http://www.w3.org/2000/svg"
-        width="20"
-        height="20"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-      >
-        <polyline points="6 9 12 15 18 9"></polyline>
-      </svg>
+      <app-icon class="chevron-icon" [class.rotated]="expanded()" name="chevronDown" [size]="20" />
     </button>
   </div>
 
@@ -44,66 +30,27 @@
   <div class="job-meta-preview" (click)="toggled.emit()">
     @if (job().salaryInfo) {
       <span class="meta-tag salary-tag">
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          width="15"
-          height="15"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        >
-          <line x1="12" y1="1" x2="12" y2="23"></line>
-          <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
-        </svg>
-        {{ job().salaryInfo }}
+        <app-icon name="banknote" [size]="15" />
+        {{ salary }}
       </span>
     }
 
     @if (job().location) {
       <span class="meta-tag location-tag">
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          width="15"
-          height="15"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        >
-          <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
-          <circle cx="12" cy="10" r="3"></circle>
-        </svg>
+        <app-icon name="mapPin" [size]="15" />
         {{ job().location }}
       </span>
     }
 
     @if (job().workingFormat) {
       <span class="meta-tag format-tag">
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          width="15"
-          height="15"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        >
-          <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
-          <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
-        </svg>
+        <app-icon name="briefcase" [size]="15" />
         {{ job().workingFormat }}
       </span>
     }
 
     @for (role of job().roles; track $index) {
-      <span class="meta-tag role-tag"> 🏷️ {{ role }} </span>
+      <span class="meta-tag role-tag"> <app-icon name="tag" [size]="13" /> {{ role }} </span>
     }
   </div>
 
@@ -124,14 +71,16 @@
               <div class="info-item">
                 <span class="label">Số điện thoại liên hệ:</span>
                 <a [href]="'tel:' + job().contactPhone" class="value link-phone"
-                  >📞 {{ job().contactPhone }}</a
+                  ><app-icon name="phone" [size]="14" /> {{ job().contactPhone }}</a
                 >
               </div>
             }
             @if (job().specificAddress) {
               <div class="info-item">
                 <span class="label">Địa chỉ chi tiết:</span>
-                <span class="value">📍 {{ job().specificAddress }}</span>
+                <span class="value"
+                  ><app-icon name="mapPin" [size]="14" /> {{ job().specificAddress }}</span
+                >
               </div>
             }
           </div>
@@ -140,7 +89,7 @@
               <span class="label">Địa chỉ làm việc:</span>
               <ul>
                 @for (loc of job().locations; track $index) {
-                  <li>📍 {{ formatLocation(loc) }}</li>
+                  <li><app-icon name="mapPin" [size]="14" /> {{ formatLocation(loc) }}</li>
                 }
               </ul>
             </div>
@@ -198,10 +147,10 @@
           <h4 class="section-title">Quyền lợi được hưởng</h4>
           <ul class="benefits-list">
             @if (job().holidayBonuses) {
-              <li>🎁 {{ job().holidayBonuses }}</li>
+              <li><app-icon name="gift" [size]="14" /> {{ job().holidayBonuses }}</li>
             }
             @if (job().otherBenefits) {
-              <li>✨ {{ job().otherBenefits }}</li>
+              <li><app-icon name="check" [size]="14" /> {{ job().otherBenefits }}</li>
             }
           </ul>
         </div>
@@ -212,28 +161,13 @@
   <!-- Card Footer -->
   <div class="card-footer">
     <div class="date-badge">
-      <svg
-        xmlns="http://www.w3.org/2000/svg"
-        width="14"
-        height="14"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-      >
-        <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
-        <line x1="16" y1="2" x2="16" y2="6"></line>
-        <line x1="8" y1="2" x2="8" y2="6"></line>
-        <line x1="3" y1="10" x2="21" y2="10"></line>
-      </svg>
+      <app-icon name="calendar" [size]="14" />
       Đăng ngày: {{ job().postedDate ? (job().postedDate | date: 'dd/MM/yyyy') : 'Gần đây' }}
     </div>
     <div class="action-buttons">
       @if (job().sourceUrl) {
         <a [href]="job().sourceUrl" target="_blank" rel="noopener noreferrer" class="btn-source">
-          Xem bài gốc ↗
+          Xem bài gốc <app-icon name="externalLink" [size]="14" />
         </a>
       }
       <a

@@ -1,0 +1,111 @@
+@use '../icon-button.scss';
+
+:host {
+  position: relative;
+  display: inline-block;
+}
+
+.badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  display: grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  box-sizing: border-box;
+  border: 2px solid var(--bg-color);
+  border-radius: 999px;
+  background: var(--primary-color);
+  color: var(--on-primary);
+  font-size: 0.66rem;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.panel {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  z-index: 50;
+  width: min(360px, calc(100vw - 32px));
+  overflow: hidden;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--surface-color);
+  box-shadow: var(--shadow-lg);
+  overscroll-behavior: contain;
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border-color);
+    h2 {
+      margin: 0;
+      font-size: 0.95rem;
+    }
+    a {
+      font-size: 0.82rem;
+      font-weight: 500;
+    }
+  }
+  ul {
+    max-height: 340px;
+    margin: 0;
+    padding: 0;
+    overflow-y: auto;
+    list-style: none;
+  }
+  li {
+    display: flex;
+    gap: 10px;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border-color);
+    &:last-child {
+      border-bottom: 0;
+    }
+    &.unread {
+      background: var(--primary-light);
+    }
+    div {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      gap: 2px;
+    }
+    strong {
+      font-size: 0.88rem;
+    }
+    span,
+    time {
+      color: var(--text-muted);
+      font-size: 0.8rem;
+    }
+    time {
+      color: var(--text-faint);
+      font-variant-numeric: tabular-nums;
+    }
+  }
+  .dot {
+    flex: none;
+    width: 8px;
+    height: 8px;
+    margin-top: 6px;
+    border-radius: 50%;
+    background: var(--success-color);
+    &.failed {
+      background: var(--danger-color);
+    }
+  }
+  .empty {
+    margin: 0;
+    padding: 28px 16px;
+    color: var(--text-muted);
+    font-size: 0.88rem;
+    text-align: center;
+    text-wrap: pretty;
+  }
+}

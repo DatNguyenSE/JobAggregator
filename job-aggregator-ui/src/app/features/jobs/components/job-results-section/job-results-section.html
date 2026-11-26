@@ -12,7 +12,9 @@
   </div>
 } @else if (message()) {
   <div [class.error-alert]="messageIsError()" [class.info-alert]="!messageIsError()">
-    <span class="alert-icon">{{ messageIsError() ? '⚠️' : '💡' }}</span>
+    <span class="alert-icon"
+      ><app-icon [name]="messageIsError() ? 'alert' : 'info'" [size]="18"
+    /></span>
     <span>{{ message() }}</span>
   </div>
 }
@@ -50,10 +52,12 @@
       @if (hasSearched() && (page() > 1 || hasMore())) {
         <div class="pagination compact">
           <button [disabled]="page() === 1 || isLoading()" (click)="pageChange.emit(-1)">
-            ← Trước
+            <app-icon name="chevronLeft" [size]="15" /> Trước
           </button>
           <span class="page-badge">Trang {{ page() }}</span>
-          <button [disabled]="!hasMore() || isLoading()" (click)="pageChange.emit(1)">Sau →</button>
+          <button [disabled]="!hasMore() || isLoading()" (click)="pageChange.emit(1)">
+            Sau <app-icon name="chevronRight" [size]="15" />
+          </button>
         </div>
       }
     </div>

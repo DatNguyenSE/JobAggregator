@@ -1,0 +1,40 @@
+<button
+  type="button"
+  class="icon-btn"
+  (click)="toggle()"
+  aria-haspopup="true"
+  [attr.aria-expanded]="open()"
+  [attr.aria-label]="unreadCount() ? 'Thông báo, ' + unreadCount() + ' mới' : 'Thông báo'"
+>
+  <app-icon name="bell" [size]="18" />
+  @if (unreadCount()) {
+    <span class="badge" aria-hidden="true">{{ unreadCount() }}</span>
+  }
+</button>
+
+@if (open()) {
+  <section class="panel" aria-label="Thông báo">
+    <header>
+      <h2>Thông báo</h2>
+      <a routerLink="/history" (click)="open.set(false)">Lịch sử cào</a>
+    </header>
+    @if (items().length) {
+      <ul>
+        @for (item of items(); track item.id) {
+          <li [class.unread]="item.unread">
+            <span class="dot" [class.failed]="item.failed" aria-hidden="true"></span>
+            <div>
+              <strong>{{ item.title }}</strong>
+              <span>{{ item.detail }} · {{ item.stats }}</span>
+              <time [attr.datetime]="item.at">{{ item.at | date: 'dd/MM/yyyy HH:mm' }}</time>
+            </div>
+          </li>
+        }
+      </ul>
+    } @else {
+      <p class="empty" role="status">
+        {{ loading() ? 'Đang tải…' : 'Chưa có thông báo. Kết quả các lượt cào sẽ hiện ở đây.' }}
+      </p>
+    }
+  </section>
+}

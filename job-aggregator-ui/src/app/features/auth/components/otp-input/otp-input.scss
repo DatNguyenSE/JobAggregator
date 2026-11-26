@@ -16,18 +16,21 @@
   border-radius: var(--radius-sm);
   background-color: var(--surface-color);
   color: var(--text-main);
-  transition: all 0.2s ease;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease,
+    box-shadow 0.15s ease;
   padding: 0 !important;
 
   &:focus {
     outline: none;
     border-color: var(--primary-color);
     box-shadow: 0 0 0 3px var(--primary-light);
-    transform: translateY(-2px);
   }
 
   &:disabled {
-    background-color: #f1f5f9;
+    background-color: var(--surface-alt);
     color: var(--text-muted);
     cursor: not-allowed;
     transform: none;
