@@ -12,6 +12,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<UserSubscription> UserSubscriptions => Set<UserSubscription>();
     public DbSet<PlanPolicy> PlanPolicies => Set<PlanPolicy>();
     public DbSet<AdminAudit> AdminAudits => Set<AdminAudit>();
+    public DbSet<CatalogSettings> CatalogSettings => Set<CatalogSettings>();
+    public DbSet<IdentitySyncState> IdentitySyncStates => Set<IdentitySyncState>();
     public DbSet<AppUser> AppUsers => Set<AppUser>();
     public DbSet<UserProfile> UserProfiles => Set<UserProfile>();
     public DbSet<FacebookGroup> FacebookGroups => Set<FacebookGroup>();
@@ -31,6 +33,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         modelBuilder.ApplyConfiguration(new PlanPolicyConfiguration());
         modelBuilder.ApplyConfiguration(new UserSubscriptionConfiguration());
         modelBuilder.ApplyConfiguration(new AdminAuditConfiguration());
+        modelBuilder.ApplyConfiguration(new CatalogSettingsConfiguration());
+        modelBuilder.ApplyConfiguration(new IdentitySyncStateConfiguration());
         modelBuilder.ApplyConfiguration(new AppUserConfiguration());
         modelBuilder.Entity<UserProfile>(profile =>
         {

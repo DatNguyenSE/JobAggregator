@@ -320,8 +320,7 @@ namespace JobAggregator.BusinessLogic.Services.Scrapers
                             }
                             
                             // Loại bỏ thẻ HTML (nếu có)
-                            string cleanRequirement = System.Text.RegularExpressions.Regex.Replace(rawRequirement, "<.*?>", string.Empty).Trim();
-                            cleanRequirement = System.Text.RegularExpressions.Regex.Replace(cleanRequirement, "&nbsp;", " ");
+                            string cleanRequirement = HtmlText.ToPlainText(rawRequirement);
 
                             string urlSlug = item.TryGetProperty("title_slug", out var slug) ? (slug.GetString() ?? "") : "";
                             string id = item.TryGetProperty("id", out var idProp) ? idProp.GetRawText() : "";
@@ -404,7 +403,7 @@ namespace JobAggregator.BusinessLogic.Services.Scrapers
                                             {
                                                 if (dData.TryGetProperty("description", out var desc))
                                                 {
-                                                    jobInfoStr = System.Net.WebUtility.HtmlDecode(System.Text.RegularExpressions.Regex.Replace(desc.GetString() ?? "", "<.*?>", String.Empty)).Trim();
+                                                    jobInfoStr = HtmlText.ToPlainText(desc.GetString());
                                                 }
                                                 // Override specific address if a fuller one is available in detail page
                                                 if (dData.TryGetProperty("contact_address", out var detailAddress) && !string.IsNullOrEmpty(detailAddress.GetString()))
@@ -424,10 +423,45 @@ namespace JobAggregator.BusinessLogic.Services.Scrapers
                                 }
                             } catch { }
 
+                            // Occupation labels come from the shared catalog; ids it does not know are skipped.
+                            var occupationNames = new List<string>();
+                            if (item.TryGetProperty("occupation_ids_main", out var occupationIds) && occupationIds.ValueKind == JsonValueKind.Array)
+                            {
+                                foreach (var occupationId in occupationIds.EnumerateArray())
+                                {
+                                    if (occupationId.TryGetInt32(out var occupationKey) && OccupationCatalog.TryName(occupationKey) is { } occupationName)
+                                        occupationNames.Add(occupationName);
+                                }
+                            }
+
+                            // The employer's industry is published as a smart tag; Vieclam24h has no separate field for it.
+                            string? industry = null;
+                            if (item.TryGetProperty("smart_tags", out var smartTags) && smartTags.ValueKind == JsonValueKind.Array)
+                            {
+                                foreach (var tag in smartTags.EnumerateArray())
+                                {
+                                    if (tag.TryGetProperty("category", out var tagCategory) && tagCategory.GetString() == "Industry" &&
+                                        tag.TryGetProperty("name", out var tagName))
+                                    {
+                                        industry = tagName.GetString();
+                                        break;
+                                    }
+                                }
+                            }
+
+                            // resume_apply_expired is the application deadline as Unix seconds.
+                            DateTime? expiresAt = item.TryGetProperty("resume_apply_expired", out var resumeExpired) &&
+                                resumeExpired.ValueKind == JsonValueKind.Number && resumeExpired.TryGetInt64(out var expiredSeconds)
+                                ? JobExpiry.FromUnixSeconds(expiredSeconds) : null;
+                            // employer_info.logo is a CDN URL, or null when the employer never uploaded one.
+                            string? employerLogo = item.TryGetProperty("employer_info", out var employerInfo) &&
+                                employerInfo.TryGetProperty("logo", out var logoProp) && logoProp.ValueKind == JsonValueKind.String
+                                ? EmployerLogo.Sanitize(logoProp.GetString()) : null;
                             var job = new JobPostDto
                             {
                                 Title = title,
                                 EmployerName = employer,
+                                EmployerLogoUrl = employerLogo,
                                 SalaryInfo = salaryInfo,
                                 Locations = parsedLocations,
                                 Requirements = cleanRequirement,
@@ -441,7 +475,10 @@ namespace JobAggregator.BusinessLogic.Services.Scrapers
                                 Vacancies = vacancyInt,
                                 WorkingFormat = formatStr,
                                 AgeRequirement = ageStr,
-                                Experience = expStr
+                                Experience = expStr,
+                                Occupations = OccupationCatalog.Normalize(occupationNames),
+                                Industry = industry,
+                                ExpiresAt = expiresAt
                             };
                             var candidate = JobAggregator.BusinessLogic.Mappings.JobPostMappingExtensions.ToEntity(job, Guid.Empty);
                             candidate.SearchKeyword = new JobAggregator.DataAccess.Entities.SearchKeyword { Keyword = criteria.Keyword };

@@ -1,33 +1,85 @@
 <aside class="sidebar" aria-label="Thanh điều hướng">
-  <a routerLink="/" class="brand" aria-label="GomViec, về trang chủ">
-    <img src="logo_mark.png" alt="" width="36" height="41" />
-    <span class="brand-text">
-      <strong translate="no">GomViec</strong>
-      <small>Gom tin tuyển dụng</small>
-    </span>
-  </a>
+  <div class="brand-row">
+    <a routerLink="/" class="brand" aria-label="GomViec, về trang chủ">
+      <img src="logo_mark.png" alt="" width="36" height="41" />
+      <span class="brand-text">
+        <strong translate="no">GomViec</strong>
+        <small>Gom tin tuyển dụng</small>
+      </span>
+    </a>
+    <button
+      type="button"
+      class="collapse-btn"
+      (click)="toggleCollapsed()"
+      [attr.aria-pressed]="collapsed()"
+      [attr.aria-label]="collapsed() ? 'Mở rộng thanh điều hướng' : 'Thu gọn thanh điều hướng'"
+      [attr.title]="collapsed() ? 'Mở rộng' : 'Thu gọn'"
+    >
+      <app-icon name="menu2" [size]="20" />
+    </button>
+  </div>
 
   <nav class="nav" aria-label="Điều hướng chính">
     @for (item of items(); track item.label) {
-      @if (item.link) {
+      @if (item.children; as children) {
+        <div class="nav-group" [class.open]="scrapeOpen()">
+          <button
+            type="button"
+            class="nav-item group-toggle"
+            [class.current]="scrapeActive()"
+            [attr.aria-expanded]="scrapeOpen()"
+            aria-controls="nav-sub-scrape"
+            [attr.title]="collapsed() ? item.label : null"
+            (click)="toggleScrape()"
+          >
+            <app-icon [name]="item.icon" [size]="19" />
+            <span class="nav-label">{{ item.label }}</span>
+            <app-icon class="chev" name="chevronRight" [size]="16" />
+          </button>
+          @if (scrapeOpen()) {
+            <div class="nav-sub" id="nav-sub-scrape">
+              @for (child of children; track child.link) {
+                <a
+                  class="sub-item"
+                  [routerLink]="child.link"
+                  routerLinkActive="active"
+                  [attr.title]="collapsed() ? child.label : null"
+                >
+                  @if (child.brand === 'facebook') {
+                    <svg class="brand-svg" viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M9.101 23.691v-7.98H6.627v-3.667h2.474v-1.58c0-4.085 1.848-5.978 5.858-5.978.401 0 .955.042 1.468.103a8.68 8.68 0 0 1 1.141.195v3.325a8.623 8.623 0 0 0-.653-.036 26.805 26.805 0 0 0-.733-.009c-.707 0-1.259.096-1.675.309a1.686 1.686 0 0 0-.679.622c-.258.42-.374.995-.374 1.752v1.297h3.919l-.386 2.103-.287 1.564h-3.246v8.245C19.396 23.238 24 18.179 24 12.044c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.628 3.874 10.35 9.101 11.647Z" /></svg>
+                  } @else {
+                    <span class="brand-ico" aria-hidden="true">24h</span>
+                  }
+                  <span class="nav-label">{{ child.label }}</span>
+                </a>
+              }
+            </div>
+          }
+        </div>
+      } @else if (item.link) {
         <a
           [routerLink]="item.link"
           routerLinkActive="active"
           [routerLinkActiveOptions]="{ exact: item.exact ?? false }"
           class="nav-item"
+          [attr.title]="collapsed() ? item.label : null"
         >
           <app-icon [name]="item.icon" [size]="19" />
-          <span>{{ item.label }}</span>
+          <span class="nav-label">{{ item.label }}</span>
         </a>
       } @else {
-        <a href="#" class="nav-item" (click)="$event.preventDefault()">
+        <a
+          href="#"
+          class="nav-item"
+          [attr.title]="collapsed() ? item.label : null"
+          (click)="$event.preventDefault()"
+        >
           <app-icon [name]="item.icon" [size]="19" />
-          <span>{{ item.label }}</span>
+          <span class="nav-label">{{ item.label }}</span>
         </a>
       }
     }
   </nav>
-
   <div class="sidebar-footer">
     @if (showUpgrade) {
       <section class="note" aria-labelledby="upgrade-title">
@@ -38,32 +90,86 @@
         <p>Tự cào nhóm Facebook và Vieclam24h theo hạn mức mỗi ngày.</p>
         <a routerLink="/account" class="note-btn">Xem gói Pro</a>
       </section>
-    } @else if (limits; as quota) {
-      <section class="note" aria-labelledby="quota-title">
-        <h2 id="quota-title">Hạn mức hôm nay</h2>
-        <p class="quota">
-          <strong>{{ quota.groupsUsed }}/{{ quota.facebookGroupLimit }}</strong> nhóm Facebook
-        </p>
-        <p>Tối đa {{ quota.postsPerRun }} bài mỗi lượt.</p>
-      </section>
     }
 
-    <div class="user-card">
-      <span class="avatar" aria-hidden="true">{{ initials }}</span>
-      <span class="user-text">
-        <strong [title]="displayName">{{ displayName }}</strong>
-        <small>{{ planLabel }}</small>
-      </span>
+    <div class="user-area">
+      @if (menuOpen()) {
+        <div class="user-menu" id="user-menu" role="menu" aria-label="Menu tài khoản">
+          <div class="menu-head">
+            <span class="avatar" aria-hidden="true">{{ initials }}</span>
+            <span class="menu-head-text">
+              <strong [title]="displayName">{{ displayName }}</strong>
+              <small>{{ planLabel }}</small>
+            </span>
+          </div>
+          <hr />
+          <a class="menu-item usage" role="menuitem" routerLink="/account/usage" (click)="closeMenu()">
+            <app-icon name="usage" [size]="18" />
+            <span class="label">Lượt còn lại</span>
+            <span class="value">
+              @if (remainingGroups !== null && limits) {
+                {{ remainingGroups }}/{{ limits.facebookGroupLimit }} nhóm
+              } @else {
+                Chưa có
+              }
+            </span>
+          </a>
+          @if (limits) {
+            <p class="usage-note">
+              Tối đa {{ limits.postsPerRun }} bài mỗi lượt. Làm mới lúc 00:00 giờ Việt Nam.
+            </p>
+          }
+          <a
+            class="menu-item"
+            role="menuitem"
+            routerLink="/account/profile"
+            (click)="closeMenu()"
+          >
+            <app-icon name="profile" [size]="18" />
+            <span class="label">Hồ sơ</span>
+          </a>
+          <a class="menu-item" role="menuitem" routerLink="/account" (click)="closeMenu()">
+            <app-icon name="settings" [size]="18" />
+            <span class="label">Cài đặt</span>
+          </a>
+          <hr />
+          <a
+            class="menu-item"
+            role="menuitem"
+            href="#"
+            (click)="$event.preventDefault(); closeMenu()"
+          >
+            <app-icon name="lifebuoy" [size]="18" />
+            <span class="label">Trợ giúp</span>
+            <app-icon class="chev" name="chevronRight" [size]="16" />
+          </a>
+          <button
+            type="button"
+            class="menu-item logout-item"
+            role="menuitem"
+            (click)="signOut()"
+            [disabled]="signingOut()"
+          >
+            <app-icon name="logout" [size]="18" />
+            <span class="label">Đăng xuất</span>
+          </button>
+        </div>
+      }
+
       <button
         type="button"
-        class="logout"
-        (click)="logout.emit()"
-        [disabled]="signingOut()"
-        aria-label="Đăng xuất"
-        title="Đăng xuất"
+        class="user-card"
+        aria-haspopup="menu"
+        aria-controls="user-menu"
+        [attr.aria-expanded]="menuOpen()"
+        (click)="toggleMenu()"
       >
-        <app-icon name="logout" [size]="18" />
+        <span class="avatar" aria-hidden="true">{{ initials }}</span>
+        <span class="user-text">
+          <strong [title]="displayName">{{ displayName }}</strong>
+          <small>{{ planLabel }}</small>
+        </span>
+        <app-icon class="caret" [class.open]="menuOpen()" name="chevronDown" [size]="16" />
       </button>
     </div>
-  </div>
-</aside>
+  </div></aside>

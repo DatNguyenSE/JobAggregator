@@ -5,7 +5,12 @@ import { Subscription } from 'rxjs';
 import { AuthService } from '../../../../core/auth/services/auth.service';
 import { IconComponent } from '../../../../shared/components/icon/icon';
 import { JobTileComponent } from '../../../jobs/components/job-tile/job-tile';
-import { FacebookGroup, JobPost, SearchCriteriaDto } from '../../../jobs/models/job.model';
+import {
+  FacebookGroup,
+  JobPost,
+  OccupationCount,
+  SearchCriteriaDto,
+} from '../../../jobs/models/job.model';
 import { JobService } from '../../../jobs/services/job.service';
 
 type Source = 'vieclam24h' | 'facebook';
@@ -26,6 +31,7 @@ export class HomePage {
   private readonly router = inject(Router);
   private request?: Subscription;
   private groupsRequest?: Subscription;
+  private occupationsRequest?: Subscription;
   private requestId = 0;
 
   readonly jobTypes = [
@@ -39,6 +45,10 @@ export class HomePage {
   readonly source = signal<Source>('vieclam24h');
   readonly jobType = signal('');
   readonly keyword = signal('');
+  /** Most common occupation labels for the current source, and the one the user picked (null = all). */
+  readonly occupations = signal<OccupationCount[]>([]);
+  readonly occupation = signal<string | null>(null);
+  readonly includeExpired = signal(false);
   readonly groups = signal<FacebookGroup[]>([]);
   readonly groupId = signal<string | null>(null);
   readonly jobs = signal<JobPost[]>([]);
@@ -59,21 +69,36 @@ export class HomePage {
         this.keyword.set(params.get('q') ?? '');
         this.reload();
       });
+    this.loadOccupations();
     this.destroyRef.onDestroy(() => {
       this.request?.unsubscribe();
       this.groupsRequest?.unsubscribe();
+      this.occupationsRequest?.unsubscribe();
     });
   }
 
   setSource(source: Source): void {
     if (this.source() === source) return;
     this.source.set(source);
+    this.occupation.set(null);
+    this.loadOccupations();
     if (source === 'facebook' && !this.groups().length) this.loadGroups();
     else this.reload();
   }
 
   setJobType(value: string): void {
     this.jobType.set(value);
+    this.reload();
+  }
+
+  setOccupation(label: string | null): void {
+    this.occupation.set(label);
+    this.reload();
+  }
+
+  setIncludeExpired(value: boolean): void {
+    this.includeExpired.set(value);
+    this.loadOccupations();
     this.reload();
   }
 
@@ -93,6 +118,22 @@ export class HomePage {
 
   loadMore(): void {
     if (!this.loading() && this.hasMore()) this.fetch(this.page() + 1);
+  }
+
+  private loadOccupations(): void {
+    this.occupationsRequest?.unsubscribe();
+    this.occupationsRequest = this.api
+      .getTopOccupations(this.source(), this.includeExpired())
+      .subscribe({
+        next: (rows) => {
+          this.occupations.set(rows);
+          // A label that no longer has any job would leave an empty result with no chip to undo it.
+          const picked = this.occupation();
+          if (picked && !rows.some((row) => row.name === picked)) this.setOccupation(null);
+        },
+        // The chips are a convenience; the job list still works without them.
+        error: () => this.occupations.set([]),
+      });
   }
 
   private loadGroups(): void {
@@ -133,6 +174,8 @@ export class HomePage {
       FacebookGroupId: facebook ? (this.groupId() ?? undefined) : undefined,
       Page: page,
       PageSize: PAGE_SIZE,
+      Occupation: this.occupation() ?? undefined,
+      IncludeExpired: this.includeExpired(),
     };
     this.loading.set(true);
     this.error.set('');

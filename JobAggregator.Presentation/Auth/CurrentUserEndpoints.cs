@@ -54,6 +54,29 @@ public static class CurrentUserEndpoints
                 }
             }
             if (user.Status != AppUserStatus.Active) return Results.StatusCode(StatusCodes.Status403Forbidden);
+            // Record the login timestamp on every call; this endpoint is what the frontend hits right after sign-in.
+            user.LastLoginAt = now;
+            await db.Database.ExecuteSqlInterpolatedAsync($"""
+                UPDATE "AppUsers" SET "LastLoginAt" = {now} WHERE "Id" = {user.Id}
+                """, context.RequestAborted);
+            // Fill in name/avatar once from Cognito/Google; never overwrite a value the account already has.
+            if (string.IsNullOrEmpty(user.DisplayName) || user.AvatarUrl is null)
+            {
+                var profile = environment.IsDevelopment() && context.User.Identity?.AuthenticationType == "DevMockAuth"
+                    ? null
+                    : await AdminUserEmails.ReadProfileAsync(sub, configuration, context.RequestAborted, logger);
+                if (profile is { } p && (!string.IsNullOrWhiteSpace(p.DisplayName) || !string.IsNullOrWhiteSpace(p.AvatarUrl)))
+                {
+                    await db.Database.ExecuteSqlInterpolatedAsync($"""
+                        UPDATE "AppUsers" SET
+                            "DisplayName" = COALESCE(NULLIF("DisplayName", ''), {p.DisplayName}),
+                            "AvatarUrl" = COALESCE("AvatarUrl", {p.AvatarUrl})
+                        WHERE "Id" = {user.Id}
+                        """, context.RequestAborted);
+                    user.DisplayName = string.IsNullOrEmpty(user.DisplayName) ? p.DisplayName ?? user.DisplayName : user.DisplayName;
+                    user.AvatarUrl ??= p.AvatarUrl;
+                }
+            }
             var example = environment.IsDevelopment() && context.User.Identity?.AuthenticationType == "DevMockAuth"
                 ? LocalProfileExample.For(sub)
                 : null;
@@ -94,7 +117,7 @@ public static class CurrentUserEndpoints
     {
         try
         {
-            return await GoogleAccountCollision.CheckAsync(sub, configuration, ct);
+            return await GoogleAccountCollision.CheckAsync(sub, configuration, ct, logger);
         }
         catch (Exception ex) when (!ct.IsCancellationRequested &&
             ex is AmazonServiceException or AmazonClientException or OperationCanceledException or HttpRequestException)
@@ -113,7 +136,7 @@ public static class CurrentUserEndpoints
         try
         {
             // The middleware has already resolved linked sign-ins to the primary account's sub.
-            var emails = await AdminUserEmails.ReadAsync([sub], configuration, context.RequestAborted);
+            var emails = await AdminUserEmails.ReadAsync([sub], configuration, context.RequestAborted, logger);
             var email = emails.GetValueOrDefault(sub)?.Trim();
             return email is { Length: > 0 and <= 320 } ? email : null;
         }

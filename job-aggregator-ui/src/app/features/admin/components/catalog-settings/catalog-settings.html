@@ -1,0 +1,54 @@
+<section class="card" aria-labelledby="expiry-title">
+  <h2 id="expiry-title">Thời hạn tin tuyển dụng</h2>
+  <p class="hint">
+    Tin không nêu hạn nộp hồ sơ được coi là hết hạn sau số ngày này kể từ ngày đăng. Tin có hạn do
+    nguồn nêu rõ (Vieclam24h, hoặc bài Facebook ghi hạn) không bị ảnh hưởng. Đổi số ngày sẽ tính lại
+    ngay các tin đang dùng hạn ước tính.
+  </p>
+
+  <p class="status" [class.error]="failed" role="status" aria-live="polite">{{ message }}</p>
+
+  @if (settings) {
+    <form #form="ngForm" (ngSubmit)="form.valid && save()" [attr.aria-busy]="busy">
+      <p class="current">
+        Hiện tại: <strong>{{ settings.defaultExpiryDays }} ngày</strong> · cập nhật
+        {{ settings.updatedAt | date: 'dd/MM/yyyy HH:mm' }}
+      </p>
+      <fieldset [disabled]="busy">
+        <label>
+          Số ngày mặc định
+          <input
+            type="number"
+            name="days"
+            inputmode="numeric"
+            autocomplete="off"
+            [min]="min"
+            [max]="max"
+            step="1"
+            required
+            [(ngModel)]="days"
+          />
+        </label>
+        <label>
+          Lý do thay đổi
+          <input
+            type="text"
+            name="reason"
+            autocomplete="off"
+            maxlength="500"
+            required
+            placeholder="Ví dụ: tin part-time thường đủ người sau 2 tuần…"
+            [(ngModel)]="reason"
+          />
+        </label>
+        <button type="submit" [disabled]="busy || form.invalid || unchanged">
+          {{ busy ? 'Đang lưu…' : 'Lưu cài đặt' }}
+        </button>
+      </fieldset>
+    </form>
+  } @else if (!failed) {
+    <p class="status" role="status">Đang tải…</p>
+  } @else {
+    <button type="button" class="secondary-btn" (click)="load()">Thử lại</button>
+  }
+</section>

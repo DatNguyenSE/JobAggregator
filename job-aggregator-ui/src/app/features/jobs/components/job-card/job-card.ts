@@ -1,8 +1,9 @@
 import { DatePipe } from '@angular/common';
 import { Component, input, output } from '@angular/core';
+import { CompanyAvatarComponent } from '../../../../shared/components/company-avatar/company-avatar';
 import { IconComponent } from '../../../../shared/components/icon/icon';
 import { JobPost } from '../../models/job.model';
-import { formatSalary } from '../../utils/job-format';
+import { describeExpiry, formatSalary } from '../../utils/job-format';
 
 interface JobDetailItem {
   label: string;
@@ -12,7 +13,7 @@ interface JobDetailItem {
 @Component({
   selector: 'app-job-card',
   standalone: true,
-  imports: [IconComponent, DatePipe],
+  imports: [IconComponent, DatePipe, CompanyAvatarComponent],
   templateUrl: './job-card.html',
   styleUrl: './job-card.scss',
 })
@@ -24,6 +25,10 @@ export class JobCardComponent {
 
   get salary(): string {
     return formatSalary(this.job().salaryInfo);
+  }
+
+  get expiry() {
+    return describeExpiry(this.job().expiresAt, this.job().expiryIsEstimated);
   }
 
   get requirementItems(): JobDetailItem[] {
@@ -47,7 +52,9 @@ export class JobCardComponent {
 
   get hasEmployerInfo(): boolean {
     const j = this.job();
-    return Boolean(j.employerName || j.contactPhone || j.locations?.length || j.specificAddress);
+    return Boolean(
+      j.employerName || j.industry || j.contactPhone || j.locations?.length || j.specificAddress,
+    );
   }
 
   get hasRequirements(): boolean {

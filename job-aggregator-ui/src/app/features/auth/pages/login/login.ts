@@ -8,6 +8,9 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { CognitoClient, SignInStep } from '../../../../core/auth/services/cognito-client.service';
 import { authErrorMessage } from '../../../../core/auth/auth-error';
 import { AuthService } from '../../../../core/auth/services/auth.service';
+import { ThemeToggleComponent } from '../../../../layout/theme-toggle/theme-toggle';
+import { GoogleLogoComponent } from '../../../../shared/components/google-logo/google-logo';
+import { IconComponent } from '../../../../shared/components/icon/icon';
 
 type Mode =
   | 'login'
@@ -23,7 +26,14 @@ type Mode =
   | 'emailSetup';
 @Component({
   selector: 'app-login',
-  imports: [FormsModule, TotpQrComponent, OtpInputComponent],
+  imports: [
+    FormsModule,
+    TotpQrComponent,
+    OtpInputComponent,
+    IconComponent,
+    GoogleLogoComponent,
+    ThemeToggleComponent,
+  ],
   templateUrl: './login.html',
   styleUrl: './login.scss',
 })

@@ -66,7 +66,7 @@
     width: 100%;
     padding: 0.65rem 0.9rem;
     font-size: 0.92rem;
-    border: 1.5px solid var(--border-color);
+    border: 1.5px solid var(--border-strong);
     border-radius: var(--radius-sm);
     color: var(--text-main);
     background-color: var(--surface-color);
@@ -76,9 +76,13 @@
       color 0.15s ease,
       box-shadow 0.15s ease;
 
+    &:hover:not(:focus) {
+      border-color: var(--text-faint);
+    }
+
     &:focus {
       border-color: var(--primary-color);
-      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+      box-shadow: 0 0 0 4px var(--primary-light);
     }
   }
 }

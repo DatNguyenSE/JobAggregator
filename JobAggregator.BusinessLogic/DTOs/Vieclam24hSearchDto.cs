@@ -30,6 +30,16 @@ public class Vieclam24hSearchDto
     /// </summary>
     public int PageSize { get; set; } = 20;
 
+    /// <summary>
+    /// Chỉ lấy tin có nhãn nghề này (xem OccupationCatalog)
+    /// </summary>
+    public string? Occupation { get; set; }
+
+    /// <summary>
+    /// Mặc định ẩn tin đã hết hạn nộp hồ sơ; đặt true để xem cả tin hết hạn
+    /// </summary>
+    public bool IncludeExpired { get; set; }
+
     public SearchCriteriaDto ToSearchCriteria() => new()
     {
         Sources = new[] { "vieclam24h" },
@@ -37,6 +47,8 @@ public class Vieclam24hSearchDto
         Location = Location,
         JobType = JobType,
         Page = Page,
-        PageSize = PageSize
+        PageSize = PageSize,
+        Occupation = Occupation,
+        IncludeExpired = IncludeExpired
     };
 }

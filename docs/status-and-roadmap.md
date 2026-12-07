@@ -1,6 +1,6 @@
-# Hiện trạng MVP và lộ trình sau MVP
+# Hiện trạng và lộ trình
 
-Cập nhật ngày 24/11/2026. Tài liệu ghi lại phạm vi đã triển khai tại local, bằng chứng kiểm tra hiện có và thứ tự phát triển tiếp theo. Đặc tả nghiệp vụ đầy đủ nằm trong [SRS toàn hệ thống v2.2](submission/JobAggregatorMVP-SRS-Toan-He-Thong-vi-v2.2.docx).
+Cập nhật ngày 24/11/2026. Tài liệu ghi lại phạm vi đã triển khai tại local, bằng chứng kiểm tra hiện có và thứ tự phát triển tiếp theo. Đặc tả nghiệp vụ: [SPEC](SPEC.md). Bản Word đầy đủ: [SRS toàn hệ thống v2.2](submission/JobAggregatorMVP-SRS-Toan-He-Thong-vi-v2.2.docx).
 
 ## Chức năng đã có ở local
 
@@ -31,7 +31,7 @@ Google có thể đã tạo danh tính trong Cognito trước khi ứng dụng t
 - [ ] Chạy một lượt Facebook mới từ giao diện. Xác nhận tin hợp lệ vào `JobPosts` và xuất hiện trong **Tin tôi đã cào** của chủ lượt. Cào lại và thử với tài khoản thứ hai để kiểm tra liên kết riêng, tin dùng chung.
 - [ ] Kiểm tra trên trình duyệt việc mở, lưu, tải lại và đổi tài khoản ngay trên trang hồ sơ. Kiểm tra cả tài khoản Free và Pro hết hạn.
 - [ ] Kiểm tra hết quota, cào lại nhóm đã dùng, đổi ngày theo giờ Việt Nam và lượt Vieclam24h. Đối chiếu số liệu giao diện với PostgreSQL.
-- [ ] Kiểm tra cấu hình release của Angular, đăng nhập Cognito thật, route REST trong SAM và migration trên đúng database của môi trường đích. Sau khi triển khai, chạy lại các luồng chính qua API Gateway và worker. Xem [hướng dẫn local](local-development.md) và [hướng dẫn phát hành](dev-to-prod.md).
+- [ ] Kiểm tra cấu hình release của Angular, đăng nhập Cognito thật, route REST trong SAM và migration trên đúng database của môi trường đích. Sau khi triển khai, chạy lại các luồng chính qua API Gateway và worker. Xem [hướng dẫn local](operations/local-development.md) và [hướng dẫn phát hành](operations/release-guide.md).
 
 ## Lộ trình sau khi MVP ổn định
 

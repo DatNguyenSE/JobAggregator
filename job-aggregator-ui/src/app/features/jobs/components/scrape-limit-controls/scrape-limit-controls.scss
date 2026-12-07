@@ -37,7 +37,11 @@
     -webkit-appearance: none;
     border: none;
     border-radius: 999px;
-    background: var(--border-color);
+    background: linear-gradient(
+      to right,
+      var(--primary-color) var(--fill, 0%),
+      var(--border-strong) var(--fill, 0%)
+    );
     accent-color: var(--primary-color);
     cursor: pointer;
     &::-webkit-slider-thumb {
@@ -48,6 +52,13 @@
       border-radius: 50%;
       background: var(--primary-color);
       box-shadow: var(--shadow-md);
+      transition: transform 0.15s ease;
+    }
+    &:hover::-webkit-slider-thumb {
+      transform: scale(1.15);
+    }
+    &:active::-webkit-slider-thumb {
+      transform: scale(1.25);
     }
     &::-moz-range-thumb {
       width: 16px;
@@ -97,6 +108,8 @@
     color: var(--text-main);
     &:hover:not(:disabled) {
       background: var(--surface-alt);
+      border-color: var(--primary-color);
+      color: var(--primary-color);
     }
   }
   .main-scrape-btn {
@@ -104,8 +117,10 @@
     min-width: 200px;
     background: var(--primary-color);
     color: var(--on-primary);
+    box-shadow: 0 6px 16px -6px var(--primary-color);
     &:hover:not(:disabled) {
       background: var(--primary-hover);
+      transform: translateY(-1px);
     }
   }
   .action-notice {

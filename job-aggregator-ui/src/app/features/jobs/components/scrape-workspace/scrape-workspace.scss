@@ -3,94 +3,9 @@
 // ═══════════════════════════════════════════════════════════════════════════
 
 .job-container {
-  max-width: 1060px;
+  max-width: var(--content-max);
   margin: 1.5rem auto 3.5rem;
   padding: 0 1.25rem;
-}
-
-// ── PRO USAGE BANNER ────────────────────────────────────────────────────────
-.pro-usage-banner {
-  max-width: 1060px;
-  margin: 1.25rem auto 0;
-  padding: 0.9rem 1.25rem;
-  background: var(--primary-light);
-  border: 1px solid var(--primary-soft);
-  border-radius: var(--radius-md);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  flex-wrap: wrap;
-
-  .banner-left {
-    display: flex;
-    align-items: center;
-    gap: 1rem;
-    flex: 1;
-    min-width: 280px;
-
-    .banner-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.35rem;
-      background: var(--primary-color);
-      color: var(--on-primary);
-      padding: 0.3rem 0.65rem;
-      border-radius: 9999px;
-      font-size: 0.78rem;
-      font-weight: 700;
-      letter-spacing: 0.02em;
-      white-space: nowrap;
-
-      .badge-icon {
-        font-size: 0.85rem;
-      }
-    }
-
-    .banner-content {
-      .banner-headline {
-        font-size: 0.92rem;
-        color: var(--text-main);
-        font-weight: 500;
-
-        strong {
-          color: var(--primary-hover);
-          font-weight: 700;
-        }
-
-        .dot-separator {
-          margin: 0 0.35rem;
-          color: var(--text-faint);
-        }
-      }
-
-      .banner-subtext {
-        font-size: 0.78rem;
-        color: var(--text-muted);
-        margin: 0.15rem 0 0 0;
-      }
-    }
-  }
-
-  .banner-right {
-    .reset-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.35rem;
-      font-size: 0.78rem;
-      font-weight: 500;
-      color: var(--success-text);
-      background: rgba(16, 185, 129, 0.12);
-      border: 1px solid rgba(16, 185, 129, 0.25);
-      padding: 0.25rem 0.65rem;
-      border-radius: 9999px;
-      white-space: nowrap;
-
-      svg {
-        color: var(--success-text);
-      }
-    }
-  }
 }
 
 // ── WORKSPACE HERO ─────────────────────────────────────────────────────────
@@ -118,19 +33,24 @@
 .search-panel {
   background: var(--surface-color);
   border-radius: var(--radius-lg);
-  box-shadow:
-    0 4px 20px -2px rgba(15, 23, 42, 0.06),
-    0 2px 6px -1px rgba(15, 23, 42, 0.04);
-  border: 1px solid var(--border-color);
+  box-shadow: var(--shadow-md);
+  border: 1.5px solid var(--border-strong);
   overflow: hidden;
   margin-bottom: 2rem;
-  transition: border-color 0.2s ease;
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+
+  &:focus-within {
+    box-shadow: var(--shadow-lg);
+  }
 }
 
 // ── SEGMENTED TAB SWITCHER ─────────────────────────────────────────────────
 .tab-switcher {
   display: flex;
   background: var(--surface-alt);
+  border: 1px solid var(--border-color);
   padding: 5px;
   border-radius: var(--radius-md);
   margin: 1.25rem 1.5rem 0.5rem;
@@ -147,7 +67,7 @@
     font-weight: 500;
     color: var(--text-muted);
     background: transparent;
-    border: none;
+    border: 1.5px solid transparent;
     border-radius: var(--radius-sm);
     cursor: pointer;
     transition:
@@ -164,14 +84,78 @@
       background: var(--surface-color);
       color: var(--primary-color);
       font-weight: 600;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-      transform: none;
+      border: 1.5px solid var(--primary-color);
+      box-shadow: var(--shadow-sm);
     }
 
     &:hover:not(.active) {
-      background: rgba(255, 255, 255, 0.5);
+      background: var(--surface-color);
       color: var(--text-main);
-      transform: none;
     }
   }
+}
+
+// ── Entrance + interaction ─────────────────────────────────────────────────
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.workspace-header,
+.search-panel {
+  animation: rise-in 0.35s ease both;
+}
+
+.search-panel {
+  animation-delay: 0.05s;
+}
+
+.tab-switcher .tab-btn:hover:not(.active):not(:disabled) {
+  background: var(--surface-color);
+}
+// ── Single-source header (replaces the two tabs) ───────────────────────────
+.source-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 1.25rem 1.5rem 0.25rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--border-color);
+
+  h3 {
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 700;
+  }
+
+  p {
+    margin: 2px 0 0;
+    color: var(--text-muted);
+    font-size: 0.85rem;
+  }
+}
+
+.source-mark {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 12px;
+  background: var(--sage-ink);
+  color: var(--surface-color);
+  font-size: 0.95rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.source-head.fb .source-mark {
+  background: #1877f2;
+  color: #fff;
 }

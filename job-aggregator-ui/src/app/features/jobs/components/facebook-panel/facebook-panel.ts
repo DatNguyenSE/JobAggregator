@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, input, model, output } from '@angular/core';
+import { Component, computed, input, model, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { FacebookGroup } from '../../models/job.model';
 import { buildFacebookGroupSearchUrl } from '../../services/facebook-url';
@@ -25,7 +25,7 @@ export class FacebookPanelComponent {
 
   readonly fbSearchText = model('');
   readonly showScrapeForm = model(false);
-  readonly facebookGroupUrl = model('https://www.facebook.com/groups/sinhvientimvieclamthem/');
+  readonly facebookGroupUrl = model('');
   readonly facebookGroupSearchKeyword = model('');
   readonly facebookUrlError = model('');
 
@@ -33,8 +33,33 @@ export class FacebookPanelComponent {
   readonly selectGroup = output<FacebookGroup>();
   readonly newGroup = output<void>();
   readonly searchSaved = output<void>();
+  readonly changeGroup = output<void>();
 
   showFacebookHistory = false;
+
+  /** Lets the user reopen the saved-group list while filling in the new-group form. */
+  readonly catalogExpanded = signal(false);
+
+  /** True while the user is adding a brand-new group (no saved group selected). */
+  readonly newGroupMode = computed(
+    () => this.canScrape() && this.showScrapeForm() && !this.selectedGroup(),
+  );
+
+  /** Switches a selected group between searching saved jobs and fetching new ones. */
+  chooseMode(fetchNew: boolean): void {
+    this.showScrapeForm.set(fetchNew && this.canScrape());
+  }
+
+  openNewGroup(): void {
+    this.catalogExpanded.set(false);
+    this.newGroup.emit();
+  }
+
+  backToCatalog(): void {
+    this.catalogExpanded.set(false);
+    this.facebookUrlError.set('');
+    this.showScrapeForm.set(false);
+  }
 
   get facebookGroupSearchUrl(): string | null {
     return buildFacebookGroupSearchUrl(this.facebookGroupUrl(), this.facebookGroupSearchKeyword());

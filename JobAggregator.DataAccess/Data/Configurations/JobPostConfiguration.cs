@@ -12,6 +12,8 @@ internal sealed class JobPostConfiguration : IEntityTypeConfiguration<JobPost>
             .HasForeignKey(j => j.FacebookGroupId).OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(j => new { j.FacebookGroupId, j.PostedDate, j.Id });
         builder.HasIndex(j => new { j.Platform, j.PostedDate, j.Id });
+        builder.HasIndex(j => j.ExpiresAt);
+        builder.Property(j => j.EmployerLogoUrl).HasMaxLength(500);
         builder
             .HasOne(j => j.SearchKeyword)
             .WithMany(k => k.JobPosts)

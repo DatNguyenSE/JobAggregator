@@ -4,6 +4,7 @@ export interface ScrapedJobItem {
   platform: string;
   groupName: string | null;
   employerName: string | null;
+  employerLogoUrl?: string | null;
   location: string | null;
   salaryInfo: string | null;
   sourceUrl: string | null;
@@ -26,6 +27,8 @@ export interface JobPost {
   requirements?: string;
   location?: string;
   employerName?: string;
+  /** Employer logo (HTTPS). Absent when the source has none. */
+  employerLogoUrl?: string | null;
   contactPhone?: string;
   specificAddress?: string;
   locations?: Array<{ province?: string; district?: string; exactAddress?: string }>;
@@ -44,6 +47,13 @@ export interface JobPost {
   workingFormat?: string;
   ageRequirement?: string;
   experience?: string;
+  /** Up to three labels from the shared occupation catalog. */
+  occupations?: string[];
+  /** The employer's industry (Vieclam24h only). */
+  industry?: string | null;
+  /** Application deadline (ISO, UTC). `expiryIsEstimated` is true when it is posting date + the admin-set default. */
+  expiresAt?: string | null;
+  expiryIsEstimated?: boolean;
 }
 
 // Dedicated DTOs for Vieclam24h
@@ -61,6 +71,8 @@ export interface Vieclam24hSearchDto {
   jobType?: string;
   page?: number;
   pageSize?: number;
+  occupation?: string;
+  includeExpired?: boolean;
 }
 
 // Dedicated DTOs for Facebook Groups
@@ -76,6 +88,13 @@ export interface FacebookSearchDto {
   keyword?: string;
   page?: number;
   pageSize?: number;
+  occupation?: string;
+  includeExpired?: boolean;
+}
+
+export interface OccupationCount {
+  name: string;
+  count: number;
 }
 
 // Legacy / Internal shared DTO
@@ -95,6 +114,9 @@ export interface SearchCriteriaDto {
   // Facebook Groups scraper (apify/facebook-groups-scraper)
   FacebookGroupUrl?: string;
   FacebookSearchKeyword?: string;
+  // Stored-job search only
+  Occupation?: string;
+  IncludeExpired?: boolean;
 }
 
 export interface JobSearchResponse {
@@ -146,4 +168,33 @@ export interface RunHistoryResponse {
   runs: RunHistoryItem[];
   page: number;
   hasMore: boolean;
+}
+
+/** One scrape run in the usage history. `usedGroupSlot` is true when it consumed a daily Facebook group slot. */
+export interface UsageRunItem {
+  id: string;
+  platform: string;
+  groupName: string | null;
+  keyword: string | null;
+  location: string | null;
+  createdAt: string;
+  status: JobSearchResponse['status'];
+  requestedLimit: number;
+  fetchedCount: number;
+  insertedCount: number;
+  updatedCount: number;
+  usedGroupSlot: boolean;
+}
+
+/** Runs of one Vietnam-time day; `date` is yyyy-MM-dd. */
+export interface UsageDay {
+  date: string;
+  groupSlotsUsed: number;
+  newJobs: number;
+  updatedJobs: number;
+  runs: UsageRunItem[];
+}
+
+export interface UsageResponse {
+  days: UsageDay[];
 }

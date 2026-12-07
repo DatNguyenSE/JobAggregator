@@ -1,6 +1,6 @@
 # 🌟 JobAggregatorMVP — Hệ Thống Tổng Hợp Việc Làm Đa Nguồn
 
-> **Nền tảng thu thập, bóc tách cấu trúc bằng GenAI và tìm kiếm việc làm từ đa kênh (Vieclam24h, Nhóm Facebook, Chotot) trên giao diện Web Angular và cơ sở dữ liệu PostgreSQL (Local & Amazon RDS).**
+> **Nền tảng thu thập, bóc tách cấu trúc bằng GenAI và tìm kiếm việc làm từ đa kênh (Vieclam24h, Nhóm Facebook) trên giao diện Web Angular và cơ sở dữ liệu PostgreSQL (Local & Amazon RDS).**
 
 [![.NET 8](https://img.shields.io/badge/.NET-8.0-purple.svg)](https://dotnet.microsoft.com/)
 [![Angular](https://img.shields.io/badge/Angular-20-red.svg)](https://angular.dev/)
@@ -54,7 +54,7 @@ flowchart TD
     UI -.->|8. Tự cập nhật giao diện| API
 ```
 
-> 👉 **Xem tài liệu kiến trúc Serverless chi tiết trên AWS Cloud tại:** [**`docs/submission/JobAggregatorMVP.md`**](docs/submission/JobAggregatorMVP.md)
+> 👉 **Đặc tả và kiến trúc chi tiết:** [**`docs/SPEC.md`**](docs/SPEC.md) · [Luồng cào Facebook](docs/architecture/facebook-scrape-flow.md)
 
 </details>
 
@@ -79,7 +79,7 @@ Dự án hiện tại được cấu hình để **chạy PostgreSQL ở Local t
    }
    ```
    *(Sửa lại `Username` và `Password` đúng với tài khoản PostgreSQL trên máy của bạn).*
-2. Chạy lệnh tự động tạo 13 bảng dữ liệu:
+2. Chạy lệnh áp dụng các migration và tạo bảng dữ liệu:
    ```powershell
    dotnet ef database update --project JobAggregator.DataAccess --startup-project JobAggregator.Presentation
    ```
@@ -93,7 +93,7 @@ cd JobAggregator.Presentation
 dotnet run --launch-profile http
 ```
 * **Địa chỉ Backend:** `http://localhost:5233`
-* **Đặc quyền Dev:** Tự động kích hoạt tài khoản **`Dev Admin (Local)`** có sẵn quyền `Admin` và gói `Pro` (hạn 1 năm), không cần đăng nhập Cognito.
+* **Xác thực:** Giao diện đăng nhập qua Cognito. Để gọi API bằng công cụ mà không có phiên Cognito, bật `Auth__EnableLocalDevTokens=true` rồi dùng token thử (xem [`docs/operations/local-development.md`](docs/operations/local-development.md)).
 
 ---
 
@@ -104,7 +104,7 @@ cd job-aggregator-ui
 npm start
 ```
 * **Địa chỉ Frontend:** `http://localhost:4200`
-* Mở trình duyệt, web sẽ tự động vào thẳng trang việc làm [**`/jobs`**](http://localhost:4200/jobs).
+* Mở trình duyệt và đăng nhập. Trang tìm kiếm và cào là [**`/scrape`**](http://localhost:4200/scrape) (đường dẫn cũ `/jobs` chuyển hướng về đây).
 
 ---
 
@@ -112,7 +112,7 @@ npm start
 
 | Tính năng | Thao tác trên giao diện | Cơ chế hoạt động ngầm |
 | :--- | :--- | :--- |
-| **🔍 Tìm kiếm việc làm** | Vào `/jobs`, chọn tỉnh/thành hoặc gõ từ khóa (vd: `sale`, `developer`) ➔ Bấm **Tìm kiếm**. | API gọi trực tiếp vào bảng `JobPosts` trên PostgreSQL, trả kết quả tức thì. |
+| **🔍 Tìm kiếm việc làm** | Vào `/scrape`, chọn tỉnh/thành hoặc gõ từ khóa (vd: `sale`, `developer`) ➔ Bấm **Tìm kiếm**. | API gọi trực tiếp vào bảng `JobPosts` trên PostgreSQL, trả kết quả tức thì. |
 | **🕷️ Cào việc từ Vieclam24h** | Chọn nguồn **Việc Làm 24h**, gõ từ khóa và số lượng bài ➔ Bấm **Cào việc làm**. | C# cào trực tiếp từ HTML/Next.js của Vieclam24h, bóc tách và lưu vào DB. |
 | **👥 Cào việc từ Facebook** | Chọn nguồn **Facebook**, chọn một nhóm trong danh sách ➔ Bấm **Cào việc làm**. | C# gọi Apify Actor lấy bài viết ➔ Claude 3 Haiku bóc tách và lưu DB. |
 | **📜 Xem lịch sử cào** | Truy cập đường dẫn `/history`. | Hiển thị danh sách các lần cào trước đó kèm số bài thành công/thất bại. |
@@ -137,24 +137,17 @@ JobAggregatorMVP/
 
 ---
 
-## 📖 6. Mục Lục Tài Liệu Chi Tiết (`/docs`)
+## 📖 6. Mục Lục Tài Liệu (`/docs`)
 
-Toàn bộ tài liệu chuyên sâu được phân loại khoa học trong thư mục [**`docs/`**](docs):
+Bắt đầu từ [**`docs/SPEC.md`**](docs/SPEC.md), đặc tả tổng quát và là nguồn sự thật về nghiệp vụ. Bản đồ đầy đủ ở [`docs/README.md`](docs/README.md).
 
-### 🛠️ Kỹ thuật & Môi trường:
-* [**`docs/local-development.md`**](docs/local-development.md): Chi tiết cấu hình kết nối PostgreSQL Local, cổng mạng, biến môi trường và cách debug chuyên sâu ở Local.
-* [**`docs/dev-to-prod.md`**](docs/dev-to-prod.md): Bản đồ chuyển đổi giữa môi trường Local và AWS Cloud (Checklist deploy SAM).
-* [**`docs/project-status.md`**](docs/project-status.md): Báo cáo tiến độ các hạng mục đã hoàn thành và việc chuẩn bị làm.
-
-### 🏛️ Thiết kế & Đặc tả nghiệp vụ:
-* [**`docs/submission/JobAggregatorMVP.md`**](docs/submission/JobAggregatorMVP.md): Đặc tả yêu cầu phần mềm (SRS) và phân tích các trường hợp sử dụng với Amazon RDS for PostgreSQL.
-* [**`docs/architecture/facebook-flow.md`**](docs/architecture/facebook-flow.md): Sơ đồ chi tiết giải thuật cào Facebook, băm Content Hash và Bedrock Multimodal Vision.
-* [**`docs/architecture/google-oauth-setup.md`**](docs/architecture/google-oauth-setup.md): Hướng dẫn cấu hình Google Client ID & Secret liên kết AWS Cognito.
-* [**`docs/architecture/admin-status-contract.md`**](docs/architecture/admin-status-contract.md): Hợp đồng API chi tiết cho chức năng Khóa / Mở khóa tài khoản.
-
-### 📦 Lưu trữ & Kế hoạch cũ:
-* [**`docs/archive/deploy-history-steps.md`**](docs/archive/deploy-history-steps.md): Tổng hợp danh sách kịch bản test thủ công qua các đợt phát triển.
-* [**`docs/archive/legacy-plans.md`**](docs/archive/legacy-plans.md): Kế hoạch ban đầu về phân chia hàng đợi và gói cước.
+| Nhóm | Tài liệu |
+| :--- | :--- |
+| Đặc tả | [`docs/SPEC.md`](docs/SPEC.md) |
+| Tiến độ | [`docs/status-and-roadmap.md`](docs/status-and-roadmap.md): hiện trạng, việc cần kiểm tra trước phát hành, lộ trình |
+| Kiến trúc | [`facebook-scrape-flow.md`](docs/architecture/facebook-scrape-flow.md), [`google-oauth-setup.md`](docs/architecture/google-oauth-setup.md), [`admin-account-status-api.md`](docs/architecture/admin-account-status-api.md) |
+| Vận hành | [`local-development.md`](docs/operations/local-development.md), [`release-guide.md`](docs/operations/release-guide.md) |
+| Lưu trữ | [`docs/archive/`](docs/archive) |
 
 ---
 

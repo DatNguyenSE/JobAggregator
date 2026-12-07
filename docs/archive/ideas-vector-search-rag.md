@@ -1,4 +1,6 @@
-# Ý tưởng: Vector Search, Hybrid Search và RAG cho JobAggregatorMVP
+# Ý tưởng: Vector Search, Hybrid Search và RAG (lưu trữ)
+
+> Ý tưởng chưa triển khai. Lộ trình hiện tại: [Hiện trạng và lộ trình](../status-and-roadmap.md).
 
 Ngày ghi nhận: 11/09/2026.
 

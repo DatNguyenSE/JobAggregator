@@ -19,26 +19,32 @@ public static class PlanAdminEndpoints
             .RequireAuthorization("Admin")
             .WithTags("Admin Management");
 
-        admin.MapGet("/users", async (int? page, AppDbContext db, IConfiguration config, CancellationToken ct) => {
+        admin.MapGet("/users", async (int? page, AppDbContext db, IConfiguration config, CancellationToken ct, ILogger<AppDbContext> logger) => {
             var number = Math.Clamp(page ?? 1, 1, 10000);
             var users = await db.AppUsers.AsNoTracking().Where(u => !db.AccountIdentities.Any(i => i.CognitoSub == u.CognitoSub)).OrderByDescending(u => u.CreatedAt).ThenBy(u => u.Id)
                 .Skip((number - 1) * 20).Take(21).Select(u => new {
                     id = u.Id, displayName = u.DisplayName, cognitoSub = u.CognitoSub, status = u.Status.ToString(),
                     subscription = db.UserSubscriptions.Where(s => s.AppUserId == u.Id).Select(s => new {s.PlanCode,s.ExpiresAt,s.Version}).FirstOrDefault(),
-                    statusVersion = 1,
-                    statusSync = new { state = "Synced", operationId = (string?)null, desiredStatus = (string?)null, updatedAt = (string?)null, errorCode = (string?)null, message = (string?)null },
-                    statusActions = new { canSuspend = u.Status == AppUserStatus.Active, canActivate = u.Status == AppUserStatus.Suspended, canRetrySync = false, blockedReason = (string?)null }
                 }).ToListAsync(ct);
-            var emails = await AdminUserEmails.ReadAsync(users.Take(20).Select(u => u.cognitoSub), config, ct);
-            return Results.Ok(new { users = users.Take(20).Select(u => new {
+            var page20 = users.Take(20).ToList();
+            var emails = await AdminUserEmails.ReadAsync(page20.Select(u => u.cognitoSub), config, ct, logger);
+            var syncByUser = await SyncStatusView.LoadAsync(db, page20.Select(u => u.id), ct);
+            return Results.Ok(new { users = page20.Select(u => new {
                 u.id, u.displayName, u.cognitoSub, u.status, u.subscription,
                 email = emails.GetValueOrDefault(u.cognitoSub),
-                u.statusVersion, u.statusSync, u.statusActions
+                statusVersion = 1,
+                statusSync = syncByUser.GetValueOrDefault(u.id, SyncStatusView.Synced),
+                statusActions = new {
+                    canSuspend = u.status == nameof(AppUserStatus.Active),
+                    canActivate = u.status == nameof(AppUserStatus.Suspended),
+                    canRetrySync = syncByUser.GetValueOrDefault(u.id, SyncStatusView.Synced).state == "Failed",
+                    blockedReason = (string?)null,
+                }
             }), page = number, hasMore = users.Count > 20 });
         })
         .WithSummary("Danh sách người dùng hệ thống")
         .WithDescription("Lấy danh sách người dùng phân trang kèm thông tin gói cước và trạng thái tài khoản.");
-        
+
         admin.MapPut("/users/{id:guid}/status", async (Guid id, StatusUpdate input, HttpContext context, AppDbContext db, IConfiguration config) => {
             if (input.Status is not ("Active" or "Suspended") || string.IsNullOrWhiteSpace(input.Reason) || input.Reason.Trim().Length > 500)
                 return Results.BadRequest(new {message="Trạng thái hoặc lý do không hợp lệ."});
@@ -80,33 +86,56 @@ public static class PlanAdminEndpoints
             db.AdminAudits.Add(Audit(context,"account.status.update",id.ToString(),input.Reason,before,after));
             await db.SaveChangesAsync(context.RequestAborted);
 
-            foreach(var identitySub in targetIdentities) {
-                try {
-                    if (input.Status == "Suspended")
-                        await cognitoClient.AdminDisableUserAsync(new AdminDisableUserRequest { UserPoolId = userPoolId, Username = identitySub }, context.RequestAborted);
-                    else
-                        await cognitoClient.AdminEnableUserAsync(new AdminEnableUserRequest { UserPoolId = userPoolId, Username = identitySub }, context.RequestAborted);
-                } catch (Exception ex) {
-                    return Results.Json(new {code="cognito_sync_failed",message="Đồng bộ Cognito thất bại: " + ex.Message}, statusCode: 500);
-                }
-            }
-            
+            // DB status above is already committed and authoritative (enforced by AccountIdentityMiddleware
+            // regardless of Cognito). The loop below tries to mirror it onto each identity but, unlike
+            // before, a failure on one identity no longer aborts the request or hides the others' outcome:
+            // each result is recorded so an admin can see and retry exactly what is missing.
+            await SyncStatusView.ApplyAndRecordAsync(db, cognitoClient, userPoolId, id, targetIdentities,
+                input.Status, context.RequestAborted);
+
             await tx.CommitAsync(context.RequestAborted);
             var subscription = await db.UserSubscriptions.Where(s => s.AppUserId == id).Select(s => new {s.PlanCode,s.ExpiresAt,s.Version}).FirstOrDefaultAsync();
-            
+            var statusSync = await SyncStatusView.LoadOneAsync(db, id, context.RequestAborted);
+
             return Results.Ok(new {
                 operationId = Guid.NewGuid().ToString(),
                 replayed = false,
                 user = new {
                     id = targetUser.Id, displayName = targetUser.DisplayName, cognitoSub = targetUser.CognitoSub, status = targetUser.Status.ToString(), subscription,
                     statusVersion = 1,
-                    statusSync = new { state = "Synced", operationId = (string?)null, desiredStatus = (string?)null, updatedAt = (string?)null, errorCode = (string?)null, message = (string?)null },
-                    statusActions = new { canSuspend = targetUser.Status == AppUserStatus.Active, canActivate = targetUser.Status == AppUserStatus.Suspended, canRetrySync = false, blockedReason = (string?)null }
+                    statusSync,
+                    statusActions = new { canSuspend = targetUser.Status == AppUserStatus.Active, canActivate = targetUser.Status == AppUserStatus.Suspended, canRetrySync = statusSync.state == "Failed", blockedReason = (string?)null }
                 }
             });
         })
         .WithSummary("Khóa hoặc mở khóa tài khoản người dùng")
         .WithDescription("Cập nhật trạng thái người dùng (Active / Suspended) và đồng bộ trực tiếp sang AWS Cognito.");
+
+        admin.MapPost("/users/{id:guid}/status/retry-sync", async (Guid id, HttpContext context, AppDbContext db, IConfiguration config) => {
+            var userPoolId = config["Cognito:UserPoolId"];
+            if (string.IsNullOrEmpty(userPoolId)) return Results.StatusCode(500);
+            var targetUser = await db.AppUsers.SingleOrDefaultAsync(u => u.Id == id, context.RequestAborted);
+            if (targetUser == null) return Results.NotFound();
+
+            using var cognitoClient = new AmazonCognitoIdentityProviderClient();
+            await using var tx = await db.Database.BeginTransactionAsync(context.RequestAborted);
+            await db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock(hashtextextended({id.ToString()}, 0))",context.RequestAborted);
+
+            // Only the identities Cognito has not yet caught up on, so a success already recorded is
+            // never re-sent, and the DB status (set by the original request) is never re-derived here.
+            var failing = await db.IdentitySyncStates
+                .Where(s => s.AppUserId == id && s.Status == IdentitySyncStatus.Failed)
+                .Select(s => s.CognitoSub).ToListAsync(context.RequestAborted);
+            if (failing.Count == 0)
+                return Results.Ok(await SyncStatusView.LoadOneAsync(db, id, context.RequestAborted));
+
+            await SyncStatusView.ApplyAndRecordAsync(db, cognitoClient, userPoolId, id, failing,
+                targetUser.Status.ToString(), context.RequestAborted);
+            await tx.CommitAsync(context.RequestAborted);
+            return Results.Ok(await SyncStatusView.LoadOneAsync(db, id, context.RequestAborted));
+        })
+        .WithSummary("Thử đồng bộ lại trạng thái khóa/mở với Cognito")
+        .WithDescription("Gọi lại Cognito chỉ cho các danh tính (email hoặc Google đã liên kết) chưa đồng bộ được; không đổi trạng thái DB.");
 
         admin.MapGet("/policies", async (AppDbContext db, CancellationToken ct) =>
             Results.Ok(await db.PlanPolicies.AsNoTracking().OrderBy(p => p.Code).ToListAsync(ct)))
@@ -151,7 +180,7 @@ public static class PlanAdminEndpoints
         .WithSummary("Cập nhật thông số chính sách gói Pro")
         .WithDescription("Điều chỉnh giới hạn số group Facebook và số bài viết tối đa mỗi lần quét cho gói Pro.");
     }
-    private static AdminAudit Audit(HttpContext context,string action,string target,string reason,string before,string after) => new() {
+    internal static AdminAudit Audit(HttpContext context,string action,string target,string reason,string before,string after) => new() {
         ActorSub=context.User.FindFirst("sub")!.Value,Action=action,Target=target,Reason=reason.Trim(),BeforeJson=before,AfterJson=after
     };
 }

@@ -6,7 +6,7 @@ namespace JobAggregator.Presentation.Auth;
 internal static class GoogleAccountCollision
 {
     public static async Task<(string Email, bool HasPasswordAccount)?> CheckAsync(string sub,
-        IConfiguration configuration, CancellationToken cancellationToken)
+        IConfiguration configuration, CancellationToken cancellationToken, ILogger? logger = null)
     {
         var pool = configuration["Cognito:UserPoolId"];
         if (string.IsNullOrWhiteSpace(pool) || !Guid.TryParse(sub, out _)) return null;
@@ -28,18 +28,29 @@ internal static class GoogleAccountCollision
 
         async Task<UserType?> FindAsync(string filter, Func<UserType, bool> matches)
         {
-            string? next = null;
-            do
+            try
             {
-                var response = await client.ListUsersAsync(new ListUsersRequest
+                string? next = null;
+                do
                 {
-                    UserPoolId = pool, Filter = filter, PaginationToken = next,
-                }, deadline.Token);
-                var found = response.Users.FirstOrDefault(matches);
-                if (found is not null) return found;
-                next = response.PaginationToken;
-            } while (!string.IsNullOrEmpty(next));
-            return null;
+                    var response = await client.ListUsersAsync(new ListUsersRequest
+                    {
+                        UserPoolId = pool, Filter = filter, PaginationToken = next,
+                    }, deadline.Token);
+                    var found = response.Users.FirstOrDefault(matches);
+                    if (found is not null) return found;
+                    next = response.PaginationToken;
+                } while (!string.IsNullOrEmpty(next));
+                return null;
+            }
+            // The caller treats "could not check" (null) and "no collision" (null) the same way by
+            // design, but a misconfigured AWS account/region should be visible in logs, not silent.
+            catch (AmazonCognitoIdentityProviderException ex)
+            {
+                logger?.LogWarning(ex, "Could not query Cognito for Google account collision (pool {Pool}): {ErrorCode}",
+                    pool, ex.ErrorCode);
+                throw;
+            }
         }
     }
 

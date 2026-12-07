@@ -1,0 +1,73 @@
+<main class="acct-page">
+  <h1 class="acct-title">Lịch sử sử dụng</h1>
+  <p class="acct-lead">
+    Mỗi lượt lấy tin bạn đã chạy: ngày nào, ở đâu, lấy được bao nhiêu tin và có tốn suất nhóm không.
+  </p>
+  <app-account-tabs />
+
+  <div class="toolbar">
+    <p class="summary">
+      @if (!loading() && !error()) {
+        {{ totals().runs }} lượt · {{ totals().slots }} suất nhóm · {{ totals().newJobs }} tin mới trong {{ range() }} ngày qua
+      }
+    </p>
+    <label class="range">
+      <span class="visually-hidden">Khoảng thời gian</span>
+      <select [value]="range()" (change)="load(+$any($event.target).value)">
+        <option value="7">7 ngày qua</option>
+        <option value="30">30 ngày qua</option>
+        <option value="90">90 ngày qua</option>
+      </select>
+    </label>
+  </div>
+
+  @if (loading()) {
+    <p class="state" role="status">Đang tải lịch sử…</p>
+  } @else if (error()) {
+    <p class="acct-notice error" role="alert">{{ error() }}</p>
+    <div class="acct-actions"><button type="button" class="acct-btn" (click)="load()">Thử lại</button></div>
+  } @else if (!days().length) {
+    <p class="state">
+      Chưa có lượt lấy tin nào trong khoảng này.
+      <a class="acct-link" routerLink="/scrape">Bắt đầu lấy tin</a>
+    </p>
+  } @else {
+    @for (day of days(); track day.date) {
+      <section class="day">
+        <header class="day-head">
+          <h2>{{ dayLabel(day.date) }}</h2>
+          <p>
+            {{ day.groupSlotsUsed }} suất nhóm · {{ day.newJobs }} tin mới · {{ day.updatedJobs }} cập
+            nhật
+          </p>
+        </header>
+        <ul class="runs">
+          @for (run of day.runs; track run.id) {
+            <li class="run">
+              <time class="time" [attr.datetime]="run.createdAt">{{
+                run.createdAt | date: 'HH:mm' : '+0700'
+              }}</time>
+              <div class="what">
+                <strong [title]="target(run)">{{ target(run) }}</strong>
+                <span>{{ detail(run) }}</span>
+              </div>
+              <div class="result">
+                <span>
+                  Đọc {{ run.fetchedCount }}/{{ run.requestedLimit }} bài ·
+                  <b>{{ run.insertedCount }} tin mới</b> · {{ run.updatedCount }} cập nhật
+                </span>
+                <span class="meta">
+                  <span class="status" [class]="run.status">{{ statusText(run.status) }}</span>
+                  <span class="slot" [class.used]="run.usedGroupSlot">{{ slotNote(run) }}</span>
+                </span>
+              </div>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+    <p class="foot">
+      <a class="acct-link" routerLink="/my-scraped-jobs">Xem các tin bạn đã cào →</a>
+    </p>
+  }
+</main>

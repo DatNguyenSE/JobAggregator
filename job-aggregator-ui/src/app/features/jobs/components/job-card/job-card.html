@@ -5,6 +5,12 @@
 
   <!-- Card Header -->
   <div class="card-header" (click)="toggled.emit()">
+    <app-company-avatar
+      class="card-logo"
+      [name]="job().employerName"
+      [fallback]="job().title"
+      [logoUrl]="job().employerLogoUrl"
+    />
     <div class="header-main">
       <div class="title-row">
         <h3 class="job-title">{{ job().title }}</h3>
@@ -49,6 +55,10 @@
       </span>
     }
 
+    @for (label of job().occupations; track $index) {
+      <span class="meta-tag role-tag"> <app-icon name="tag" [size]="13" /> {{ label }} </span>
+    }
+
     @for (role of job().roles; track $index) {
       <span class="meta-tag role-tag"> <app-icon name="tag" [size]="13" /> {{ role }} </span>
     }
@@ -65,6 +75,12 @@
               <div class="info-item">
                 <span class="label">Đơn vị tuyển dụng:</span>
                 <span class="value">{{ job().employerName }}</span>
+              </div>
+            }
+            @if (job().industry) {
+              <div class="info-item">
+                <span class="label">Lĩnh vực công ty:</span>
+                <span class="value">{{ job().industry }}</span>
               </div>
             }
             @if (job().contactPhone) {
@@ -163,6 +179,9 @@
     <div class="date-badge">
       <app-icon name="calendar" [size]="14" />
       Đăng ngày: {{ job().postedDate ? (job().postedDate | date: 'dd/MM/yyyy') : 'Gần đây' }}
+      @if (expiry; as info) {
+        <span class="expiry-badge" [class]="info.state">{{ info.text }}</span>
+      }
     </div>
     <div class="action-buttons">
       @if (job().sourceUrl) {

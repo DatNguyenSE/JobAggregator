@@ -1,3 +1,4 @@
+import { CompanyAvatarComponent } from '../../../../shared/components/company-avatar/company-avatar';
 import { DatePipe } from '@angular/common';
 import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -8,7 +9,7 @@ import { JobService } from '../../services/job.service';
 
 @Component({
   selector: 'app-my-scraped-jobs',
-  imports: [DatePipe, RouterLink],
+  imports: [DatePipe, RouterLink, CompanyAvatarComponent],
   templateUrl: './my-scraped-jobs.html',
   styleUrl: './my-scraped-jobs.scss',
 })

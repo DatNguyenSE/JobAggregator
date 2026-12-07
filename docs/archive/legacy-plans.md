@@ -1,4 +1,6 @@
-# Lưu Trữ Kế Hoạch Cũ (Legacy Implementation Plans)
+# Kế hoạch cũ (lưu trữ)
+
+> Chỉ để tham khảo lịch sử. Nguồn sự thật hiện tại là [SPEC](../SPEC.md).
 > **Ghi chú:** Đây là bản lưu trữ tóm tắt các kế hoạch ban đầu của dự án, bao gồm:
 > - `job-aggregator-plan.md`: Kế hoạch tổng quan ban đầu (Event-Driven Architecture).
 > - `SCRAPING-REDESIGN-PLAN.md`: Kế hoạch tái thiết kế luồng cào tách biệt (Tách biệt DB search và background crawl).

@@ -12,6 +12,7 @@ namespace JobAggregator.BusinessLogic.DTOs
         public string? Requirements { get; set; }
         public string? Location { get; set; }
         public string? EmployerName { get; set; }
+        public string? EmployerLogoUrl { get; set; }
         public string? ContactPhone { get; set; }
         public string? SpecificAddress { get; set; }
 
@@ -32,6 +33,18 @@ namespace JobAggregator.BusinessLogic.DTOs
         public string WorkingFormat { get; set; } = string.Empty;
         public string AgeRequirement { get; set; } = string.Empty;
         public string Experience { get; set; } = string.Empty;
+
+        // Up to three labels from OccupationCatalog, and the employer's industry (Vieclam24h only).
+        public string[] Occupations { get; set; } = Array.Empty<string>();
+        public string? Industry { get; set; }
+
+        // Application deadline in UTC. Null means the source did not state one; ingestion then estimates it.
+        public DateTime? ExpiresAt { get; set; }
+        public bool ExpiryIsEstimated { get; set; }
+
+        // Facebook only: a deadline as written in the post. Read from the model output, never sent to clients.
+        [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        public string? ApplicationDeadline { get; set; }
 
         public string PostedDate { get; set; } = string.Empty;
     }

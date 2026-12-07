@@ -1,23 +1,35 @@
 <main class="auth-page" [class.callback-page]="mode === 'callback'">
-  <a class="brand" href="/login" aria-label="JobAggregator — đăng nhập"
-    ><span class="brand-icon" aria-hidden="true">J</span> JobAggregator</a
-  >
+  <div class="auth-theme"><app-theme-toggle /></div>
   <div class="auth-layout">
     <section class="intro" aria-labelledby="intro-title">
-      <p class="intro-kicker">Việc làm từ nhiều nguồn</p>
-      <h1 id="intro-title">Một nơi để tìm <br />công việc tiếp theo.</h1>
-      <p class="intro-copy">
-        Khám phá tin tuyển dụng từ Việc Làm 24h và các nhóm Facebook trong cùng một nơi.
-      </p>
-      <div class="source-list">
-        <div>
-          <span aria-hidden="true">24h</span>
-          <p>Việc Làm 24h<small>Tìm theo nghề và địa điểm</small></p>
-        </div>
-        <div>
-          <span aria-hidden="true">f</span>
-          <p>Facebook Groups<small>Xem tin đã lưu theo từng nhóm</small></p>
-        </div>
+      <a class="brand" href="/" aria-label="GomViec, về trang chủ">
+        <img src="logo_mark.png" alt="" width="40" height="46" />
+        <span class="brand-text">
+          <strong translate="no">GomViec</strong>
+          <small>Gom tin tuyển dụng</small>
+        </span>
+      </a>
+      <div class="intro-body">
+        <p class="intro-kicker">Việc làm từ nhiều nguồn</p>
+        <h1 id="intro-title">Gom mọi tin tuyển dụng về một nơi.</h1>
+        <p class="intro-copy">
+          Tìm việc từ Vieclam24h và các nhóm Facebook, lưu lại tin phù hợp và theo dõi ứng tuyển
+          trong cùng một giao diện.
+        </p>
+        <ul class="source-list">
+          <li>
+            <span class="source-icon"><app-icon name="briefcase" [size]="20" /></span>
+            <p>Vieclam24h<small>Tìm theo nghề và địa điểm</small></p>
+          </li>
+          <li>
+            <span class="source-icon"><app-icon name="users" [size]="20" /></span>
+            <p>Nhóm Facebook<small>Xem tin đã cào theo từng nhóm</small></p>
+          </li>
+          <li>
+            <span class="source-icon"><app-icon name="bookmark" [size]="20" /></span>
+            <p>Lưu và theo dõi<small>Giữ lại tin phù hợp để xem sau</small></p>
+          </li>
+        </ul>
       </div>
       <p class="intro-foot">Tìm kiếm rõ ràng. Lựa chọn phù hợp.</p>
     </section>
@@ -52,28 +64,18 @@
         }
       </p>
       @if (error) {
-        <div class="notice error" role="alert">{{ error }}</div>
+        <div class="notice error" role="alert">
+          <app-icon name="alert" [size]="18" /><span>{{ error }}</span>
+        </div>
       }
       @if (message) {
-        <div class="notice success" role="status">{{ message }}</div>
+        <div class="notice success" role="status">
+          <app-icon name="checkCircle" [size]="18" /><span>{{ message }}</span>
+        </div>
       }
       @if (mode === 'login' || mode === 'signup') {
         <button class="google" type="button" (click)="google()" [disabled]="busy">
-          <svg aria-hidden="true" viewBox="0 0 24 24">
-            <path
-              fill="#4285F4"
-              d="M21.6 12.2c0-.7-.1-1.5-.2-2.2H12v4.2h5.4a4.6 4.6 0 0 1-2 3v2.5h3.3c1.9-1.8 2.9-4.4 2.9-7.5Z"
-            />
-            <path
-              fill="#34A853"
-              d="M12 22c2.7 0 5-.9 6.7-2.4l-3.3-2.5c-.9.6-2 1-3.4 1-2.6 0-4.8-1.8-5.6-4.1H3v2.6A10 10 0 0 0 12 22Z"
-            />
-            <path fill="#FBBC05" d="M6.4 14a6 6 0 0 1 0-4V7.4H3a10 10 0 0 0 0 9.2L6.4 14Z" />
-            <path
-              fill="#EA4335"
-              d="M12 5.9c1.5 0 2.8.5 3.8 1.5l2.9-2.9A9.6 9.6 0 0 0 12 2a10 10 0 0 0-9 5.4L6.4 10c.8-2.3 3-4.1 5.6-4.1Z"
-            /></svg
-          >Tiếp tục với Google
+          <app-google-logo [size]="20" />Tiếp tục với Google
         </button>
         <div class="divider"><span>hoặc dùng email</span></div>
       }
@@ -87,18 +89,21 @@
               mode === 'forgot' ||
               mode === 'reset'
             ) {
-              <label for="email">Email</label
-              ><input
-                id="email"
-                name="email"
-                type="email"
-                autocomplete="username"
-                [(ngModel)]="email"
-                required
-                email
-                placeholder="ban@example.com"
-                [readOnly]="mode === 'verify' || mode === 'reset'"
-              />
+              <label for="email">Email</label>
+              <div class="field">
+                <app-icon name="mail" [size]="18" />
+                <input
+                  id="email"
+                  name="email"
+                  type="email"
+                  autocomplete="username"
+                  [(ngModel)]="email"
+                  required
+                  email
+                  placeholder="ban@example.com"
+                  [readOnly]="mode === 'verify' || mode === 'reset'"
+                />
+              </div>
             }
             @if (mode === 'totpSetup') {
               <app-totp-qr [setupUri]="setupUri" />
@@ -126,14 +131,17 @@
             }
             @if (mode === 'emailSetup') {
               <label for="setup-email">Email nhận mã xác thực</label>
-              <input
-                id="setup-email"
-                name="setupEmail"
-                type="email"
-                [(ngModel)]="setupEmail"
-                required
-                email
-              />
+              <div class="field">
+                <app-icon name="mail" [size]="18" />
+                <input
+                  id="setup-email"
+                  name="setupEmail"
+                  type="email"
+                  [(ngModel)]="setupEmail"
+                  required
+                  email
+                />
+              </div>
             }
             @if (codeField) {
               <label for="code">Mã xác nhận</label>
@@ -147,7 +155,8 @@
             }
             @if (passwordField) {
               <label for="password">{{ mode === 'login' ? 'Mật khẩu' : 'Mật khẩu mới' }}</label>
-              <div class="password-wrap">
+              <div class="field">
+                <app-icon name="lock" [size]="18" />
                 <input
                   id="password"
                   name="password"
@@ -157,12 +166,15 @@
                   required
                   [minlength]="mode === 'login' ? 1 : 12"
                   [attr.aria-describedby]="mode !== 'login' ? 'password-help' : null"
-                /><button
+                />
+                <button
                   type="button"
+                  class="reveal"
                   (click)="showPassword = !showPassword"
                   [attr.aria-label]="showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'"
+                  [attr.aria-pressed]="showPassword"
                 >
-                  {{ showPassword ? 'Ẩn' : 'Hiện' }}
+                  <app-icon [name]="showPassword ? 'eyeOff' : 'eye'" [size]="18" />
                 </button>
               </div>
               @if (mode !== 'login') {
@@ -192,9 +204,14 @@
           Chưa có tài khoản?
           <button class="text-button" (click)="change('signup')" [disabled]="busy">Đăng ký</button>
         </p>
+      } @else if (mode === 'signup') {
+        <p class="switch">
+          Đã có tài khoản?
+          <button class="text-button" (click)="change('login')" [disabled]="busy">Đăng nhập</button>
+        </p>
       } @else if (mode !== 'callback') {
         <button class="text-button secondary" (click)="change('login')" [disabled]="busy">
-          Quay lại đăng nhập
+          <app-icon name="arrowLeft" [size]="16" />Quay lại đăng nhập
         </button>
       }
       @if (sessionRetry) {
@@ -213,5 +230,5 @@
       }
     </section>
   </div>
-  <footer>JobAggregator · Kết nối bạn với cơ hội việc làm</footer>
+  <footer>GomViec · Kết nối bạn với cơ hội việc làm</footer>
 </main>

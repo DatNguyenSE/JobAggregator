@@ -27,6 +27,12 @@ export class App implements OnInit {
     }
   }
 
+  /** The sign-in pages carry their own brand and theme toggle, so the guest bar is hidden there. */
+  get isAuthRoute(): boolean {
+    const path = this.router.url.split(/[?#]/)[0];
+    return path === '/login' || path === '/register' || path === '/auth/callback';
+  }
+
   async logout(): Promise<void> {
     this.signingOut = true;
     this.logoutError = '';

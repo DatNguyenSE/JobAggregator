@@ -1,144 +1,223 @@
-<section>
-  <h2>Gói người dùng</h2>
-  <p>Cấp Pro không cấp quyền Admin. Thời điểm nhập bên dưới dùng múi giờ trình duyệt.</p>
-  <p role="status">{{ message }}</p>
-  <button (click)="load(page)" [disabled]="busy">Tải lại</button>
+<section class="panel users-panel" aria-labelledby="users-title">
+  <header class="panel-head">
+    <div>
+      <h2 id="users-title">Người dùng & gói</h2>
+      <p>Cấp Pro không cấp quyền Admin. Thời điểm nhập dùng múi giờ trình duyệt.</p>
+    </div>
+    <button type="button" class="btn ghost" (click)="load(page)" [disabled]="busy">
+      <app-icon name="refresh" [size]="16" />Tải lại
+    </button>
+  </header>
+  @if (message) {
+    <p class="notice" role="status">
+      <app-icon name="info" [size]="18" /><span>{{ message }}</span>
+    </p>
+  }
   @if (selected) {
     <form
       #planEditor
       #planForm="ngForm"
+      class="editor"
       (ngSubmit)="planForm.valid && save()"
       [attr.aria-busy]="busy"
     >
       <h3>Đổi gói tài khoản</h3>
-      <p>
-        Tài khoản:
+      <p class="who">
         <strong>{{ selected.email || selected.displayName || selected.cognitoSub }}</strong>
-      </p>
-      <p>
-        Gói đang lưu: {{ selected.subscription?.planCode || 'Free' }}. Chọn Pro, nhập ngày hết hạn
-        và lý do rồi lưu.
+        <span>Gói đang lưu: {{ selected.subscription?.planCode || 'Free' }}</span>
       </p>
       <fieldset [disabled]="busy">
-        <label
-          >Gói<select name="plan" [(ngModel)]="plan">
-            <option>Free</option>
-            <option>Pro</option>
-          </select></label
-        >
-        @if (plan === 'Pro') {
+        <div class="fields">
           <label
-            >Hết hạn Pro<input type="datetime-local" name="expires" [(ngModel)]="expires" required
-          /></label>
-        }
-        <label>Lý do<input name="reason" [(ngModel)]="reason" required maxlength="500" /></label
-        ><button type="submit" [disabled]="busy || planForm.invalid">
-          {{ busy ? 'Đang lưu…' : 'Lưu gói' }}</button
-        ><button type="button" (click)="selected = null" [disabled]="busy">Hủy</button>
+            >Gói<select name="plan" [(ngModel)]="plan">
+              <option>Free</option>
+              <option>Pro</option>
+            </select></label
+          >
+          @if (plan === 'Pro') {
+            <label
+              >Hết hạn Pro<input
+                type="datetime-local"
+                name="expires"
+                [(ngModel)]="expires"
+                required
+            /></label>
+          }
+        </div>
+        <label
+          >Lý do<input type="text" name="reason" [(ngModel)]="reason" required maxlength="500"
+        /></label>
+        <div class="actions">
+          <button type="submit" class="btn primary" [disabled]="busy || planForm.invalid">
+            {{ busy ? 'Đang lưu…' : 'Lưu gói' }}
+          </button>
+          <button type="button" class="btn ghost" (click)="selected = null" [disabled]="busy">
+            Hủy
+          </button>
+        </div>
       </fieldset>
     </form>
   }
-  <div class="users">
-    @for (user of users; track user.id) {
-      <article>
-        <strong>{{ userLabel(user) }}</strong>
-        <span class="user-email">{{ user.email || 'Chưa tải được email' }}</span>
-        <small>{{ user.cognitoSub }}</small>
-        <p>
-          {{ user.subscription?.planCode || 'Free' }} ·
-          <strong
-            [style.color]="
-              user.status === 'Suspended' ? 'var(--danger-color)' : 'var(--success-color)'
-            "
-          >
-            {{ user.status === 'Suspended' ? 'Bị khóa' : 'Hoạt động' }}
-          </strong>
-        </p>
-        @if (user.subscription?.expiresAt) {
-          <p>Hết hạn: {{ user.subscription?.expiresAt | date: 'dd/MM/yyyy HH:mm' }}</p>
-        }
-        <div class="user-card-actions">
-          <button type="button" class="btn-edit" (click)="edit(user)" [disabled]="busy">
-            Đổi gói
-          </button>
-          <button
-            type="button"
-            class="btn-status"
-            [class.btn-suspend]="user.status === 'Active'"
-            [class.btn-activate]="user.status !== 'Active'"
-            (click)="openStatusModal(user)"
-            [disabled]="
-              busy || (!user.statusActions?.canSuspend && !user.statusActions?.canActivate)
-            "
-          >
-            {{ user.status === 'Active' ? 'Khóa' : 'Mở khóa' }}
-          </button>
-        </div>
-        @if (!user.statusActions) {
-          <p><small style="color: var(--danger-color)">Cần cập nhật backend</small></p>
-        }
-      </article>
-    }
-  </div>
-  <div class="pagination">
-    <button type="button" (click)="load(page - 1)" [disabled]="busy || page === 1">
-      Trang trước
-    </button>
-    <span>Trang {{ page }}</span>
-    <button type="button" (click)="load(page + 1)" [disabled]="busy || !hasMore">Trang sau</button>
-  </div>
   @if (statusSelected) {
-    <form (ngSubmit)="saveStatus()">
+    <form class="editor" (ngSubmit)="saveStatus()" [attr.aria-busy]="busy">
       <h3>{{ statusSelected.status === 'Active' ? 'Khóa' : 'Mở khóa' }} tài khoản</h3>
-      <p>
-        Tài khoản:
+      <p class="who">
         <strong>{{
           statusSelected.email || statusSelected.displayName || statusSelected.cognitoSub
         }}</strong>
       </p>
-      <label
-        >Lý do bắt buộc<input
-          name="statusReason"
-          [(ngModel)]="statusReason"
-          required
-          maxlength="500"
-      /></label>
-      <button [disabled]="busy">Lưu thay đổi</button>
-      <button type="button" (click)="statusSelected = null" [disabled]="busy">Hủy</button>
+      <fieldset [disabled]="busy">
+        <label
+          >Lý do bắt buộc<input
+            type="text"
+            name="statusReason"
+            [(ngModel)]="statusReason"
+            required
+            maxlength="500"
+        /></label>
+        <div class="actions">
+          <button class="btn primary" [disabled]="busy">Lưu thay đổi</button>
+          <button type="button" class="btn ghost" (click)="statusSelected = null" [disabled]="busy">
+            Hủy
+          </button>
+        </div>
+      </fieldset>
     </form>
   }
+  <div class="table-wrap">
+    <table>
+      <caption class="visually-hidden">
+        Danh sách người dùng
+      </caption>
+      <thead>
+        <tr>
+          <th scope="col">Tài khoản</th>
+          <th scope="col">Gói</th>
+          <th scope="col">Trạng thái</th>
+          <th scope="col"><span class="visually-hidden">Thao tác</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (user of users; track user.id) {
+          <tr>
+            <td>
+              <span class="person">
+                <span class="avatar" aria-hidden="true">{{ initials(user) }}</span>
+                <span class="person-text">
+                  <strong>{{ userLabel(user) }}</strong>
+                  <small>{{ user.email || 'Chưa tải được email' }}</small>
+                </span>
+              </span>
+            </td>
+            <td>
+              <span class="badge" [class.pro]="user.subscription?.planCode === 'Pro'">{{
+                user.subscription?.planCode || 'Free'
+              }}</span>
+              @if (user.subscription?.expiresAt) {
+                <small class="expiry"
+                  >đến {{ user.subscription?.expiresAt | date: 'dd/MM/yyyy HH:mm' }}</small
+                >
+              }
+            </td>
+            <td>
+              <span
+                class="badge"
+                [class.success]="user.status !== 'Suspended'"
+                [class.danger]="user.status === 'Suspended'"
+              >
+                {{ user.status === 'Suspended' ? 'Bị khóa' : 'Hoạt động' }}
+              </span>
+              @if (!user.statusActions) {
+                <small class="expiry warn">Cần cập nhật backend</small>
+              }
+            </td>
+            <td class="row-actions">
+              <button type="button" class="btn small edit" (click)="edit(user)" [disabled]="busy">
+                Đổi gói
+              </button>
+              <button
+                type="button"
+                class="btn small"
+                [class.suspend]="user.status === 'Active'"
+                [class.activate]="user.status !== 'Active'"
+                (click)="openStatusModal(user)"
+                [disabled]="
+                  busy || (!user.statusActions?.canSuspend && !user.statusActions?.canActivate)
+                "
+              >
+                {{ user.status === 'Active' ? 'Khóa' : 'Mở khóa' }}
+              </button>
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="4" class="empty">{{ busy ? 'Đang tải…' : 'Chưa có người dùng.' }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  <div class="pagination">
+    <button
+      type="button"
+      class="btn ghost small"
+      (click)="load(page - 1)"
+      [disabled]="busy || page === 1"
+    >
+      <app-icon name="chevronLeft" [size]="16" />Trang trước
+    </button>
+    <span>Trang {{ page }}</span>
+    <button
+      type="button"
+      class="btn ghost small"
+      (click)="load(page + 1)"
+      [disabled]="busy || !hasMore"
+    >
+      Trang sau<app-icon name="chevronRight" [size]="16" />
+    </button>
+  </div>
 </section>
 @if (policy) {
-  <section>
-    <h2>Hạn mức Pro mỗi ngày</h2>
-    <p>
-      Reset 00:00 giờ Việt Nam. Cào lại cùng nhóm không tốn thêm suất nhóm. Hạn mức mới áp dụng cho
-      những yêu cầu cào tiếp theo.
-    </p>
-    <form (ngSubmit)="savePolicy()">
-      <label
-        >Số nhóm/ngày<input
-          type="number"
-          name="groups"
-          [(ngModel)]="policy.facebookGroupLimit"
-          min="1"
-          max="1000"
-          required /></label
-      ><label
-        >Số bài/lượt<input
-          type="number"
-          name="posts"
-          [(ngModel)]="policy.postsPerRun"
-          min="1"
-          max="500"
-          required /></label
-      ><label
-        >Lý do thay đổi<input
-          name="policyReason"
-          [(ngModel)]="policyReason"
-          maxlength="500"
-          required /></label
-      ><button [disabled]="busy">Lưu hạn mức</button>
+  <section class="panel policy-panel" aria-labelledby="policy-title">
+    <header class="panel-head">
+      <div>
+        <h2 id="policy-title">Hạn mức Pro mỗi ngày</h2>
+        <p>
+          Reset 00:00 giờ Việt Nam. Cào lại cùng nhóm không tốn thêm suất. Áp dụng cho các yêu cầu
+          cào tiếp theo.
+        </p>
+      </div>
+    </header>
+    <form class="stack" (ngSubmit)="savePolicy()" [attr.aria-busy]="busy">
+      <fieldset [disabled]="busy">
+        <label
+          >Số nhóm/ngày<input
+            type="number"
+            name="groups"
+            [(ngModel)]="policy.facebookGroupLimit"
+            min="1"
+            max="1000"
+            required
+        /></label>
+        <label
+          >Số bài/lượt<input
+            type="number"
+            name="posts"
+            [(ngModel)]="policy.postsPerRun"
+            min="1"
+            max="500"
+            required
+        /></label>
+        <label
+          >Lý do thay đổi<input
+            type="text"
+            name="policyReason"
+            [(ngModel)]="policyReason"
+            maxlength="500"
+            required
+        /></label>
+        <button class="btn primary" [disabled]="busy">Lưu hạn mức</button>
+      </fieldset>
     </form>
   </section>
 }

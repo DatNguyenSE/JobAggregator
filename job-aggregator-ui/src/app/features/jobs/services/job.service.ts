@@ -9,10 +9,13 @@ import {
   Vieclam24hSearchDto,
   FacebookScrapeDto,
   FacebookSearchDto,
+  JobPost,
   JobSearchResponse,
   FacebookGroup,
   RunHistoryResponse,
   ScrapedJobsPage,
+  UsageResponse,
+  OccupationCount,
 } from '../models/job.model';
 
 @Injectable({
@@ -22,6 +25,16 @@ export class JobService {
   private readonly apiUrl = inject(API_BASE_URL) + 'jobs';
   private readonly http = inject(HttpClient);
 
+  /** The caller's scrape runs per Vietnam-time day, for the usage history page. */
+  getUsage(days = 30): Observable<UsageResponse> {
+    return this.http.get<UsageResponse>(`${this.apiUrl}/usage`, { params: { days } });
+  }
+
+  /** One stored job, for the detail page. */
+  getJob(id: string): Observable<JobPost> {
+    return this.http.get<JobPost>(`${this.apiUrl}/${encodeURIComponent(id)}`);
+  }
+
   getRunHistory(page = 1): Observable<RunHistoryResponse> {
     return this.http.get<RunHistoryResponse>(`${this.apiUrl}/runs`, { params: { page } });
   }
@@ -29,6 +42,17 @@ export class JobService {
   getMyScrapedJobs(page: number, platform: string, keyword: string): Observable<ScrapedJobsPage> {
     return this.http.get<ScrapedJobsPage>(`${this.apiUrl}/my-scraped-jobs`, {
       params: { page, platform, keyword },
+    });
+  }
+
+  /** The most common occupation labels among a source's stored jobs, for the filter chips. */
+  getTopOccupations(
+    source: 'vieclam24h' | 'facebook',
+    includeExpired = false,
+    take = 12,
+  ): Observable<OccupationCount[]> {
+    return this.http.get<OccupationCount[]>(`${this.apiUrl}/occupations`, {
+      params: { source, take, includeExpired },
     });
   }
 
@@ -70,6 +94,8 @@ export class JobService {
         jobType: criteria.JobType,
         page: criteria.Page,
         pageSize: criteria.PageSize,
+        occupation: criteria.Occupation,
+        includeExpired: criteria.IncludeExpired,
       });
     }
     if (source === 'facebook') {
@@ -90,6 +116,8 @@ export class JobService {
         keyword: criteria.Keyword,
         page: criteria.Page,
         pageSize: criteria.PageSize,
+        occupation: criteria.Occupation,
+        includeExpired: criteria.IncludeExpired,
       });
     }
     return this.http.post<JobSearchResponse>(`${this.apiUrl}/search`, criteria);

@@ -37,6 +37,12 @@
         <ul class="jobs">
           @for (job of data.jobs; track job.id) {
             <li class="job">
+              <app-company-avatar
+                class="job-logo"
+                [name]="job.employerName"
+                [fallback]="job.title"
+                [logoUrl]="job.employerLogoUrl"
+              />
               <div>
                 <p class="source">
                   {{

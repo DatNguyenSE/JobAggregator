@@ -1,0 +1,189 @@
+<main class="detail">
+  <nav class="crumbs" aria-label="Điều hướng">
+    <button type="button" class="back" (click)="back()">
+      <app-icon name="arrowLeft" [size]="16" /> Quay lại
+    </button>
+    <a routerLink="/">Việc làm đã lưu</a>
+  </nav>
+
+  @if (loading()) {
+    <div class="state" role="status">
+      <span class="spinner" aria-hidden="true"></span> Đang tải thông tin việc làm…
+    </div>
+  } @else if (error() === 'notFound') {
+    <div class="state" role="alert">
+      <h1>Không tìm thấy tin này</h1>
+      <p>Tin có thể đã bị xóa hoặc đường dẫn không đúng.</p>
+      <a routerLink="/" class="btn-primary">Về danh sách việc làm</a>
+    </div>
+  } @else if (error() === 'failed') {
+    <div class="state" role="alert">
+      <h1>Không thể tải tin này</h1>
+      <p>Kiểm tra kết nối rồi thử lại.</p>
+      <button type="button" (click)="load()">Thử lại</button>
+    </div>
+  } @else if (job(); as j) {
+    <header class="hero">
+      <app-company-avatar
+        class="hero-logo"
+        [name]="j.employerName"
+        [fallback]="j.title"
+        [logoUrl]="j.employerLogoUrl"
+      />
+      <div class="hero-main">
+        <div class="badges">
+          <span class="source" [class.fb]="isFacebook()">
+            <span class="dot" aria-hidden="true"></span>{{ sourceLabel() }}
+          </span>
+          @if (expiry(); as info) {
+            <span class="expiry" [class]="info.state">{{ info.text }}</span>
+          }
+          @if (posted()) {
+            <span class="posted">Đăng {{ posted() }}</span>
+          }
+        </div>
+        <h1>{{ j.title }}</h1>
+        @if (j.employerName) {
+          <p class="employer"><app-icon name="building" [size]="16" /> {{ j.employerName }}</p>
+        }
+        <div class="hero-actions">
+          @if (salary()) {
+            <span class="salary"><app-icon name="banknote" [size]="18" /> {{ salary() }}</span>
+          }
+          @if (j.sourceUrl && j.sourceUrl !== '#') {
+            <a
+              class="btn-primary open-source"
+              [href]="j.sourceUrl"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Xem bài gốc trên {{ sourceLabel() }}
+              <app-icon name="externalLink" [size]="16" />
+            </a>
+          }
+        </div>
+      </div>
+    </header>
+
+    <div class="layout">
+      <div class="content">
+        @if (payLines().length) {
+          <section class="block">
+            <h2><app-icon name="banknote" [size]="18" /> Lương & thu nhập</h2>
+            <ul class="list pay">
+              @for (line of payLines(); track $index) {
+                <li>{{ line }}</li>
+              }
+            </ul>
+          </section>
+        }
+
+        @if (description().length) {
+          <section class="block">
+            <h2><app-icon name="briefcase" [size]="18" /> Mô tả công việc</h2>
+            @if (description().length > 1) {
+              <ul class="list">
+                @for (line of description(); track $index) {
+                  <li>{{ line }}</li>
+                }
+              </ul>
+            } @else {
+              <p class="para">{{ description()[0] }}</p>
+            }
+          </section>
+        }
+
+        @if (requirements().length) {
+          <section class="block">
+            <h2><app-icon name="checkCircle" [size]="18" /> Yêu cầu ứng viên</h2>
+            @if (requirements().length > 1) {
+              <ul class="list">
+                @for (line of requirements(); track $index) {
+                  <li>{{ line }}</li>
+                }
+              </ul>
+            } @else {
+              <p class="para">{{ requirements()[0] }}</p>
+            }
+          </section>
+        }
+
+        @if (benefits().length) {
+          <section class="block">
+            <h2><app-icon name="gift" [size]="18" /> Quyền lợi</h2>
+            <ul class="list benefits">
+              @for (line of benefits(); track $index) {
+                <li>{{ line }}</li>
+              }
+            </ul>
+          </section>
+        }
+
+        @if (addresses().length) {
+          <section class="block">
+            <h2><app-icon name="mapPin" [size]="18" /> Địa điểm làm việc</h2>
+            <ul class="list places">
+              @for (address of addresses(); track $index) {
+                <li>{{ address }}</li>
+              }
+            </ul>
+          </section>
+        }
+
+        @if (!description().length && !requirements().length && !benefits().length) {
+          <section class="block empty">
+            <p>
+              Tin này chưa có nội dung chi tiết. Bạn có thể xem đầy đủ ở bài gốc trên
+              {{ sourceLabel() }}.
+            </p>
+          </section>
+        }
+      </div>
+
+      <aside class="side">
+        <section class="block">
+          <h2>Thông tin nhanh</h2>
+          @if (facts().length) {
+            <dl class="facts">
+              @for (fact of facts(); track fact.label) {
+                <div>
+                  <dt><app-icon [name]="fact.icon" [size]="15" /> {{ fact.label }}</dt>
+                  <dd>{{ fact.value }}</dd>
+                </div>
+              }
+            </dl>
+          } @else {
+            <p class="muted">Chưa có thông tin bổ sung.</p>
+          }
+        </section>
+
+        @if (j.contactPhone) {
+          <section class="block">
+            <h2>Liên hệ</h2>
+            <a class="phone" [href]="'tel:' + j.contactPhone">
+              <app-icon name="phone" [size]="16" /> {{ j.contactPhone }}
+            </a>
+          </section>
+        }
+
+        @if (labels().length) {
+          <section class="block">
+            <h2>Ngành nghề</h2>
+            <ul class="chips">
+              @for (label of labels(); track $index) {
+                <li>{{ label }}</li>
+              }
+            </ul>
+          </section>
+        }
+
+        @if (j.expiresAt) {
+          <p class="deadline muted">
+            {{ j.expiryIsEstimated ? 'Hạn nộp ước tính' : 'Hạn nộp hồ sơ' }}:
+            {{ j.expiresAt | date: 'dd/MM/yyyy' : '+0700' }}
+          </p>
+        }
+      </aside>
+    </div>
+  }
+</main>

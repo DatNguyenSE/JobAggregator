@@ -2,7 +2,8 @@
   min-height: 100vh;
   &.with-shell {
     display: grid;
-    grid-template-columns: 272px minmax(0, 1fr);
+    grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
+    transition: grid-template-columns 0.2s ease;
     gap: 20px;
     padding: 16px;
     box-sizing: border-box;

@@ -47,12 +47,76 @@ public sealed class JobCatalogService(AppDbContext db, IAmazonSQS sqs, IServiceP
             .Select(row => new ScrapedJobItem(row.job.Id, row.job.Title, row.job.Platform.ToLower(),
                 row.job.FacebookGroup == null ? null : row.job.FacebookGroup.Name,
                 row.job.EmployerName, row.job.Location, row.job.SalaryInfo, row.job.SourceUrl,
-                row.link.FirstSeenAt, row.link.LastSeenAt))
+                row.link.FirstSeenAt, row.link.LastSeenAt, row.job.EmployerLogoUrl))
             .ToListAsync(ct);
 
         return new ScrapedJobsPage(rows.Take(pageSize).ToArray(), page, rows.Count > pageSize);
     }
 
+    /// <summary>
+    /// The caller's scrape runs for the last <paramref name="days"/> Vietnam-time days, grouped by day, showing which
+    /// runs used a daily Facebook group slot. Re-scraping a group on the same day does not use another slot.
+    /// </summary>
+    public async Task<UsageResponse> UsageAsync(string ownerId, int days, CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(ownerId)) throw new ScrapeAccessException("Thiếu danh tính người dùng.");
+        days = Math.Clamp(days, 1, 90);
+        var offset = TimeSpan.FromHours(7); // Vietnam has no daylight saving.
+        var today = DateOnly.FromDateTime(DateTime.UtcNow + offset);
+        var since = DateTime.SpecifyKind(today.AddDays(-(days - 1)).ToDateTime(TimeOnly.MinValue) - offset, DateTimeKind.Utc);
+        var runs = await db.ScrapeRuns.AsNoTracking()
+            .Where(r => r.OwnerId == ownerId && r.CreatedAt >= since)
+            .OrderBy(r => r.CreatedAt).ThenBy(r => r.Id).Take(1000)
+            .Select(r => new
+            {
+                r.Id, r.Platform, r.FacebookGroupId,
+                GroupName = r.FacebookGroup == null ? null : r.FacebookGroup.Name,
+                r.CriteriaJson, r.CreatedAt, r.Status, r.RequestedLimit, r.FetchedCount, r.InsertedCount, r.UpdatedCount
+            }).ToListAsync(ct);
+        var slotsTaken = new HashSet<(DateOnly, Guid)>();
+        var items = runs.Select(r =>
+        {
+            var day = DateOnly.FromDateTime(r.CreatedAt + offset);
+            var usedSlot = r.FacebookGroupId is Guid groupId &&
+                string.Equals(r.Platform, "facebook", StringComparison.OrdinalIgnoreCase) &&
+                slotsTaken.Add((day, groupId));
+            var (keyword, location) = ReadCriteria(r.CriteriaJson);
+            return (day, item: new UsageRunItem(r.Id, r.Platform.ToLowerInvariant(), r.GroupName, keyword, location,
+                r.CreatedAt, r.Status, r.RequestedLimit, r.FetchedCount, r.InsertedCount, r.UpdatedCount, usedSlot));
+        }).ToList();
+        var result = items.GroupBy(x => x.day).OrderByDescending(g => g.Key)
+            .Select(g =>
+            {
+                var list = g.Select(x => x.item).OrderByDescending(x => x.CreatedAt).ToArray();
+                return new UsageDay(g.Key.ToString("yyyy-MM-dd"), list.Count(x => x.UsedGroupSlot),
+                    list.Sum(x => x.InsertedCount), list.Sum(x => x.UpdatedCount), list);
+            }).ToArray();
+        return new UsageResponse(result);
+    }
+
+    /// <summary>Reads the search keyword and location a run was started with. Unknown shapes give nulls.</summary>
+    private static (string? Keyword, string? Location) ReadCriteria(string? json)
+    {
+        if (string.IsNullOrWhiteSpace(json)) return (null, null);
+        try
+        {
+            using var doc = JsonDocument.Parse(json);
+            if (doc.RootElement.ValueKind != JsonValueKind.Object) return (null, null);
+            string? Read(params string[] names)
+            {
+                foreach (var property in doc.RootElement.EnumerateObject())
+                {
+                    if (property.Value.ValueKind == JsonValueKind.String &&
+                        names.Contains(property.Name, StringComparer.OrdinalIgnoreCase) &&
+                        !string.IsNullOrWhiteSpace(property.Value.GetString()))
+                        return property.Value.GetString()!.Trim();
+                }
+                return null;
+            }
+            return (Read("FacebookSearchKeyword", "Keyword"), Read("Location"));
+        }
+        catch (JsonException) { return (null, null); }
+    }
     public async Task<RunHistoryResponse> HistoryAsync(string ownerId, int page = 1, CancellationToken ct = default)
     {
         if (string.IsNullOrWhiteSpace(ownerId)) throw new ScrapeAccessException("Thiếu danh tính người dùng.");
@@ -92,8 +156,11 @@ public sealed class JobCatalogService(AppDbContext db, IAmazonSQS sqs, IServiceP
         var source = Source(criteria);
         var page = Math.Clamp(criteria.Page, 1, 10000);
         var size = Math.Clamp(criteria.PageSize, 1, 50);
+        // An unknown label is kept as typed so it matches nothing, rather than silently dropping the filter.
+        var occupation = string.IsNullOrWhiteSpace(criteria.Occupation) ? null
+            : OccupationCatalog.Canonicalize(criteria.Occupation) ?? criteria.Occupation.Trim();
         var query = JobSearchQuery.Apply(db.JobPosts.AsNoTracking(), source == "facebook" ? "" : criteria.Keyword ?? "", criteria.Location ?? "",
-            criteria.JobType ?? "", null, new[] { source });
+            criteria.JobType ?? "", null, new[] { source }, occupation, criteria.IncludeExpired ? null : DateTime.UtcNow);
         if (source == "facebook")
         {
             if (!criteria.FacebookGroupId.HasValue)
@@ -105,6 +172,34 @@ public sealed class JobCatalogService(AppDbContext db, IAmazonSQS sqs, IServiceP
             .Skip((page - 1) * size).Take(size + 1).ToListAsync();
         return new JobSearchResponse { Jobs = rows.Take(size).Select(j => j.ToDto()).ToList(),
             RequestedCount = size, Page = page, HasMore = rows.Count > size, FacebookGroupId = criteria.FacebookGroupId };
+    }
+
+    /// <summary>The most common occupation labels among a source's stored jobs, for the Home filter chips.</summary>
+    public async Task<IReadOnlyList<OccupationCount>> TopOccupationsAsync(string source, int take, bool includeExpired,
+        CancellationToken ct = default)
+    {
+        var platform = (source ?? "").Trim().ToLowerInvariant();
+        if (platform is not ("facebook" or "vieclam24h"))
+            throw new ArgumentException("Chọn đúng một nguồn Facebook hoặc Vieclam24h.");
+        take = Math.Clamp(take, 1, 60);
+        var now = DateTime.UtcNow;
+        // EF Core 8 cannot translate SelectMany over a text[] column, so unnest it in SQL.
+        var rows = await db.Database.SqlQuery<OccupationRow>($"""
+            SELECT label AS "Name", COUNT(*)::integer AS "Count"
+            FROM "JobPosts" AS j CROSS JOIN LATERAL unnest(j."Occupations") AS label
+            WHERE lower(j."Platform") = {platform}
+              AND ({includeExpired} OR j."ExpiresAt" IS NULL OR j."ExpiresAt" >= {now})
+            GROUP BY label
+            ORDER BY COUNT(*) DESC, label
+            LIMIT {take}
+            """).ToListAsync(ct);
+        return rows.Select(row => new OccupationCount(row.Name, row.Count)).ToArray();
+    }
+
+    private sealed class OccupationRow
+    {
+        public string Name { get; set; } = "";
+        public int Count { get; set; }
     }
 
     public static string Source(SearchCriteriaDto criteria)
@@ -296,6 +391,13 @@ public sealed class JobCatalogService(AppDbContext db, IAmazonSQS sqs, IServiceP
         }
 
         return await StatusAsync(id,ownerId,isAdmin) ?? throw new InvalidOperationException();
+    }
+
+    /// <summary>One stored job for the detail page, or null when the id is unknown.</summary>
+    public async Task<JobPostDto?> GetJobAsync(Guid id, CancellationToken ct = default)
+    {
+        var job = await db.JobPosts.AsNoTracking().Include(j => j.Locations).FirstOrDefaultAsync(j => j.Id == id, ct);
+        return job?.ToDto();
     }
 
     public async Task<JobSearchResponse?> StatusAsync(Guid id, string ownerId, bool isAdmin)

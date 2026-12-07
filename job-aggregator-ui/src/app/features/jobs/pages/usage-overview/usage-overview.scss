@@ -1,0 +1,43 @@
+.figure {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 10px;
+  margin: 0 0 14px;
+
+  strong {
+    font-size: 3rem;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -0.03em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  span {
+    color: var(--text-muted);
+  }
+}
+
+.meter {
+  display: flex;
+  gap: 6px;
+  max-width: 420px;
+
+  span {
+    flex: 1;
+    height: 10px;
+    border-radius: 999px;
+    background: var(--primary-color);
+    transition: background-color 0.2s ease;
+
+    &.used {
+      background: var(--border-strong);
+    }
+  }
+}
+
+.meter-note {
+  margin: 12px 0 16px;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}

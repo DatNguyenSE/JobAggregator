@@ -4,7 +4,7 @@ import { Injectable, effect, inject, signal } from '@angular/core';
 export type Theme = 'light' | 'dark';
 
 const STORAGE_KEY = 'job-aggregator.theme';
-const THEME_COLOR: Record<Theme, string> = { light: '#f3f1ec', dark: '#12151a' };
+const THEME_COLOR: Record<Theme, string> = { light: '#f4f6f8', dark: '#0d1117' };
 
 /** Light/dark preference. Falls back to the OS setting until the user picks one. */
 @Injectable({ providedIn: 'root' })
