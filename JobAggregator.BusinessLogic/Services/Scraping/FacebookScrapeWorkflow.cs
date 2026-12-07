@@ -55,6 +55,7 @@ internal sealed class FacebookScrapeWorkflow(AppDbContext db, ScrapeCatalogWrite
             })
             .ToDictionaryAsync(j => j.ExternalId);
         var profile = await catalog.GetOrCreateSearchProfileAsync("", "", "", observedAt);
+        var expiryDays = await catalog.GetDefaultExpiryDaysAsync();
         run.Status = ScrapeRunStatus.Processing;
         run.FetchedCount = posts.Count;
         await db.SaveChangesAsync();
@@ -108,7 +109,7 @@ internal sealed class FacebookScrapeWorkflow(AppDbContext db, ScrapeCatalogWrite
                             entity.FacebookGroupId = run.FacebookGroupId;
                             entity.ContentHash = hash;
                             entity.LastScrapedAt = observedAt;
-                            await catalog.SaveJobAsync(entity);
+                            await catalog.SaveJobAsync(entity, expiryDays);
                             receipts[post.ExternalId] = old == null ? "inserted" : "updated";
                         }
                         else

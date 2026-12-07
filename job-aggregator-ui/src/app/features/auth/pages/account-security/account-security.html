@@ -1,102 +1,164 @@
-<main class="security-page" [attr.aria-busy]="busy">
-  <a routerLink="/">← Trang việc làm</a>
-  <h1>Tài khoản & bảo mật</h1>
-  <p><a routerLink="/account/profile">Hồ sơ tìm việc</a></p>
-  <p>{{ auth.email() }}</p>
+<main class="acct-page" [attr.aria-busy]="busy">
+  <h1 class="acct-title">Cài đặt</h1>
+  <p class="acct-lead">Thông tin đăng nhập, xác thực hai bước và liên kết tài khoản Google.</p>
+  <app-account-tabs />
+
   @if (error) {
-    <p class="error" role="alert">{{ error }}</p>
+    <p class="acct-notice error" role="alert">{{ error }}</p>
   }
   @if (message) {
-    <p class="success" role="status">{{ message }}</p>
+    <p class="acct-notice success" role="status">{{ message }}</p>
   }
+
+  <section class="acct-section">
+    <div>
+      <h2>Tài khoản</h2>
+      <p class="acct-desc">Cách bạn đang đăng nhập.</p>
+    </div>
+    <dl class="acct-kv">
+      <div>
+        <dt>Email</dt>
+        <dd>{{ auth.email() }}</dd>
+      </div>
+      @if (loaded) {
+        <div>
+          <dt>Phiên hiện tại</dt>
+          <dd>{{ googleSession ? 'Đăng nhập bằng Google' : 'Email và mật khẩu' }}</dd>
+        </div>
+      }
+    </dl>
+  </section>
+
   @if (!loaded) {
-    <button (click)="load()" [disabled]="busy">{{ busy ? 'Đang tải…' : 'Thử lại' }}</button>
+    <div class="acct-actions" style="margin-top: 20px">
+      <button type="button" class="acct-btn" (click)="load()" [disabled]="busy">
+        {{ busy ? 'Đang tải…' : 'Tải cài đặt bảo mật' }}
+      </button>
+    </div>
   } @else {
-    <section>
-      <h2>Xác thực hai bước</h2>
-      @if (googleSession) {
-        <p>
-          Phiên này đăng nhập qua Google. Thiết lập xác minh hai bước trong tài khoản Google của
-          bạn.
-        </p>
-        <a href="https://myaccount.google.com/security" target="_blank" rel="noopener noreferrer"
-          >Mở bảo mật Google</a
-        >
-        <p>
-          Để thiết lập MFA cho đăng nhập bằng email và mật khẩu, hãy đăng nhập bằng phương thức đó.
-        </p>
-      } @else {
-        <p>
-          {{
-            totpEnabled
-              ? 'Ứng dụng xác thực đã được bật.'
-              : 'Dùng Google Authenticator hoặc ứng dụng tương tự để tạo mã xác thực khi đăng nhập bằng mật khẩu.'
-          }}
-        </p>
-        @if (totpEnabled && !totpPreferred) {
-          <button (click)="preferTotp()" [disabled]="busy">Đặt làm phương thức ưu tiên</button>
-        }
-        @if (!totpEnabled && !sharedSecret) {
-          <button (click)="setup()" [disabled]="busy">Thiết lập ứng dụng xác thực</button>
-        }
-        @if (sharedSecret) {
-          <app-totp-qr [setupUri]="setupUri" />
-          <details>
-            <summary>Không quét được? Nhập khóa thủ công</summary>
-            <p>Thêm tài khoản bằng khóa bên dưới và chọn mã theo thời gian.</p>
-            <code>{{ sharedSecret }}</code>
-          </details>
-          <form #form="ngForm" (ngSubmit)="(verified || form.valid) && confirmTotp()">
-            @if (!verified) {
-              <label for="totp">Mã 6 số</label>
-              <app-otp-input
-                name="totp"
-                [(ngModel)]="code"
-                [length]="6"
-                [disabled]="busy"
-                required
-              ></app-otp-input>
+    <section class="acct-section">
+      <div>
+        <h2>Xác thực hai bước</h2>
+        <p class="acct-desc">Thêm một mã dùng một lần khi đăng nhập bằng mật khẩu.</p>
+      </div>
+      <div class="acct-content">
+        @if (googleSession) {
+          <p>
+            Phiên này đăng nhập qua Google. Thiết lập xác minh hai bước trong tài khoản Google của
+            bạn.
+          </p>
+          <p class="acct-actions">
+            <a
+              class="acct-link"
+              href="https://myaccount.google.com/security"
+              target="_blank"
+              rel="noopener noreferrer"
+              >Mở bảo mật Google →</a
+            >
+          </p>
+          <p class="note">
+            Để thiết lập MFA cho đăng nhập bằng email và mật khẩu, hãy đăng nhập bằng phương thức
+            đó.
+          </p>
+        } @else {
+          <p>
+            {{
+              totpEnabled
+                ? 'Ứng dụng xác thực đã được bật.'
+                : 'Dùng Google Authenticator hoặc ứng dụng tương tự để tạo mã xác thực khi đăng nhập bằng mật khẩu.'
+            }}
+          </p>
+          <div class="acct-actions">
+            @if (totpEnabled && !totpPreferred) {
+              <button type="button" class="acct-btn" (click)="preferTotp()" [disabled]="busy">
+                Đặt làm phương thức ưu tiên
+              </button>
             }
-            <button type="submit" [disabled]="busy || (!verified && form.invalid)">
-              {{ verified ? 'Thử lại bật MFA' : 'Xác nhận và bật MFA' }}
-            </button>
-            <button type="button" (click)="cancelSetup()" [disabled]="busy">Hủy</button>
-          </form>
+            @if (!totpEnabled && !sharedSecret) {
+              <button type="button" class="acct-btn" (click)="setup()" [disabled]="busy">
+                Thiết lập ứng dụng xác thực
+              </button>
+            }
+          </div>
+          @if (sharedSecret) {
+            <app-totp-qr [setupUri]="setupUri" />
+            <details class="manual">
+              <summary>Không quét được? Nhập khóa thủ công</summary>
+              <p>Thêm tài khoản bằng khóa bên dưới và chọn mã theo thời gian.</p>
+              <code>{{ sharedSecret }}</code>
+            </details>
+            <form #form="ngForm" (ngSubmit)="(verified || form.valid) && confirmTotp()">
+              @if (!verified) {
+                <label for="totp">Mã 6 số</label>
+                <app-otp-input
+                  name="totp"
+                  [(ngModel)]="code"
+                  [length]="6"
+                  [disabled]="busy"
+                  required
+                ></app-otp-input>
+              }
+              <div class="acct-actions">
+                <button
+                  type="submit"
+                  class="acct-btn"
+                  [disabled]="busy || (!verified && form.invalid)"
+                >
+                  {{ verified ? 'Thử lại bật MFA' : 'Xác nhận và bật MFA' }}
+                </button>
+                <button
+                  type="button"
+                  class="acct-btn ghost"
+                  (click)="cancelSetup()"
+                  [disabled]="busy"
+                >
+                  Hủy
+                </button>
+              </div>
+            </form>
+          }
         }
-      }
+      </div>
     </section>
-    <section>
-      <h2>Liên kết Google</h2>
-      @if (googleLinked) {
-        <p>
-          Đã liên kết Google. Hai cách đăng nhập cùng sử dụng dữ liệu và gói của tài khoản email.
+
+    <section class="acct-section">
+      <div>
+        <h2>Liên kết Google</h2>
+        <p class="acct-desc">Đăng nhập nhanh bằng Google và dùng chung dữ liệu.</p>
+      </div>
+      <div class="acct-content">
+        @if (googleLinked) {
+          <p>
+            Đã liên kết Google. Hai cách đăng nhập cùng sử dụng dữ liệu và gói của tài khoản email.
+          </p>
+        } @else if (googleSession) {
+          <p>
+            Để bắt đầu liên kết, hãy
+            <strong>đăng xuất và đăng nhập lại bằng Email &amp; Mật khẩu</strong>, sau đó mở lại
+            trang này.
+          </p>
+        } @else {
+          <p>
+            Xác thực Google để đăng nhập nhanh thay cho mật khẩu, dùng chung dữ liệu và gói hiện tại
+            của tài khoản email này.
+          </p>
+          <p class="acct-notice info">
+            <strong>Lưu ý:</strong> chỉ liên kết được với tài khoản Google <strong>mới</strong> hoặc
+            chưa có dữ liệu. Nếu tài khoản Google đó đã có gói Pro hoặc lịch sử cào riêng, hệ thống
+            sẽ <strong>chặn việc gộp</strong> để bảo vệ dữ liệu cũ.
+          </p>
+          <p class="note">Cần đăng nhập bằng mật khẩu trong vòng 5 phút trước khi bắt đầu.</p>
+          <div class="acct-actions">
+            <button type="button" class="acct-btn" (click)="linkGoogle()" [disabled]="busy">
+              Xác thực Google để liên kết
+            </button>
+          </div>
+        }
+        <p class="note">
+          MFA của đăng nhập bằng mật khẩu và xác minh hai bước của Google được quản lý riêng. Quyền
+          Admin chỉ dùng qua tài khoản email.
         </p>
-      } @else if (googleSession) {
-        <p>
-          Để bắt đầu liên kết, hãy
-          <strong>đăng xuất và đăng nhập lại bằng Email & Mật khẩu</strong>, sau đó mở lại trang
-          này.
-        </p>
-      } @else {
-        <p>
-          Xác thực Google để có thể đăng nhập nhanh thay cho mật khẩu, dùng chung dữ liệu và gói
-          hiện tại của tài khoản Email này.
-        </p>
-        <p>
-          <strong>Lưu ý quan trọng:</strong> Bạn chỉ có thể liên kết với một tài khoản Google
-          <strong>mới tinh</strong> hoặc chưa có dữ liệu. Nếu tài khoản Google bạn đem đi liên kết
-          đã mua gói Pro hoặc đã có lịch sử cào riêng, hệ thống sẽ <strong>chặn việc gộp</strong> để
-          bảo vệ dữ liệu cũ của bạn.
-        </p>
-        <p>Cần đăng nhập bằng mật khẩu trong vòng 5 phút trước khi bắt đầu.</p>
-        <button (click)="linkGoogle()" [disabled]="busy" class="primary">
-          Xác thực Google để liên kết
-        </button>
-      }
-      <p>
-        MFA của đăng nhập bằng mật khẩu và xác minh hai bước của Google được quản lý riêng. Quyền
-        Admin chỉ dùng qua tài khoản email.
-      </p>
+      </div>
     </section>
   }
 </main>

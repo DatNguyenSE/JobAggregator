@@ -11,9 +11,10 @@ import { FormsModule } from '@angular/forms';
 import { DatePipe } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AdminUsersService, ManagedUser, Policy } from '../../services/admin-users.service';
+import { IconComponent } from '../../../../shared/components/icon/icon';
 @Component({
   selector: 'app-membership',
-  imports: [FormsModule, DatePipe],
+  imports: [FormsModule, DatePipe, IconComponent],
   templateUrl: './membership.html',
   styleUrl: './membership.scss',
 })
@@ -62,6 +63,10 @@ export class Membership {
   userLabel(user: ManagedUser): string {
     return user.displayName?.trim() || user.email?.split('@')[0]?.trim() || 'Tài khoản';
   }
+  initials(user: ManagedUser): string {
+    return this.userLabel(user).slice(0, 2).toUpperCase();
+  }
+
   edit(user: ManagedUser) {
     this.selected = user;
     this.plan = user.subscription?.planCode ?? 'Pro';

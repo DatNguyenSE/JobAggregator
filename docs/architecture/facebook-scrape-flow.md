@@ -1,4 +1,6 @@
-# Luồng thu thập Facebook từ request đến JobPost
+# Luồng cào Facebook từ request đến JobPost
+
+Chi tiết hóa các yêu cầu SCRAPE, QUOTA và RUN trong [SPEC](../SPEC.md).
 
 Ví dụ xuyên suốt: user Pro nhập URL nhóm A và yêu cầu lấy tối đa 20 bài. Tài liệu dùng `abc123` làm mã lượt minh họa. Trong hệ thống, giá trị này là một GUID.
 

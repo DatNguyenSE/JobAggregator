@@ -12,7 +12,7 @@
     </div>
     @if (canScrape()) {
       <a routerLink="/scrape" class="cta">
-        <app-icon name="zap" [size]="16" />
+        <app-icon name="searchSparkle" [size]="16" />
         Cào tin mới
       </a>
     }
@@ -74,6 +74,42 @@
     }
   </div>
 
+  @if (occupations().length) {
+    <div class="filter-row" role="group" aria-label="Ngành nghề">
+      <span class="filter-label">Ngành nghề</span>
+      <button
+        type="button"
+        class="chip"
+        [class.active]="occupation() === null"
+        [attr.aria-pressed]="occupation() === null"
+        (click)="setOccupation(null)"
+      >
+        Tất cả
+      </button>
+      @for (row of occupations(); track row.name) {
+        <button
+          type="button"
+          class="chip"
+          [class.active]="occupation() === row.name"
+          [attr.aria-pressed]="occupation() === row.name"
+          (click)="setOccupation(row.name)"
+        >
+          {{ row.name }}
+        </button>
+      }
+    </div>
+  }
+
+  <label class="toggle">
+    <input
+      #expiredToggle
+      type="checkbox"
+      [checked]="includeExpired()"
+      (change)="setIncludeExpired(expiredToggle.checked)"
+    />
+    Hiện cả tin đã hết hạn nộp hồ sơ
+  </label>
+
   <div class="results" [attr.aria-busy]="loading()">
     @if (error()) {
       <div class="state error" role="alert">
@@ -105,6 +141,8 @@
         <app-icon name="inbox" [size]="26" />
         @if (source() === 'facebook' && !groups().length) {
           <p>Chưa có nhóm Facebook nào trong kho.</p>
+        } @else if (occupation()) {
+          <p>Chưa có tin nào còn hạn thuộc ngành “{{ occupation() }}”.</p>
         } @else if (keyword()) {
           <p>Không có tin nào khớp với “{{ keyword() }}”.</p>
         } @else {

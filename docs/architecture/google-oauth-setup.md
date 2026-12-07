@@ -1,4 +1,4 @@
-> Hướng dẫn setup được giữ để tham khảo. Google login đã được người dùng xác nhận hoạt động; ghi chú “chưa deploy” bên dưới là lịch sử. Tiến độ: [PROJECT-STATUS.md](PROJECT-STATUS.md).
+> Hướng dẫn cấu hình, thuộc yêu cầu AUTH-03 đến AUTH-05 trong [SPEC](../SPEC.md). Đăng nhập Google đã được xác nhận hoạt động. Dòng "Trạng thái" bên dưới là ghi chú lịch sử của bước cấu hình đầu tiên.
 
 # Bước 1B — Kết nối Google với Cognito
 

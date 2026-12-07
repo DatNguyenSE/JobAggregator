@@ -1,152 +1,88 @@
-.admin-layout {
-  display: flex;
-  min-height: 100vh;
-  background-color: var(--bg-color);
+:host {
+  display: block;
 }
 
-aside {
-  width: 260px;
-  background-color: var(--surface-color);
-  border-right: 1px solid var(--border-color);
-  padding: 2rem 1rem;
+.admin {
   display: flex;
   flex-direction: column;
-  box-shadow: var(--shadow-sm);
-
-  .admin-brand {
-    font-size: 1.25rem;
-    font-weight: 700;
-    color: var(--primary-color);
-    margin-bottom: 0.25rem;
-  }
-
-  p {
-    font-size: 0.85rem;
-    color: var(--text-muted);
-    margin-bottom: 2rem;
-  }
-
-  nav {
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-
-    button,
-    a {
-      display: block;
-      width: 100%;
-      text-align: left;
-      padding: 0.75rem 1rem;
-      background: transparent;
-      color: var(--text-main);
-      border-radius: var(--radius-sm);
-      border: none;
-      font-size: 0.95rem;
-      font-weight: 500;
-      transition:
-        background-color 0.15s ease,
-        border-color 0.15s ease,
-        color 0.15s ease,
-        box-shadow 0.15s ease;
-      box-shadow: none;
-      text-decoration: none;
-
-      &:hover {
-        background: var(--surface-alt);
-        transform: none;
-      }
-
-      &.active {
-        background: var(--primary-light);
-        color: var(--primary-color);
-        font-weight: 600;
-      }
-    }
-  }
+  gap: 18px;
 }
 
-main {
-  flex: 1;
-  padding: 2.5rem;
-  overflow-y: auto;
+.head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
 
-  header {
-    margin-bottom: 2.5rem;
-
-    p {
-      color: var(--text-muted);
-      font-size: 0.85rem;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      margin-bottom: 0.25rem;
-    }
-
-    h1 {
-      font-size: 2rem;
-      color: var(--text-main);
-      margin-bottom: 0.5rem;
-    }
-
-    span {
-      color: var(--text-muted);
-    }
+  h1 {
+    margin: 0;
+    font-size: 1.75rem;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
   }
-}
-
-.welcome {
-  background: var(--primary-color);
-  color: var(--on-primary);
-  padding: 2rem;
-  border-radius: var(--radius-lg);
-  margin-bottom: 2rem;
-  box-shadow: var(--shadow-md);
-
-  h2 {
-    color: var(--on-primary);
-    font-size: 1.5rem;
-    margin-bottom: 0.5rem;
-  }
-
-  p {
-    opacity: 0.9;
-    max-width: 600px;
-    margin-bottom: 1.5rem;
-  }
-
-  button.primary {
-    background: var(--surface-color);
-    color: var(--primary-color);
-    border: none;
+  .kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0 0 6px;
+    padding: 3px 10px;
+    border: 1px solid var(--sage-strong);
+    border-radius: 999px;
+    background: var(--sage);
+    color: var(--sage-ink);
+    font-size: 0.76rem;
     font-weight: 600;
-
-    &:hover {
-      background: var(--surface-alt);
-    }
+  }
+  .sub {
+    margin: 4px 0 0;
+    color: var(--text-muted);
+    font-size: 0.92rem;
   }
 }
 
-.panels {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-  gap: 1.5rem;
+.ghost-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface-color);
+  color: var(--text-main);
+  font-size: 0.88rem;
+  font-weight: 600;
+  &:hover {
+    background: var(--surface-alt);
+    color: var(--text-main);
+  }
+}
 
-  section {
-    background: var(--surface-color);
-    padding: 1.5rem;
-    border-radius: var(--radius-md);
-    border: 1px solid var(--border-color);
-    box-shadow: var(--shadow-sm);
+.tabs {
+  display: flex;
+  gap: 24px;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--border-color);
+  scrollbar-width: none;
 
-    h2 {
-      font-size: 1.1rem;
-      margin-bottom: 0.75rem;
+  .tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: -1px;
+    padding: 8px 2px 12px;
+    border-bottom: 2px solid transparent;
+    color: var(--text-muted);
+    font-size: 0.92rem;
+    font-weight: 500;
+    white-space: nowrap;
+    &:hover {
+      color: var(--text-main);
     }
-
-    p {
-      color: var(--text-muted);
-      font-size: 0.9rem;
-      line-height: 1.5;
-      margin: 0;
+    &.active {
+      border-bottom-color: var(--primary-color);
+      color: var(--text-main);
+      font-weight: 600;
     }
   }
 }

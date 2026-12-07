@@ -1,0 +1,66 @@
+:host {
+  display: block;
+}
+.card {
+  max-width: 640px;
+  padding: 20px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--surface-color);
+  box-shadow: var(--shadow-sm);
+  h2 {
+    margin: 0 0 0.5rem;
+    font-size: 1.15rem;
+  }
+}
+
+.hint {
+  margin: 0 0 1rem;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  text-wrap: pretty;
+}
+
+.status {
+  min-height: 1.25rem;
+  margin: 0 0 0.75rem;
+  color: var(--success-text);
+  font-size: 0.9rem;
+  &.error {
+    color: var(--danger-text);
+  }
+  &:empty {
+    min-height: 0;
+    margin: 0;
+  }
+}
+
+.current {
+  margin: 0 0 1rem;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+
+fieldset {
+  display: grid;
+  gap: 0.9rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+label {
+  display: grid;
+  gap: 0.35rem;
+  font-size: 0.88rem;
+  font-weight: 500;
+}
+
+input[type='number'] {
+  max-width: 10rem;
+  font-variant-numeric: tabular-nums;
+}
+
+button[type='submit'] {
+  justify-self: start;
+}

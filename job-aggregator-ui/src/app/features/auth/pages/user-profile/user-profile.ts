@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { AccountTabsComponent } from '../../../../shared/components/account-tabs/account-tabs';
 import { finalize } from 'rxjs';
 import { API_BASE_URL } from '../../../../core/config/api.config';
 import { AppError } from '../../../../core/errors/app-error';
@@ -27,7 +27,7 @@ type ProfileResponse = {
 
 @Component({
   selector: 'app-user-profile',
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, AccountTabsComponent],
   templateUrl: './user-profile.html',
   styleUrl: './user-profile.scss',
 })

@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import { ChangeDetectorRef, Component, Input, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../../../core/auth/services/auth.service';
@@ -16,8 +15,6 @@ import { ScrapeLimitControlsComponent } from '../scrape-limit-controls/scrape-li
 import { Vieclam24hPanelComponent } from '../vieclam24h-panel/vieclam24h-panel';
 import { IconComponent } from '../../../../shared/components/icon/icon';
 
-const DEFAULT_FACEBOOK_GROUP_URL = 'https://www.facebook.com/groups/sinhvientimvieclamthem/';
-
 /**
  * Container: owns the search/scrape form state and wires the presentational
  * panels to JobSearchSession (results, polling and group catalog state).
@@ -28,7 +25,6 @@ const DEFAULT_FACEBOOK_GROUP_URL = 'https://www.facebook.com/groups/sinhvientimv
   standalone: true,
   imports: [
     IconComponent,
-    DatePipe,
     FormsModule,
     FacebookPanelComponent,
     Vieclam24hPanelComponent,
@@ -40,6 +36,10 @@ const DEFAULT_FACEBOOK_GROUP_URL = 'https://www.facebook.com/groups/sinhvientimv
 })
 export class ScrapeWorkspaceComponent implements OnInit {
   @Input() adminWorkspace = false;
+  /** The source this page shows. Set once from the route; the sidebar chooses between sources. */
+  @Input() set source(value: ScraperTab | null | undefined) {
+    if (value) this.session.setTab(value);
+  }
 
   readonly auth = inject(AuthService);
   readonly session = inject(JobSearchSession);
@@ -53,13 +53,12 @@ export class ScrapeWorkspaceComponent implements OnInit {
   selectedDistrict = '';
   fbSearchText = '';
   showScrapeForm = false;
-  facebookGroupUrl = DEFAULT_FACEBOOK_GROUP_URL;
+  facebookGroupUrl = '';
   facebookGroupSearchKeyword = '';
   facebookUrlError = '';
   facebookUrlHistory: string[] = loadFacebookUrlHistory();
 
   constructor() {
-    this.facebookGroupUrl = this.facebookUrlHistory[0] ?? this.facebookGroupUrl;
     this.session.configure({
       onStateChange: () => this.cdr.markForCheck(),
       getFacebookGroupUrl: () => this.facebookGroupUrl,
@@ -79,14 +78,8 @@ export class ScrapeWorkspaceComponent implements OnInit {
   get canScrape(): boolean {
     return this.isAdmin || this.auth.user()?.canScrape === true;
   }
-  get isPro(): boolean {
-    return this.auth.user()?.plan === 'Pro' || this.auth.isAdmin();
-  }
   get postLimit(): number {
     return this.isAdmin ? 500 : (this.auth.user()?.limits?.postsPerRun ?? 20);
-  }
-  get dailyLimits() {
-    return this.auth.user()?.limits;
   }
   get showScrapeControls(): boolean {
     return this.canScrape && (this.activeTab === 'vieclam24h' || this.showScrapeForm);
@@ -110,8 +103,8 @@ export class ScrapeWorkspaceComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    // Show the saved catalog immediately.
-    this.searchJobs();
+    // Show the saved catalog immediately. Facebook waits for a group to be chosen.
+    if (this.activeTab === 'vieclam24h') this.searchJobs();
   }
 
   // ── Actions ───────────────────────────────────────────────────────────
@@ -133,9 +126,20 @@ export class ScrapeWorkspaceComponent implements OnInit {
     this.searchJobs();
   }
 
+  changeGroup(): void {
+    this.session.clearSelectedGroup();
+    this.facebookGroupUrl = '';
+    this.facebookGroupSearchKeyword = '';
+    this.fbSearchText = '';
+    this.showScrapeForm = false;
+  }
+
   newGroup(): void {
     this.session.clearSelectedGroup();
+    this.facebookGroupUrl = '';
     this.facebookGroupSearchKeyword = '';
+    this.facebookUrlError = '';
+    this.fbSearchText = '';
     this.showScrapeForm = true;
   }
 

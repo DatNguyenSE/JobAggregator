@@ -10,7 +10,7 @@
   <div class="app-main">
     @if (auth.user()) {
       <app-topbar />
-    } @else {
+    } @else if (!isAuthRoute) {
       <header class="guest-bar">
         <a routerLink="/" class="brand-title" aria-label="GomViec, về trang chủ">
           <img src="logo_mark.png" alt="" width="30" height="34" />

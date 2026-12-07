@@ -12,6 +12,7 @@ const PAGE_TITLES: Record<string, string> = {
   scrape: 'Cào dữ liệu',
   'my-scraped-jobs': 'Tin tôi đã cào',
   history: 'Lịch sử cào',
+  jobs: 'Chi tiết việc làm',
   account: 'Tài khoản',
   admin: 'Quản trị',
 };

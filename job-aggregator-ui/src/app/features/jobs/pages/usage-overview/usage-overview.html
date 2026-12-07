@@ -1,0 +1,92 @@
+<main class="acct-page">
+  <h1 class="acct-title">Lượt còn lại</h1>
+  <p class="acct-lead">
+    Số nhóm Facebook bạn còn cào được hôm nay và các giới hạn của gói đang dùng.
+  </p>
+  <app-account-tabs />
+
+  @if (limits(); as limit) {
+    <section class="acct-section">
+      <div>
+        <h2>Hôm nay</h2>
+        <p class="acct-desc">Tính theo giờ Việt Nam, làm mới lúc 00:00.</p>
+      </div>
+      <div class="acct-content">
+        <p class="figure">
+          <strong>{{ remaining() }}</strong>
+          <span>/ {{ limit.facebookGroupLimit }} nhóm Facebook còn lại</span>
+        </p>
+        <div
+          class="meter"
+          role="img"
+          [attr.aria-label]="'Đã dùng ' + limit.groupsUsed + ' trên ' + limit.facebookGroupLimit + ' nhóm'"
+        >
+          @for (used of slots(); track $index) {
+            <span [class.used]="used"></span>
+          }
+        </div>
+        <p class="meter-note">
+          Đã dùng {{ limit.groupsUsed }} nhóm. Làm mới sau {{ resetIn() }}
+          ({{ limit.resetsAt | date: 'HH:mm dd/MM' : '+0700' }}).
+        </p>
+        <a class="acct-link" routerLink="/account/usage/history">Xem đã dùng ở đâu, cào được gì →</a>
+      </div>
+    </section>
+
+    <section class="acct-section">
+      <div>
+        <h2>Giới hạn của gói</h2>
+        <p class="acct-desc">Admin có thể thay đổi các giá trị này.</p>
+      </div>
+      <dl class="acct-kv">
+        <div>
+          <dt>Gói</dt>
+          <dd>{{ planLabel() }}</dd>
+        </div>
+        @if (user()?.proExpiresAt; as expires) {
+          <div>
+            <dt>Gói Pro hết hạn</dt>
+            <dd>{{ expires | date: 'dd/MM/yyyy' : '+0700' }}</dd>
+          </div>
+        }
+        <div>
+          <dt>Nhóm Facebook mỗi ngày</dt>
+          <dd>{{ limit.facebookGroupLimit }}</dd>
+        </div>
+        <div>
+          <dt>Số bài tối đa mỗi lượt</dt>
+          <dd>{{ limit.postsPerRun }}</dd>
+        </div>
+      </dl>
+    </section>
+
+    <section class="acct-section">
+      <div>
+        <h2>Cách tính</h2>
+      </div>
+      <ul class="acct-list">
+        <li>Mỗi nhóm Facebook khác nhau dùng một suất trong ngày.</li>
+        <li>Lấy tin lại cùng một nhóm trong ngày không tốn thêm suất.</li>
+        <li>Vieclam24h không dùng suất nhóm, chỉ bị giới hạn số bài mỗi lượt.</li>
+        <li>Chỉ tìm trong tin đã lưu thì không tốn lượt nào.</li>
+      </ul>
+    </section>
+  } @else {
+    <section class="acct-section">
+      <div>
+        <h2>Gói {{ planLabel() }}</h2>
+      </div>
+      <div class="acct-content">
+        <p>
+          @if (canScrape()) {
+            Chưa có thông tin hạn mức. Tải lại trang sau ít phút.
+          } @else {
+            Gói Free xem và tìm trong tin đã lưu, không có lượt lấy tin mới. Nâng cấp lên gói Pro
+            để lấy tin từ nhóm Facebook và Vieclam24h theo hạn mức mỗi ngày.
+          }
+        </p>
+        <a class="acct-link" routerLink="/account/usage/history">Xem lịch sử sử dụng →</a>
+      </div>
+    </section>
+  }
+</main>

@@ -1,0 +1,170 @@
+@if (failures().length) {
+  <p class="notice" role="alert">
+    <app-icon name="alert" [size]="18" />
+    <span>Không tải được: {{ failures().join(', ') }}. Các phần còn lại vẫn hiển thị.</span>
+  </p>
+}
+
+<section class="kpis" aria-label="Chỉ số chính" [attr.aria-busy]="loading()">
+  <app-stat-card
+    label="Tài khoản"
+    [value]="loading() ? '—' : accountsValue()"
+    hint="Trong danh sách đã tải"
+    icon="users"
+  />
+  <app-stat-card
+    label="Gói Pro"
+    [value]="loading() ? '—' : proCount()"
+    hint="Trong danh sách đã tải"
+    icon="crown"
+    tone="warning"
+  />
+  <app-stat-card
+    label="Bị khóa"
+    [value]="loading() ? '—' : suspendedCount()"
+    hint="Trong danh sách đã tải"
+    icon="shield"
+    [tone]="suspendedCount() ? 'danger' : 'neutral'"
+  />
+  <app-stat-card
+    label="Lượt cào thành công"
+    [value]="loading() ? '—' : successRate()"
+    hint="Từ các lượt gần đây của bạn"
+    icon="checkCircle"
+    tone="success"
+  />
+</section>
+
+<div class="grid">
+  <section class="card trend" aria-labelledby="trend-title">
+    <header class="card-head">
+      <div>
+        <h2 id="trend-title">Tin cào theo ngày</h2>
+        <p>{{ trendTotal }} tin trong 7 ngày gần nhất</p>
+      </div>
+      <span class="badge sample">Dữ liệu mẫu</span>
+    </header>
+    <div class="legend" aria-hidden="true">
+      <span><i class="dot vieclam"></i>Việc Làm 24h</span>
+      <span><i class="dot facebook"></i>Facebook</span>
+    </div>
+    <div class="chart" role="list" aria-label="Biểu đồ số tin cào mỗi ngày (dữ liệu mẫu)">
+      @for (point of trend; track point.label) {
+        <div
+          class="col"
+          role="listitem"
+          [attr.aria-label]="
+            point.label +
+            ': ' +
+            point.vieclam24h +
+            ' tin Việc Làm 24h, ' +
+            point.facebook +
+            ' tin Facebook'
+          "
+        >
+          <div class="bar">
+            <span class="seg facebook" [style.height.%]="barHeight(point.facebook)"></span>
+            <span class="seg vieclam" [style.height.%]="barHeight(point.vieclam24h)"></span>
+          </div>
+          <span class="tick" aria-hidden="true">{{ point.label }}</span>
+        </div>
+      }
+    </div>
+  </section>
+
+  <section class="card config" aria-labelledby="config-title">
+    <header class="card-head">
+      <div>
+        <h2 id="config-title">Cấu hình hiện tại</h2>
+        <p>Các giới hạn đang áp dụng</p>
+      </div>
+    </header>
+    <dl class="facts">
+      <div>
+        <dt><app-icon name="users" [size]="16" />Nhóm Facebook mỗi ngày (Pro)</dt>
+        <dd>{{ policy()?.facebookGroupLimit ?? '—' }}</dd>
+      </div>
+      <div>
+        <dt><app-icon name="layers" [size]="16" />Bài mỗi lượt (Pro)</dt>
+        <dd>{{ policy()?.postsPerRun ?? '—' }}</dd>
+      </div>
+      <div>
+        <dt><app-icon name="clock" [size]="16" />Hạn tin mặc định</dt>
+        <dd>{{ catalog() ? catalog()!.defaultExpiryDays + ' ngày' : '—' }}</dd>
+      </div>
+    </dl>
+    <div class="links">
+      <a routerLink="/admin/users">Chỉnh hạn mức<app-icon name="arrowRight" [size]="15" /></a>
+      <a routerLink="/admin/settings"
+        >Chỉnh thời hạn tin<app-icon name="arrowRight" [size]="15"
+      /></a>
+    </div>
+  </section>
+
+  <section class="card half" aria-labelledby="users-title">
+    <header class="card-head">
+      <div>
+        <h2 id="users-title">Người dùng</h2>
+        <p>Năm tài khoản đầu danh sách</p>
+      </div>
+      <a class="more" routerLink="/admin/users"
+        >Quản lý<app-icon name="arrowRight" [size]="15"
+      /></a>
+    </header>
+    @if (latestUsers().length) {
+      <ul class="rows">
+        @for (user of latestUsers(); track user.id) {
+          <li>
+            <span class="avatar" aria-hidden="true">{{ initials(user) }}</span>
+            <span class="main">
+              <strong>{{ userLabel(user) }}</strong>
+              <small>{{ user.email || user.cognitoSub }}</small>
+            </span>
+            @if (user.status === 'Suspended') {
+              <span class="badge danger">Bị khóa</span>
+            } @else {
+              <span class="badge" [class.pro]="user.subscription?.planCode === 'Pro'">
+                {{ user.subscription?.planCode || 'Free' }}
+              </span>
+            }
+          </li>
+        }
+      </ul>
+    } @else {
+      <p class="empty">{{ loading() ? 'Đang tải…' : 'Chưa có người dùng.' }}</p>
+    }
+  </section>
+
+  <section class="card half" aria-labelledby="runs-title">
+    <header class="card-head">
+      <div>
+        <h2 id="runs-title">Lượt cào gần đây</h2>
+        <p>Các lượt do tài khoản của bạn gửi</p>
+      </div>
+      <a class="more" routerLink="/history">Lịch sử<app-icon name="arrowRight" [size]="15" /></a>
+    </header>
+    @if (latestRuns().length) {
+      <ul class="rows">
+        @for (run of latestRuns(); track run.id) {
+          <li>
+            <span class="avatar run" aria-hidden="true">
+              <app-icon [name]="run.platform === 'facebook' ? 'users' : 'briefcase'" [size]="17" />
+            </span>
+            <span class="main">
+              <strong>{{ runTitle(run) }}</strong>
+              <small>
+                {{ run.createdAt | date: 'dd/MM HH:mm' }} · +{{ run.insertedCount }} mới,
+                {{ run.updatedCount }} cập nhật
+              </small>
+            </span>
+            <span class="badge" [class]="runTone(run.status)">
+              {{ runLabel(run.status) }}
+            </span>
+          </li>
+        }
+      </ul>
+    } @else {
+      <p class="empty">{{ loading() ? 'Đang tải…' : 'Chưa có lượt cào nào.' }}</p>
+    }
+  </section>
+</div>

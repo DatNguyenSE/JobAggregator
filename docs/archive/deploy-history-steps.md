@@ -1,4 +1,6 @@
-# Lịch Sử Triển Khai & Danh Sách Test Thủ Công (Legacy Deploy Steps)
+# Lịch sử triển khai và kiểm thử thủ công (lưu trữ)
+
+> Chỉ để tham khảo lịch sử. Nguồn sự thật hiện tại là [SPEC](../SPEC.md).
 > **Ghi chú:** Đây là tài liệu lưu trữ (archive) gộp lại từ 4 file deploy-step cũ:
 > - `ACCOUNT-SECURITY-DEPLOY-STEP.md` (Liên kết tài khoản & MFA - 20/09/2026)
 > - `ADMIN-ACCOUNT-STATUS-DEPLOY-STEP.md` (Khóa/Mở tài khoản Admin - 30/09/2026)

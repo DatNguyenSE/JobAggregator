@@ -1,21 +1,28 @@
-<main [attr.aria-busy]="busy()">
-  <a routerLink="/account">Tài khoản &amp; bảo mật</a>
-  <h1>Hồ sơ tìm việc</h1>
+<main class="acct-page" [attr.aria-busy]="busy()">
+  <h1 class="acct-title">Hồ sơ tìm việc</h1>
+  <p class="acct-lead">
+    Thông tin về công việc bạn mong muốn. Hệ thống dùng nó để gợi ý tin phù hợp hơn.
+  </p>
+  <app-account-tabs />
+
   @if (error()) {
-    <p class="error" role="alert">{{ error() }}</p>
+    <p class="acct-notice error" role="alert">{{ error() }}</p>
   }
   @if (saved()) {
-    <p class="success" role="status">Đã lưu hồ sơ.</p>
+    <p class="acct-notice success" role="status">Đã lưu hồ sơ.</p>
   }
+
   @if (!loaded()) {
     @if (busy()) {
-      <p role="status">Đang tải hồ sơ…</p>
+      <p class="acct-notice info" role="status">Đang tải hồ sơ…</p>
     } @else {
-      <button type="button" (click)="load()">Thử lại</button>
+      <div class="acct-actions" style="margin-top: 20px">
+        <button type="button" class="acct-btn" (click)="load()">Thử lại</button>
+      </div>
     }
   } @else {
     @if (!canEdit()) {
-      <p>
+      <p class="acct-notice info">
         {{
           hasProfile()
             ? 'Bạn đang xem hồ sơ đã lưu. Cần gói Pro còn hiệu lực để chỉnh sửa.'
@@ -23,30 +30,41 @@
         }}
       </p>
     } @else if (!hasProfile()) {
-      <p>Nhập nghề mong muốn để hoàn tất hồ sơ tìm việc.</p>
+      <p class="acct-notice info">Nhập nghề mong muốn để hoàn tất hồ sơ tìm việc.</p>
     }
+
     <form (ngSubmit)="save()" novalidate>
-      <fieldset [disabled]="busy() || !canEdit()">
-        <section>
-          <h2>Công việc mong muốn</h2>
-          <label
-            >Nghề mong muốn (bắt buộc)
-            <input
-              name="desiredJobTitle"
-              [(ngModel)]="form.desiredJobTitle"
-              required
-              maxlength="150"
-            />
-            <small>{{ problems()['desiredJobTitle']?.[0] }}</small>
-          </label>
-          <label
-            >Kỹ năng
-            <textarea name="skills" [(ngModel)]="form.skills" rows="3" maxlength="500"></textarea>
-            <small>{{ problems()['skills']?.[0] }}</small>
-          </label>
-          <div class="columns">
-            <label
-              >Kinh nghiệm (tháng)
+      <fieldset class="acct-fieldset" [disabled]="busy() || !canEdit()">
+        <section class="acct-section">
+          <div>
+            <h2>Công việc mong muốn</h2>
+            <p class="acct-desc">Nghề, kỹ năng và kinh nghiệm của bạn.</p>
+          </div>
+          <div class="acct-fields">
+            <label class="acct-field wide">
+              Nghề mong muốn <span class="hint">Bắt buộc</span>
+              <input
+                name="desiredJobTitle"
+                [(ngModel)]="form.desiredJobTitle"
+                required
+                maxlength="150"
+                placeholder="Ví dụ: Nhân viên pha chế"
+              />
+              <span class="problem">{{ problems()['desiredJobTitle']?.[0] }}</span>
+            </label>
+            <label class="acct-field wide">
+              Kỹ năng
+              <textarea
+                name="skills"
+                [(ngModel)]="form.skills"
+                rows="3"
+                maxlength="500"
+                placeholder="Ví dụ: Giao tiếp tốt, thành thạo Excel"
+              ></textarea>
+              <span class="problem">{{ problems()['skills']?.[0] }}</span>
+            </label>
+            <label class="acct-field">
+              Kinh nghiệm (tháng)
               <input
                 type="number"
                 name="experienceMonths"
@@ -54,35 +72,48 @@
                 min="0"
                 step="1"
               />
-              <small>{{ problems()['experienceMonths']?.[0] }}</small>
+              <span class="problem">{{ problems()['experienceMonths']?.[0] }}</span>
             </label>
-            <label
-              >Ca làm mong muốn
+            <label class="acct-field">
+              Ca làm mong muốn
               <input
                 name="preferredShifts"
                 [(ngModel)]="form.preferredShifts"
                 maxlength="150"
                 placeholder="Ví dụ: Ca sáng, cuối tuần"
               />
-              <small>{{ problems()['preferredShifts']?.[0] }}</small>
-            </label>
-            <label
-              >Tỉnh / Thành phố
-              <input name="province" [(ngModel)]="form.province" maxlength="100" />
-              <small>{{ problems()['province']?.[0] }}</small>
-            </label>
-            <label
-              >Quận / Huyện
-              <input name="district" [(ngModel)]="form.district" maxlength="100" />
-              <small>{{ problems()['district']?.[0] }}</small>
+              <span class="problem">{{ problems()['preferredShifts']?.[0] }}</span>
             </label>
           </div>
         </section>
-        <section>
-          <h2>Khoảng lương mong muốn</h2>
-          <div class="columns">
-            <label
-              >Tối thiểu (VNĐ)
+
+        <section class="acct-section">
+          <div>
+            <h2>Khu vực làm việc</h2>
+            <p class="acct-desc">Nơi bạn muốn làm việc.</p>
+          </div>
+          <div class="acct-fields">
+            <label class="acct-field">
+              Tỉnh / Thành phố
+              <input name="province" [(ngModel)]="form.province" maxlength="100" />
+              <span class="problem">{{ problems()['province']?.[0] }}</span>
+            </label>
+            <label class="acct-field">
+              Quận / Huyện
+              <input name="district" [(ngModel)]="form.district" maxlength="100" />
+              <span class="problem">{{ problems()['district']?.[0] }}</span>
+            </label>
+          </div>
+        </section>
+
+        <section class="acct-section">
+          <div>
+            <h2>Mức lương mong muốn</h2>
+            <p class="acct-desc">Khoảng lương bạn chấp nhận, tính bằng VNĐ.</p>
+          </div>
+          <div class="acct-fields">
+            <label class="acct-field">
+              Tối thiểu
               <input
                 type="number"
                 name="salaryMinVnd"
@@ -91,10 +122,10 @@
                 max="1000000000"
                 step="1"
               />
-              <small>{{ problems()['salaryMinVnd']?.[0] }}</small>
+              <span class="problem">{{ problems()['salaryMinVnd']?.[0] }}</span>
             </label>
-            <label
-              >Tối đa (VNĐ)
+            <label class="acct-field">
+              Tối đa
               <input
                 type="number"
                 name="salaryMaxVnd"
@@ -103,21 +134,24 @@
                 max="1000000000"
                 step="1"
               />
-              <small>{{ problems()['salaryMaxVnd']?.[0] }}</small>
+              <span class="problem">{{ problems()['salaryMaxVnd']?.[0] }}</span>
             </label>
-            <label
-              >Kỳ trả lương
+            <label class="acct-field">
+              Kỳ trả lương
               <select name="salaryPeriod" [(ngModel)]="form.salaryPeriod">
                 <option value="">Chọn khi nhập lương</option>
                 <option value="hour">Theo giờ</option>
                 <option value="month">Theo tháng</option>
               </select>
-              <small>{{ problems()['salaryPeriod']?.[0] }}</small>
+              <span class="problem">{{ problems()['salaryPeriod']?.[0] }}</span>
             </label>
           </div>
         </section>
+
         @if (canEdit()) {
-          <button type="submit">{{ busy() ? 'Đang lưu…' : 'Lưu hồ sơ' }}</button>
+          <div class="acct-actions save-bar">
+            <button type="submit" class="acct-btn">{{ busy() ? 'Đang lưu…' : 'Lưu hồ sơ' }}</button>
+          </div>
         }
       </fieldset>
     </form>

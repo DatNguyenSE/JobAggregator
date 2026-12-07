@@ -2,7 +2,7 @@
   <div class="slider-section">
     <div class="slider-header">
       <label class="field-label">
-        Số bài yêu cầu cào tối đa: <strong>{{ maxJobs() }} bài</strong>
+        {{ activeTab() === 'facebook' ? 'Số bài sẽ đọc từ nhóm' : 'Số bài yêu cầu cào tối đa' }}: <strong>{{ maxJobs() }} bài</strong>
       </label>
       <span class="slider-limit-tag">{{ limitTagLabel() }}: {{ postLimit() }} bài/lượt</span>
     </div>
@@ -14,6 +14,7 @@
       [ngModel]="maxJobs()"
       (ngModelChange)="maxJobs.set($event)"
       class="modern-slider"
+      [style.--fill]="fillPercent() + '%'"
     />
     <div class="slider-ticks">
       <span>1</span>
@@ -38,9 +39,9 @@
 
     @if (showScrapeControls()) {
       <button class="btn-accent main-scrape-btn" (click)="scrape.emit()" [disabled]="isLoading()">
-        <app-icon name="zap" [size]="18" />
+        <app-icon name="searchSparkle" [size]="18" />
         @if (activeTab() === 'facebook') {
-          {{ hasFacebookKeyword() ? 'Cào theo từ khóa' : 'Quét bảng tin nhóm Facebook' }}
+          {{ hasFacebookKeyword() ? 'Lấy tin theo từ khóa' : 'Lấy tin mới từ nhóm' }}
         } @else {
           Cào thêm từ Vieclam24h
         }
@@ -52,7 +53,7 @@
     <p class="action-notice">
       {{
         activeTab() === 'facebook'
-          ? 'Số bài ở trên là giới hạn bài nguồn cho cả hai chế độ. Cào theo từ khóa có thể lưu ít tin hơn số bài yêu cầu.'
+          ? 'Hệ thống đọc tối đa số bài này rồi chỉ giữ lại tin tuyển dụng, nên số tin lưu được có thể ít hơn.'
           : 'Hệ thống thu thập tin theo tiêu chí. Số tin lấy được phụ thuộc vào nguồn.'
       }}
     </p>

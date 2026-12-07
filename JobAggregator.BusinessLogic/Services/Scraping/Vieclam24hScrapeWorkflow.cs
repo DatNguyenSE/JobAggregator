@@ -37,13 +37,14 @@ internal sealed class Vieclam24hScrapeWorkflow(AppDbContext db, IJobRepository r
 
         if (jobDtos.Count > 0)
         {
+            var expiryDays = await catalog.GetDefaultExpiryDaysAsync();
             // BƯỚC 6: Gộp trùng theo Platform + ExternalId, chuyển mỗi DTO thành entity rồi gọi repository lưu DB.
             foreach (var jobDto in jobDtos.GroupBy(j => (j.Platform, j.ExternalId)).Select(g => g.Last()))
             {
                 if (receipts.ContainsKey(jobDto.ExternalId)) continue;
                 var jobEntity = jobDto.ToEntity(keywordEntity.Id);
                 jobEntity.LastScrapedAt = observedAt;
-                await catalog.SaveJobAsync(jobEntity);
+                await catalog.SaveJobAsync(jobEntity, expiryDays);
                 receipts[jobDto.ExternalId] = existingIds.Contains((jobEntity.Platform, jobEntity.ExternalId))
                     ? "updated" : "inserted";
                 await catalog.RecordProgressAsync(run, receipts, jobEntity.ExternalId, jobEntity.Platform);

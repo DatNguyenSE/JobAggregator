@@ -58,6 +58,10 @@
     align-items: flex-start;
     cursor: pointer;
     gap: 1rem;
+    .card-logo {
+      --avatar-size: 60px;
+      margin-top: 2px;
+    }
 
     .header-main {
       flex: 1;
@@ -368,5 +372,28 @@
         }
       }
     }
+  }
+}
+
+.expiry-badge {
+  margin-left: 0.75rem;
+  padding: 0.1rem 0.55rem;
+  border-radius: 999px;
+  background: var(--success-bg);
+  color: var(--success-text);
+  font-size: 0.75rem;
+  font-weight: 600;
+  &.soon {
+    background: var(--warning-bg);
+    color: var(--warning-text);
+  }
+  &.estimated {
+    background: var(--surface-alt);
+    color: var(--text-muted);
+    font-weight: 500;
+  }
+  &.expired {
+    background: var(--danger-bg);
+    color: var(--danger-text);
   }
 }

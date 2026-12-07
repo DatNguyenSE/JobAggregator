@@ -1,15 +1,14 @@
-<article class="tile" [class.linked]="job().sourceUrl">
+<article class="tile linked">
   <div class="head">
-    <span class="logo" [style.--h]="hue()" aria-hidden="true">{{ initial() }}</span>
+    <app-company-avatar
+      class="logo"
+      [name]="job().employerName"
+      [fallback]="job().title"
+      [logoUrl]="job().employerLogoUrl"
+    />
     <div class="titles">
       <h3 class="title">
-        @if (job().sourceUrl) {
-          <a [href]="job().sourceUrl" target="_blank" rel="noopener noreferrer">
-            {{ job().title }}<span class="visually-hidden"> (mở bài gốc trong tab mới)</span>
-          </a>
-        } @else {
-          {{ job().title }}
-        }
+        <a [routerLink]="['/jobs', job().id]">{{ job().title }}</a>
       </h3>
       @if (job().employerName) {
         <p class="employer">{{ job().employerName }}</p>
@@ -18,10 +17,22 @@
   </div>
 
   @if (salary()) {
-    <p class="salary">
-      <app-icon name="banknote" [size]="16" />
-      {{ salary() }}
-    </p>
+    <div class="pay">
+      <p class="salary" [attr.title]="job().salaryInfo">
+        <app-icon name="banknote" [size]="16" />
+        <span>{{ salary() }}</span>
+      </p>
+      @if (extraPay().length) {
+        <ul class="pay-extras" aria-label="Khoản thu nhập khác">
+          @for (item of extraPay(); track $index) {
+            <li>{{ item }}</li>
+          }
+          @if (morePay()) {
+            <li class="more">+{{ morePay() }}</li>
+          }
+        </ul>
+      }
+    </div>
   }
 
   <ul class="meta">
@@ -46,9 +57,12 @@
   </ul>
 
   @if (tags().length) {
-    <ul class="tags" aria-label="Vị trí">
+    <ul class="tags" aria-label="Ngành nghề">
       @for (tag of tags(); track $index) {
         <li>{{ tag }}</li>
+      }
+      @if (moreTags()) {
+        <li class="more" [attr.title]="job().occupations?.join(', ')">+{{ moreTags() }}</li>
       }
     </ul>
   }
@@ -57,11 +71,12 @@
     <span class="source" [class.fb]="isFacebook()">
       <span class="dot" aria-hidden="true"></span>{{ sourceLabel() }}
     </span>
+    @if (expiry(); as info) {
+      <span class="expiry" [class]="info.state">{{ info.text }}</span>
+    }
     @if (posted()) {
       <time [attr.datetime]="job().postedDate">{{ posted() }}</time>
     }
-    @if (job().sourceUrl) {
-      <app-icon class="open" name="externalLink" [size]="15" />
-    }
+    <app-icon class="open" name="arrowRight" [size]="16" />
   </footer>
 </article>

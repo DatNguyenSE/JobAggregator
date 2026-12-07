@@ -16,6 +16,7 @@ src/
       errors/                         AppError, AppNoticeService và GlobalErrorHandler
     core/theme/                       ThemeService: sáng/tối, lưu localStorage, mặc định theo hệ điều hành
     shared/components/icon/           app-icon: bộ icon SVG (Lucide) dùng chung, thay emoji và SVG inline
+    shared/components/google-logo/    app-google-logo: logo Google nhiều màu (ngoại lệ có chủ đích theo guideline thương hiệu)
     layout/
       sidebar/                        Thanh điều hướng trái, thẻ nâng cấp/hạn mức, thẻ người dùng, đăng xuất
       topbar/                         Breadcrumb, ô tìm nhanh (Ctrl/⌘ K, chuyển về Trang chủ với ?q=), đổi giao diện, chuông, avatar
@@ -33,11 +34,17 @@ src/
           account-link/               Liên kết tài khoản Google/Email
           account-security/           Quản lý bảo mật tài khoản (đổi mật khẩu, MFA)
           user-profile/               Hồ sơ người dùng
-      admin/
+      admin/                          Dùng khung chung (sidebar + topbar); điều hướng nội bộ là tab ngang, mỗi tab là route con của /admin
         components/
-          membership/                 Quản lý gói Pro/subscription, trạng thái tài khoản và policy hạn mức
+          membership/                 Tab Người dùng & gói (/admin/users): bảng người dùng, gói Pro, khóa/mở khóa; cột phải là hạn mức Pro
+          catalog-settings/           Tab Thời hạn tin (/admin/settings): số ngày mặc định coi tin không nêu hạn là hết hạn (PUT /api/admin/settings/catalog)
+          stat-card/                  Ô chỉ số KPI (presentational)
+        data/
+          overview.seed.ts            Dữ liệu mẫu cho biểu đồ Tổng quan (chưa có API thống kê); giao diện gắn nhãn "Dữ liệu mẫu"
         pages/
-          dashboard/                  Dashboard riêng, guard Admin
+          dashboard/                  Khung admin: tiêu đề, thanh tab, router-outlet; guard Admin ở route cha
+          overview/                   Tab Tổng quan (/admin): KPI, biểu đồ (mẫu), cấu hình hiện tại, người dùng và lượt cào gần đây (API thật)
+          sources/                    Tab Nguồn dữ liệu (/admin/sources): bọc ScrapeWorkspace ở chế độ admin
         services/
           admin-users.service.ts      HTTP quản trị người dùng & chính sách
       jobs/
@@ -49,6 +56,7 @@ src/
           job-results-section/        Trạng thái, retry, phân trang, danh sách kết quả (presentational)
           job-tile/                   Thẻ gọn một tin cho kho việc làm (Trang chủ)
           job-card/                   Thẻ một tin việc làm (presentational)
+        utils/job-format.ts           Định dạng lương, ngày đăng và mô tả hạn nộp hồ sơ (describeExpiry)
         data/locations.ts             Dữ liệu/mapping địa danh
         models/job.model.ts           DTO của tính năng jobs
         pages/
@@ -126,3 +134,9 @@ Kết quả 18/09/2026: production build đạt (initial khoảng 434 kB), forma
 Service đăng nhập đặt tại core/auth/services; service nghiệp vụ jobs và facade đặt tại features/jobs/services. Tests đặt cạnh service.
 
 Liên kết Google/email: AccountLinkService điều phối ticket ngắn hạn; backend kiểm tra hai chứng minh đăng nhập và ánh xạ về AppUser chính. ID token chỉ gửi trong body hai endpoint liên kết để chứng minh nhà cung cấp/thời điểm đăng nhập, không dùng thay access bearer.
+
+## Ngành nghề và hạn tin
+- Mỗi tin có `occupations` (tối đa 3 nhãn trong danh mục 53 nghề của Vieclam24h, `OccupationCatalog` ở backend) và `industry` (lĩnh vực công ty, chỉ Vieclam24h). Tin Facebook được Bedrock gán nhãn từ cùng danh mục; không có nhãn phù hợp thì dùng "Nghề nghiệp khác".
+- `expiresAt` là hạn nộp hồ sơ. Vieclam24h trả hạn thật; bài Facebook có hạn khi bài ghi rõ. Tin không có hạn dùng ngày đăng cộng `DefaultExpiryDays` (mặc định 30, Admin sửa ở mục "Thời hạn tin") và được đánh dấu `expiryIsEstimated`. Đổi số ngày sẽ tính lại ngay các tin ước tính.
+- API tìm kiếm mặc định ẩn tin đã hết hạn (`includeExpired=true` để xem cả tin hết hạn) và nhận `occupation`. `GET /api/jobs/occupations?source=` trả các nhãn phổ biến cho chip lọc ở Trang chủ.
+- Tin cũ chưa có nhãn nghề cho đến khi được cào lại.

@@ -1,0 +1,153 @@
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 18px 0 4px;
+
+  .summary {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 0.9rem;
+  }
+
+  select {
+    width: auto;
+    min-width: 140px;
+  }
+}
+
+.state {
+  margin: 28px 0;
+  color: var(--text-muted);
+}
+
+.day {
+  padding: 22px 0 6px;
+  border-bottom: 1px solid var(--border-color);
+
+  &:last-of-type {
+    border-bottom: 0;
+  }
+}
+
+.day-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+  margin-bottom: 6px;
+
+  h2 {
+    margin: 0;
+    font-size: 1.02rem;
+    font-weight: 700;
+  }
+
+  p {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 0.85rem;
+  }
+}
+
+.runs {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.run {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) minmax(0, 1.1fr);
+  gap: 6px 18px;
+  padding: 14px 0;
+  border-top: 1px solid var(--border-color);
+
+  &:first-child {
+    border-top: 0;
+  }
+
+  .time {
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+  }
+
+  .what,
+  .result {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .what strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .what span,
+  .result > span:first-child {
+    color: var(--text-muted);
+    font-size: 0.85rem;
+  }
+
+  .result b {
+    color: var(--text-main);
+  }
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.status,
+.slot {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--surface-alt);
+  color: var(--text-muted);
+}
+
+.status {
+  &.complete {
+    background: var(--success-bg);
+    color: var(--success-text);
+  }
+
+  &.partial {
+    background: var(--warning-bg);
+    color: var(--warning-text);
+  }
+
+  &.failed {
+    background: var(--danger-bg);
+    color: var(--danger-text);
+  }
+}
+
+.slot.used {
+  background: var(--primary-light);
+  color: var(--primary-hover);
+}
+
+.foot {
+  margin: 24px 0 0;
+}
+
+@media (max-width: 700px) {
+  .run {
+    grid-template-columns: 48px minmax(0, 1fr);
+
+    .result {
+      grid-column: 2;
+    }
+  }
+}

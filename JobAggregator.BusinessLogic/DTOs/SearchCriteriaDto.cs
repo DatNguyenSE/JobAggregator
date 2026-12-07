@@ -20,5 +20,8 @@ namespace JobAggregator.BusinessLogic.DTOs
         public Guid? RequestId { get; set; }
         public string[] ExcludedExternalIds { get; set; } = Array.Empty<string>();
         public int MaxJobs { get; set; } = 5;
+        // Stored-job search only: an occupation label from OccupationCatalog, and whether to also return expired jobs.
+        public string? Occupation { get; set; }
+        public bool IncludeExpired { get; set; }
     }
 }

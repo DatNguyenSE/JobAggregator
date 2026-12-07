@@ -25,6 +25,8 @@ public class JobPost
 
     // Employer and work location.
     public string? EmployerName { get; set; }
+    /// <summary>HTTPS URL of the employer's logo. Null when the source has none; the UI then draws an initials avatar.</summary>
+    public string? EmployerLogoUrl { get; set; }
     public string? ContactPhone { get; set; }
     public string? Location { get; set; }
     public virtual ICollection<JobLocation> Locations { get; set; } = new List<JobLocation>();
@@ -36,6 +38,15 @@ public class JobPost
     public string? SalaryInfo { get; set; }
     public string? HolidayBonuses { get; set; }
     public string? OtherBenefits { get; set; }
+
+    // Classification: up to three occupation labels from the shared catalog, plus the employer's industry.
+    public string[] Occupations { get; set; } = Array.Empty<string>();
+    public string? Industry { get; set; }
+
+    // Application deadline. Estimated values are PostedDate + CatalogSettings.DefaultExpiryDays
+    // and are recalculated when an admin changes that setting.
+    public DateTime? ExpiresAt { get; set; }
+    public bool ExpiryIsEstimated { get; set; }
 
     // Source and ingestion timestamps.
     public DateTime PostedDate { get; set; }

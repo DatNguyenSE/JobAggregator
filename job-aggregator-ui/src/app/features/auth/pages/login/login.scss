@@ -1,178 +1,262 @@
-.auth-page {
-  display: flex;
-  flex-direction: column;
-  min-height: 100vh;
-  background-color: var(--bg-color);
-  padding: 2rem;
+:host {
+  display: block;
 }
 
-.brand {
-  font-size: 1.5rem;
-  font-weight: 700;
-  color: var(--primary-color);
-  text-decoration: none;
+.auth-page {
+  position: relative;
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 0.5rem;
-  margin-bottom: 2rem;
+  justify-content: center;
+  min-height: 100vh;
+  box-sizing: border-box;
+  padding: 2rem 1.25rem 1.5rem;
+  background:
+    radial-gradient(
+      60rem 36rem at 12% -10%,
+      color-mix(in srgb, var(--sage) 85%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      44rem 30rem at 100% 105%,
+      color-mix(in srgb, var(--primary-light) 70%, transparent),
+      transparent 70%
+    ),
+    var(--bg-color);
+}
 
-  .brand-icon {
-    background: var(--primary-color);
-    color: var(--on-primary);
-    width: 32px;
-    height: 32px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: var(--radius-sm);
-    font-size: 1.1rem;
-  }
+.auth-theme {
+  position: absolute;
+  top: 1rem;
+  right: 1.25rem;
 }
 
 .auth-layout {
-  display: flex;
-  flex-wrap: wrap;
-  max-width: 1000px;
-  margin: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  width: 100%;
+  max-width: 1040px;
   background: var(--surface-color);
-  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-color);
+  border-radius: 24px;
   box-shadow: var(--shadow-lg);
   overflow: hidden;
 }
 
+/* ---------- Intro panel (sage, same family as the app sidebar) ---------- */
 .intro {
-  flex: 1 1 400px;
-  background: var(--primary-color);
-  color: var(--on-primary);
-  padding: 3rem;
+  position: relative;
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  gap: 2rem;
+  padding: 2.5rem;
+  background: var(--sage);
+  border-right: 1px solid var(--sage-strong);
+  color: var(--sage-ink);
+  overflow: hidden;
+
+  /* Soft layered rings echo the stacked-layers logo mark. */
+  &::before,
+  &::after {
+    content: '';
+    position: absolute;
+    border-radius: 50%;
+    border: 1px solid var(--sage-strong);
+    pointer-events: none;
+  }
+  &::before {
+    width: 22rem;
+    height: 22rem;
+    right: -9rem;
+    bottom: -9rem;
+  }
+  &::after {
+    width: 15rem;
+    height: 15rem;
+    right: -5.5rem;
+    bottom: -5.5rem;
+    background: color-mix(in srgb, var(--surface-color) 30%, transparent);
+  }
+
+  > * {
+    position: relative;
+    z-index: 1;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: inherit;
+    width: fit-content;
+    &:hover {
+      color: inherit;
+    }
+    img {
+      object-fit: contain;
+      filter: drop-shadow(0 0 0.75px rgb(0 0 0 / 0.35));
+    }
+    .brand-text {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.25;
+    }
+    strong {
+      font-size: 1.25rem;
+      letter-spacing: -0.01em;
+    }
+    small {
+      font-size: 0.78rem;
+      opacity: 0.75;
+    }
+  }
+
+  .intro-body {
+    margin: auto 0;
+  }
 
   .intro-kicker {
-    font-size: 0.85rem;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    opacity: 0.8;
-    margin-bottom: 1rem;
+    display: inline-block;
+    margin: 0 0 1rem;
+    padding: 0.3rem 0.75rem;
+    border: 1px solid var(--sage-strong);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--surface-color) 55%, transparent);
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
   }
 
   h1 {
-    font-size: 2.25rem;
+    margin: 0 0 1rem;
+    color: var(--sage-ink);
+    font-size: 2.1rem;
     line-height: 1.2;
-    margin-bottom: 1rem;
-    color: var(--on-primary);
+    letter-spacing: -0.02em;
   }
 
   .intro-copy {
-    font-size: 1.1rem;
-    opacity: 0.9;
-    margin-bottom: 2rem;
+    margin: 0 0 1.75rem;
+    font-size: 1rem;
+    line-height: 1.6;
+    opacity: 0.85;
+    text-wrap: pretty;
   }
 
   .source-list {
     display: flex;
     flex-direction: column;
-    gap: 1.25rem;
-    margin-bottom: 2rem;
+    gap: 0.9rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
 
-    div {
+    li {
       display: flex;
       align-items: center;
-      gap: 1rem;
+      gap: 0.9rem;
+    }
 
-      span {
-        width: 40px;
-        height: 40px;
-        background: rgba(255, 255, 255, 0.2);
-        border-radius: var(--radius-md);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-weight: 700;
-      }
+    .source-icon {
+      display: grid;
+      place-items: center;
+      width: 42px;
+      height: 42px;
+      flex: none;
+      border: 1px solid var(--sage-strong);
+      border-radius: var(--radius-md);
+      background: var(--surface-color);
+      color: var(--sage-ink);
+    }
 
-      p {
-        margin: 0;
-        font-weight: 600;
-
-        small {
-          display: block;
-          font-weight: 400;
-          opacity: 0.8;
-          font-size: 0.85rem;
-        }
+    p {
+      margin: 0;
+      font-weight: 600;
+      line-height: 1.35;
+      small {
+        display: block;
+        font-weight: 400;
+        font-size: 0.84rem;
+        opacity: 0.75;
       }
     }
   }
 
   .intro-foot {
-    margin-top: auto;
-    font-size: 0.9rem;
+    margin: 0;
+    font-size: 0.85rem;
     opacity: 0.7;
-    margin-bottom: 0;
   }
 }
 
+/* ---------- Form panel ---------- */
 .form-panel {
-  flex: 1 1 400px;
-  padding: 3rem;
   display: flex;
   flex-direction: column;
   justify-content: center;
+  min-width: 0;
+  padding: 2.5rem 2.75rem;
 
   h2 {
-    font-size: 1.75rem;
-    margin-bottom: 0.5rem;
+    margin-bottom: 0.4rem;
+    font-size: 1.65rem;
+    letter-spacing: -0.015em;
   }
 
   .subtitle {
+    margin-bottom: 1.5rem;
     color: var(--text-muted);
-    margin-bottom: 2rem;
+    text-wrap: pretty;
   }
 
   .notice {
-    padding: 1rem;
+    display: flex;
+    align-items: flex-start;
+    gap: 0.6rem;
+    padding: 0.8rem 1rem;
+    margin-bottom: 1.25rem;
+    border: 1px solid transparent;
     border-radius: var(--radius-sm);
-    margin-bottom: 1.5rem;
     font-size: 0.9rem;
+    line-height: 1.45;
+
+    app-icon {
+      margin-top: 1px;
+    }
 
     &.error {
       background: var(--danger-bg);
       color: var(--danger-text);
-      border-left: 4px solid var(--danger-color);
+      border-color: var(--danger-color);
     }
 
     &.success {
       background: var(--success-bg);
       color: var(--success-text);
-      border-left: 4px solid var(--success-color);
+      border-color: var(--success-border);
     }
   }
 
   .google {
     width: 100%;
+    gap: 0.7rem;
+    margin-bottom: 1.25rem;
+    padding: 0.7rem 1rem;
     background: var(--surface-color);
     color: var(--text-main);
-    border: 1px solid var(--border-color);
-    font-weight: 500;
-    margin-bottom: 1.5rem;
-    gap: 0.75rem;
+    border: 1px solid var(--border-strong);
+    font-weight: 600;
 
-    svg {
-      width: 20px;
-      height: 20px;
-    }
-
-    &:hover {
+    &:hover:not(:disabled) {
       background: var(--surface-alt);
+      border-color: var(--text-faint);
     }
   }
 
   .divider {
-    text-align: center;
     position: relative;
-    margin-bottom: 1.5rem;
+    margin-bottom: 1.25rem;
+    text-align: center;
 
     &::before {
       content: '';
@@ -182,94 +266,111 @@
       right: 0;
       height: 1px;
       background: var(--border-color);
-      z-index: 1;
     }
 
     span {
       position: relative;
+      padding: 0 0.9rem;
       background: var(--surface-color);
-      padding: 0 1rem;
-      color: var(--text-muted);
-      font-size: 0.85rem;
-      z-index: 2;
+      color: var(--text-faint);
+      font-size: 0.82rem;
     }
   }
 
   fieldset {
-    border: none;
-    padding: 0;
-    margin: 0;
     display: flex;
     flex-direction: column;
-    gap: 1rem;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0;
+    border: none;
+    min-width: 0;
 
     label {
-      font-size: 0.9rem;
-      font-weight: 500;
+      margin-top: 0.4rem;
       color: var(--text-main);
-      margin-bottom: -0.5rem;
+      font-size: 0.88rem;
+      font-weight: 600;
     }
   }
 
-  .password-wrap {
+  .field {
     position: relative;
     display: flex;
     align-items: center;
 
-    input {
-      padding-right: 4rem;
+    > app-icon {
+      position: absolute;
+      left: 0.85rem;
+      color: var(--text-faint);
+      pointer-events: none;
     }
 
-    button {
+    input {
+      padding: 0.7rem 0.9rem 0.7rem 2.6rem;
+    }
+
+    &:focus-within > app-icon {
+      color: var(--primary-color);
+    }
+
+    .reveal {
       position: absolute;
-      right: 0.25rem;
+      right: 0.35rem;
+      padding: 0.45rem;
       background: transparent;
       color: var(--text-muted);
-      font-size: 0.8rem;
-      padding: 0.4rem;
-      border-radius: var(--radius-sm);
 
-      &:hover {
+      &:hover:not(:disabled) {
         background: var(--surface-alt);
         color: var(--text-main);
-        box-shadow: none;
       }
+    }
+
+    &:has(.reveal) input {
+      padding-right: 2.9rem;
     }
   }
 
   .help {
-    font-size: 0.8rem;
-    color: var(--text-muted);
     margin: 0;
+    color: var(--text-muted);
+    font-size: 0.8rem;
+    line-height: 1.45;
   }
 
   .setup-secret {
-    background: var(--surface-alt);
+    display: block;
+    margin: 0.5rem 0;
     padding: 0.75rem;
     border-radius: var(--radius-sm);
-    font-family: monospace;
-    font-size: 1.1rem;
-    text-align: center;
+    background: var(--surface-alt);
+    font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+    font-size: 1.05rem;
     letter-spacing: 2px;
-    margin: 0.5rem 0;
+    text-align: center;
+    overflow-wrap: anywhere;
   }
 
   button.primary {
     width: 100%;
-    margin-top: 1rem;
-    padding: 0.75rem;
+    margin-top: 0.9rem;
+    padding: 0.8rem;
+    font-size: 0.98rem;
+    font-weight: 600;
+    box-shadow: var(--shadow-sm);
   }
 
   .text-button {
+    padding: 0;
     background: transparent;
     color: var(--primary-color);
-    padding: 0;
-    box-shadow: none;
-    font-weight: 500;
+    font-weight: 600;
 
-    &:hover {
-      text-decoration: underline;
+    &:hover:not(:disabled) {
       background: transparent;
+      color: var(--primary-hover);
+      text-decoration: underline;
     }
 
     &.forgot {
@@ -279,53 +380,70 @@
 
     &.secondary {
       width: 100%;
-      text-align: center;
       margin-top: 1rem;
       color: var(--text-muted);
+      font-weight: 500;
+      &:hover:not(:disabled) {
+        color: var(--text-main);
+      }
     }
   }
 
   .switch {
-    text-align: center;
-    margin-top: 2rem;
-    font-size: 0.9rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    margin: 1.5rem 0 0;
     color: var(--text-muted);
+    font-size: 0.9rem;
   }
 }
 
 footer {
+  margin-top: 1.5rem;
+  color: var(--text-faint);
+  font-size: 0.82rem;
   text-align: center;
-  margin-top: 3rem;
-  color: var(--text-muted);
-  font-size: 0.85rem;
 }
 
-@media (max-width: 768px) {
-  .auth-layout {
-    flex-direction: column;
+@media (max-width: 860px) {
+  .auth-page {
+    justify-content: flex-start;
+    padding-top: 3.5rem;
   }
+  .auth-layout {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 520px;
+  }
+  /* On small screens the intro shrinks to a brand header above the form. */
   .intro {
-    padding: 2rem;
+    gap: 0;
+    padding: 1.25rem 1.5rem;
+    border-right: none;
+    border-bottom: 1px solid var(--sage-strong);
+    &::before,
+    &::after,
+    .intro-body,
+    .intro-foot {
+      display: none;
+    }
   }
   .form-panel {
-    padding: 2rem;
+    padding: 1.75rem 1.5rem 2rem;
   }
 }
 
 // A distinct waiting screen avoids presenting the sign-in form as if it stalled.
 .callback-page {
   .auth-layout {
-    width: 100%;
     max-width: 480px;
-    min-height: 0;
-    margin: auto;
+    grid-template-columns: minmax(0, 1fr);
   }
   .intro {
     display: none;
   }
   .form-panel {
-    width: 100%;
-    box-sizing: border-box;
     padding: 40px 28px;
     text-align: center;
   }
@@ -333,21 +451,24 @@ footer {
     line-height: 1.6;
   }
 }
+
 .auth-spinner {
   display: block;
   width: 36px;
   height: 36px;
   margin: 0 auto 24px;
   border: 3px solid var(--border-color);
-  border-top-color: var(--primary-color, var(--primary-color));
+  border-top-color: var(--primary-color);
   border-radius: 50%;
   animation: auth-spin 0.85s linear infinite;
 }
+
 @keyframes auth-spin {
   to {
     transform: rotate(360deg);
   }
 }
+
 @media (prefers-reduced-motion: reduce) {
   .auth-spinner {
     animation: none;

@@ -177,6 +177,40 @@ namespace JobAggregator.DataAccess.Migrations
                         });
                 });
 
+            modelBuilder.Entity("JobAggregator.DataAccess.Entities.CatalogSettings", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("DefaultExpiryDays")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("CatalogSettings", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_CatalogSettings_Limits", "\"DefaultExpiryDays\" BETWEEN 1 AND 365 AND \"Version\" > 0");
+
+                            t.HasCheckConstraint("CK_CatalogSettings_Singleton", "\"Id\" = 1");
+                        });
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            DefaultExpiryDays = 30,
+                            UpdatedAt = new DateTime(2026, 11, 27, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Version = 1
+                        });
+                });
+
             modelBuilder.Entity("JobAggregator.DataAccess.Entities.FacebookGroup", b =>
                 {
                     b.Property<Guid>("Id")
@@ -232,6 +266,46 @@ namespace JobAggregator.DataAccess.Migrations
                     b.ToTable("FacebookGroupDailyUsages", (string)null);
                 });
 
+            modelBuilder.Entity("JobAggregator.DataAccess.Entities.IdentitySyncState", b =>
+                {
+                    b.Property<string>("CognitoSub")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<Guid>("AppUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("DesiredStatus")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("ErrorCode")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("Message")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("CognitoSub");
+
+                    b.HasIndex("AppUserId");
+
+                    b.ToTable("IdentitySyncStates", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_IdentitySyncState_Status", "\"Status\" IN ('Synced', 'Failed')");
+                        });
+                });
+
             modelBuilder.Entity("JobAggregator.DataAccess.Entities.JobLocation", b =>
                 {
                     b.Property<Guid>("Id")
@@ -279,11 +353,21 @@ namespace JobAggregator.DataAccess.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("EmployerLogoUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
                     b.Property<string>("EmployerName")
                         .HasColumnType("text");
 
                     b.Property<string>("Experience")
                         .HasColumnType("text");
+
+                    b.Property<DateTime?>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("ExpiryIsEstimated")
+                        .HasColumnType("boolean");
 
                     b.Property<string>("ExternalId")
                         .IsRequired()
@@ -298,6 +382,9 @@ namespace JobAggregator.DataAccess.Migrations
                     b.Property<string>("HolidayBonuses")
                         .HasColumnType("text");
 
+                    b.Property<string>("Industry")
+                        .HasColumnType("text");
+
                     b.Property<string>("JobInfo")
                         .HasColumnType("text");
 
@@ -306,6 +393,10 @@ namespace JobAggregator.DataAccess.Migrations
 
                     b.Property<string>("Location")
                         .HasColumnType("text");
+
+                    b.Property<string[]>("Occupations")
+                        .IsRequired()
+                        .HasColumnType("text[]");
 
                     b.Property<string>("OtherBenefits")
                         .HasColumnType("text");
@@ -351,6 +442,8 @@ namespace JobAggregator.DataAccess.Migrations
                         .HasColumnType("text");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("ExpiresAt");
 
                     b.HasIndex("SearchKeywordId");
 
@@ -680,6 +773,15 @@ namespace JobAggregator.DataAccess.Migrations
                         .WithMany()
                         .HasForeignKey("FacebookGroupId")
                         .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("JobAggregator.DataAccess.Entities.IdentitySyncState", b =>
+                {
+                    b.HasOne("JobAggregator.DataAccess.Entities.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("AppUserId")
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 

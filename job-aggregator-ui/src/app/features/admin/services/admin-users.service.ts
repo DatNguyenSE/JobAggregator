@@ -36,6 +36,16 @@ export interface Policy {
   version: number;
   scrapingEnabled: boolean;
 }
+export interface CatalogSettings {
+  id: number;
+  defaultExpiryDays: number;
+  version: number;
+  updatedAt: string;
+}
+export interface CatalogSettingsSaved extends CatalogSettings {
+  /** Jobs whose estimated deadline was recalculated by this change. */
+  recalculatedJobs: number;
+}
 @Injectable({ providedIn: 'root' })
 export class AdminUsersService {
   private readonly http = inject(HttpClient);
@@ -60,6 +70,16 @@ export class AdminUsersService {
       facebookGroupLimit: policy.facebookGroupLimit,
       postsPerRun: policy.postsPerRun,
       version: policy.version,
+      reason,
+    });
+  }
+  catalogSettings() {
+    return this.http.get<CatalogSettings>(this.base + 'settings/catalog');
+  }
+  updateCatalogSettings(settings: CatalogSettings, defaultExpiryDays: number, reason: string) {
+    return this.http.put<CatalogSettingsSaved>(this.base + 'settings/catalog', {
+      defaultExpiryDays,
+      version: settings.version,
       reason,
     });
   }

@@ -1,5 +1,6 @@
 using JobAggregator.DataAccess.Entities;
 using JobAggregator.BusinessLogic.DTOs;
+using JobAggregator.BusinessLogic.Services;
 using System;
 using System.Linq;
 
@@ -21,6 +22,7 @@ namespace JobAggregator.BusinessLogic.Mappings
                 Requirements = entity.Requirements,
                 Location = entity.Location,
                 EmployerName = entity.EmployerName,
+                EmployerLogoUrl = entity.EmployerLogoUrl,
                 ContactPhone = entity.ContactPhone,
                 Locations = entity.Locations?.Select(l => new JobLocationDto 
                 {
@@ -41,7 +43,11 @@ namespace JobAggregator.BusinessLogic.Mappings
                 Vacancies = entity.Vacancies,
                 WorkingFormat = entity.WorkingFormat ?? "",
                 AgeRequirement = entity.AgeRequirement ?? "",
-                Experience = entity.Experience ?? ""
+                Experience = entity.Experience ?? "",
+                Occupations = entity.Occupations ?? Array.Empty<string>(),
+                Industry = entity.Industry,
+                ExpiresAt = entity.ExpiresAt,
+                ExpiryIsEstimated = entity.ExpiryIsEstimated
             };
         }
 
@@ -67,6 +73,7 @@ namespace JobAggregator.BusinessLogic.Mappings
                 Requirements = dto.Requirements,
                 Location = dto.Location,
                 EmployerName = dto.EmployerName,
+                EmployerLogoUrl = EmployerLogo.Sanitize(dto.EmployerLogoUrl),
                 ContactPhone = dto.ContactPhone,
                 Locations = (dto.Locations?.Count > 0 ? dto.Locations :
                     string.IsNullOrWhiteSpace(dto.SpecificAddress) ? new List<JobLocationDto>() :
@@ -91,7 +98,11 @@ namespace JobAggregator.BusinessLogic.Mappings
                 Vacancies = dto.Vacancies,
                 WorkingFormat = dto.WorkingFormat,
                 AgeRequirement = dto.AgeRequirement,
-                Experience = dto.Experience
+                Experience = dto.Experience,
+                Occupations = dto.Occupations ?? Array.Empty<string>(),
+                Industry = string.IsNullOrWhiteSpace(dto.Industry) ? null : dto.Industry.Trim(),
+                ExpiresAt = dto.ExpiresAt.HasValue ? DateTime.SpecifyKind(dto.ExpiresAt.Value, DateTimeKind.Utc) : null,
+                ExpiryIsEstimated = dto.ExpiryIsEstimated
             };
         }
     }

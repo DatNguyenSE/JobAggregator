@@ -192,6 +192,7 @@ app.Use(async (context, next) =>
 
 // 1. Nghiệp vụ Quản trị Hệ thống (Admin)
 app.MapPlanAdmin();
+app.MapCatalogSettingsAdmin();
 
 // 2. Nghiệp vụ Người dùng cá nhân & Hồ sơ
 app.MapCurrentUser();

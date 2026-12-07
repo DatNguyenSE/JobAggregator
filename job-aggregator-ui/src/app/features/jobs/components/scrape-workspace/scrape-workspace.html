@@ -1,65 +1,56 @@
-<!-- ══ PRO USAGE BANNER ═════════════════════════════════════════════ -->
-@if (isPro && dailyLimits) {
-  <section class="pro-usage-banner" aria-label="Hạn mức Pro">
-    <div class="banner-left">
-      <div class="banner-badge">
-        <span class="badge-icon"><app-icon name="zap" [size]="16" /></span>
-        <span class="badge-text">{{ auth.isAdmin() ? 'Quản trị viên (Admin)' : 'Gói Pro' }}</span>
-      </div>
-      <div class="banner-content">
-        <div class="banner-headline">
-          Hạn mức quét tin Facebook:
-          <strong>{{ dailyLimits.groupsUsed }} / {{ dailyLimits.facebookGroupLimit }}</strong> nhóm
-          hôm nay
-          <span class="dot-separator">·</span>
-          Tối đa <strong>{{ dailyLimits.postsPerRun }}</strong> bài/lượt
-        </div>
-        <p class="banner-subtext">
-          Làm mới lúc 00:00 (giờ VN). Quét lại cùng nhóm trong ngày không tính thêm lượt nhóm.
-        </p>
-      </div>
-    </div>
-    <div class="banner-right">
-      <span class="reset-pill">
-        <app-icon name="history" [size]="14" />
-        Reset: {{ dailyLimits.resetsAt | date: 'dd/MM/yyyy HH:mm' : '+0700' }}
-      </span>
-    </div>
-  </section>
-}
-
 <div class="job-container">
   <!-- ══ HEADER ═════════════════════════════════════════════════════════ -->
   <header class="workspace-header">
     <div class="header-intro">
-      <h2>Tìm kiếm & Quét tin việc làm</h2>
+      <h2>{{ activeTab === 'facebook' ? 'Tin việc làm từ nhóm Facebook' : 'Tin việc làm từ Việc Làm 24h' }}</h2>
       <p>
-        Tổng hợp tin tuyển dụng từ Việc Làm 24h và các nhóm Facebook công khai theo thời gian thực.
+        Tìm trong kho tin đã lưu hoặc lấy thêm tin mới theo hạn mức của bạn.
       </p>
     </div>
   </header>
 
   <!-- ══ SEARCH PANEL ══════════════════════════════════════════════════ -->
   <div class="search-panel">
-    <div class="tab-switcher">
-      <button
-        class="tab-btn"
-        [class.active]="activeTab === 'vieclam24h'"
-        (click)="setTab('vieclam24h')"
-      >
-        <span class="tab-icon"><app-icon name="briefcase" [size]="18" /></span>
-        <span class="tab-label">Việc Làm 24h</span>
-      </button>
-      <button
-        class="tab-btn"
-        [class.active]="activeTab === 'facebook'"
-        (click)="setTab('facebook')"
-      >
-        <span class="tab-icon"><app-icon name="users" [size]="18" /></span>
-        <span class="tab-label">Facebook Groups</span>
-      </button>
-    </div>
-
+    @if (adminWorkspace) {
+      <div class="tab-switcher">
+        <button
+          class="tab-btn"
+          [class.active]="activeTab === 'vieclam24h'"
+          (click)="setTab('vieclam24h')"
+        >
+          <span class="tab-icon"><app-icon name="briefcase" [size]="18" /></span>
+          <span class="tab-label">Việc Làm 24h</span>
+        </button>
+        <button
+          class="tab-btn"
+          [class.active]="activeTab === 'facebook'"
+          (click)="setTab('facebook')"
+        >
+          <span class="tab-icon"><app-icon name="users" [size]="18" /></span>
+          <span class="tab-label">Facebook Groups</span>
+        </button>
+      </div>
+    } @else {
+      <div class="source-head" [class.fb]="activeTab === 'facebook'">
+        <span class="source-mark" aria-hidden="true">
+          @if (activeTab === 'facebook') {
+            <svg class="brand-svg" viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M9.101 23.691v-7.98H6.627v-3.667h2.474v-1.58c0-4.085 1.848-5.978 5.858-5.978.401 0 .955.042 1.468.103a8.68 8.68 0 0 1 1.141.195v3.325a8.623 8.623 0 0 0-.653-.036 26.805 26.805 0 0 0-.733-.009c-.707 0-1.259.096-1.675.309a1.686 1.686 0 0 0-.679.622c-.258.42-.374.995-.374 1.752v1.297h3.919l-.386 2.103-.287 1.564h-3.246v8.245C19.396 23.238 24 18.179 24 12.044c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.628 3.874 10.35 9.101 11.647Z" /></svg>
+          } @else {
+            24h
+          }
+        </span>
+        <div>
+          <h3>{{ activeTab === 'facebook' ? 'Nhóm Facebook' : 'Việc Làm 24h' }}</h3>
+          <p>
+            {{
+              activeTab === 'facebook'
+                ? 'Chọn một nhóm công khai để xem tin đã lưu hoặc lấy tin mới.'
+                : 'Tìm trong tin đã lưu hoặc lấy thêm tin mới từ vieclam24h.vn.'
+            }}
+          </p>
+        </div>
+      </div>
+    }
     @if (activeTab === 'facebook') {
       <app-facebook-panel
         [canScrape]="canScrape"
@@ -79,6 +70,7 @@
         (loadGroups)="loadGroups($event)"
         (selectGroup)="selectGroup($event)"
         (newGroup)="newGroup()"
+        (changeGroup)="changeGroup()"
         (searchSaved)="searchJobs()"
       />
     } @else {

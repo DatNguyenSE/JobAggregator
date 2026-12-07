@@ -1,5 +1,5 @@
 .scraped-jobs {
-  max-width: 1060px;
+  max-width: var(--content-max);
   margin: 0 auto;
   padding: 36px 20px 56px;
 }
@@ -93,12 +93,15 @@ button:disabled {
 
 .job {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(175px, auto);
+  grid-template-columns: auto minmax(0, 1fr) minmax(175px, auto);
   gap: 16px;
   padding: 18px 20px;
   overflow-wrap: anywhere;
 }
 
+.job-logo {
+  --avatar-size: 44px;
+}
 .job + .job {
   border-top: 1px solid var(--border-color);
 }

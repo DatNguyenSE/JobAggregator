@@ -1,5 +1,5 @@
 import { DecimalPipe } from '@angular/common';
-import { Component, input, model, output } from '@angular/core';
+import { Component, computed, input, model, output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ScraperTab } from '../../services/job-search-session.service';
 import { IconComponent } from '../../../../shared/components/icon/icon';
@@ -22,4 +22,10 @@ export class ScrapeLimitControlsComponent {
   readonly maxJobs = model(10);
   readonly searchRequested = output<void>();
   readonly scrape = output<void>();
+
+  /** Filled share of the slider track, used to colour the track up to the thumb. */
+  readonly fillPercent = computed(() => {
+    const span = Math.max(1, this.postLimit() - 1);
+    return Math.min(100, Math.max(0, ((this.maxJobs() - 1) / span) * 100));
+  });
 }

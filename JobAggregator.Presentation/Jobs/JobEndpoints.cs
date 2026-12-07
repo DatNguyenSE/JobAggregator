@@ -53,6 +53,29 @@ internal static class JobEndpoints
             .RequireAuthorization()
             .WithSummary("Tin đã cào của tài khoản hiện tại");
 
+        tracking.MapGet("/occupations", async (string source, int? take, bool? includeExpired,
+            JobCatalogService catalog, CancellationToken ct) =>
+        {
+            try { return Results.Ok(await catalog.TopOccupationsAsync(source, take ?? 12, includeExpired ?? false, ct)); }
+            catch (ArgumentException error) { return Results.BadRequest(new { message = error.Message }); }
+        })
+            .RequireAuthorization()
+            .WithSummary("Nhãn nghề phổ biến nhất của một nguồn")
+            .WithDescription("Danh sách nhãn nghề kèm số tin đã lưu, dùng làm bộ lọc ở trang chủ. Mặc định bỏ qua tin đã hết hạn.");
+
+        tracking.MapGet("/{id:guid}", async (Guid id, JobCatalogService catalog, CancellationToken ct) =>
+        {
+            var job = await catalog.GetJobAsync(id, ct);
+            return job is null ? Results.NotFound() : Results.Ok(job);
+        })
+            .RequireAuthorization()
+            .WithSummary("Chi tiết một tin việc làm đã lưu")
+            .WithDescription("Trả đầy đủ các trường của một tin theo mã, dùng cho trang chi tiết.");
+        tracking.MapGet("/usage", async (int? days, HttpContext context, JobCatalogService catalog) =>
+            Results.Ok(await catalog.UsageAsync(context.User.FindFirst("sub")!.Value, days ?? 30, context.RequestAborted)))
+            .RequireAuthorization()
+            .WithSummary("Lịch sử sử dụng hạn mức cào theo ngày")
+            .WithDescription("Các lượt cào của tài khoản hiện tại trong N ngày gần nhất (giờ Việt Nam), kèm lượt nào đã dùng một suất nhóm Facebook.");
         tracking.MapGet("/runs", async (int? page, HttpContext context, JobCatalogService catalog) =>
             Results.Ok(await catalog.HistoryAsync(context.User.FindFirst("sub")!.Value, page ?? 1, context.RequestAborted)))
             .RequireAuthorization()

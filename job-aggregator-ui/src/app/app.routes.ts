@@ -10,6 +10,18 @@ export const routes: Routes = [
       import('./features/auth/pages/user-profile/user-profile').then((m) => m.UserProfilePage),
   },
   {
+    path: 'account/usage/history',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/jobs/pages/usage-history/usage-history').then((m) => m.UsageHistoryPage),
+  },
+  {
+    path: 'account/usage',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/jobs/pages/usage-overview/usage-overview').then((m) => m.UsageOverviewPage),
+  },
+  {
     path: 'account',
     canActivate: [authGuard],
     loadComponent: () =>
@@ -28,9 +40,18 @@ export const routes: Routes = [
     canActivate: [authGuard],
     loadComponent: () => import('./features/home/pages/home/home').then((m) => m.HomePage),
   },
+  { path: 'scrape', pathMatch: 'full', redirectTo: 'scrape/vieclam24h' },
   {
-    path: 'scrape',
+    path: 'scrape/facebook',
     canActivate: [authGuard],
+    data: { source: 'facebook' },
+    loadComponent: () =>
+      import('./features/jobs/pages/scrape-jobs/scrape-jobs').then((m) => m.ScrapeJobsPage),
+  },
+  {
+    path: 'scrape/vieclam24h',
+    canActivate: [authGuard],
+    data: { source: 'vieclam24h' },
     loadComponent: () =>
       import('./features/jobs/pages/scrape-jobs/scrape-jobs').then((m) => m.ScrapeJobsPage),
   },
@@ -53,6 +74,31 @@ export const routes: Routes = [
     canActivate: [adminGuard],
     loadComponent: () =>
       import('./features/admin/pages/dashboard/dashboard').then((m) => m.AdminDashboard),
+    children: [
+      {
+        path: '',
+        pathMatch: 'full',
+        loadComponent: () =>
+          import('./features/admin/pages/overview/overview').then((m) => m.AdminOverview),
+      },
+      {
+        path: 'users',
+        loadComponent: () =>
+          import('./features/admin/components/membership/membership').then((m) => m.Membership),
+      },
+      {
+        path: 'sources',
+        loadComponent: () =>
+          import('./features/admin/pages/sources/sources').then((m) => m.AdminSources),
+      },
+      {
+        path: 'settings',
+        loadComponent: () =>
+          import('./features/admin/components/catalog-settings/catalog-settings').then(
+            (m) => m.CatalogSettingsComponent,
+          ),
+      },
+    ],
   },
   {
     path: 'login',
@@ -67,7 +113,13 @@ export const routes: Routes = [
     path: 'auth/callback',
     loadComponent: () => import('./features/auth/pages/login/login').then((m) => m.LoginComponent),
   },
-  { path: 'jobs', redirectTo: 'scrape' },
+  {
+    path: 'jobs/:id',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/jobs/pages/job-detail/job-detail').then((m) => m.JobDetailPage),
+  },
+  { path: 'jobs', pathMatch: 'full', redirectTo: 'scrape' },
   {
     path: '**',
     loadComponent: () =>

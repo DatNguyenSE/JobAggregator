@@ -1,0 +1,27 @@
+# Tài liệu GomViec (JobAggregatorMVP)
+
+Bắt đầu từ [SPEC.md](SPEC.md). Đó là đặc tả tổng quát và là nguồn sự thật về nghiệp vụ. Các tài liệu còn lại đi sâu vào một phần.
+
+## Bản đồ tài liệu
+
+| Nhóm | Tài liệu | Dùng khi |
+| :--- | :--- | :--- |
+| Đặc tả | [SPEC.md](SPEC.md) | Cần biết hệ thống làm gì, ai được làm gì, hạn mức và dữ liệu. |
+| Tiến độ | [status-and-roadmap.md](status-and-roadmap.md) | Cần biết đã xong gì, còn kiểm tra gì trước phát hành, làm gì tiếp. |
+| Kiến trúc | [architecture/facebook-scrape-flow.md](architecture/facebook-scrape-flow.md) | Cần hiểu luồng cào Facebook từng bước. |
+| | [architecture/google-oauth-setup.md](architecture/google-oauth-setup.md) | Cấu hình đăng nhập Google với Cognito. |
+| | [architecture/admin-account-status-api.md](architecture/admin-account-status-api.md) | Hợp đồng API khóa và mở khóa tài khoản. |
+| Vận hành | [operations/local-development.md](operations/local-development.md) | Chạy và debug ở máy cá nhân. |
+| | [operations/release-guide.md](operations/release-guide.md) | Chuyển từ local lên AWS. |
+| Frontend | [../job-aggregator-ui/ARCHITECTURE.md](../job-aggregator-ui/ARCHITECTURE.md) | Cấu trúc code Angular. |
+| Bản Word | [submission/](submission) | Bản SRS đã nộp (v2.1, v2.2). Giữ nguyên, không sửa. |
+| Lưu trữ | [archive/](archive) | Kế hoạch và ý tưởng cũ, chỉ để tra cứu lịch sử. |
+
+## Quy ước
+
+- **Một nguồn sự thật.** Hành vi nghiệp vụ chỉ mô tả đầy đủ ở SPEC. Tài liệu khác dẫn về mã yêu cầu (ví dụ `QUOTA-03`) thay vì chép lại.
+- **Cập nhật cùng code.** Pull request đổi hành vi phải sửa SPEC trong cùng pull request.
+- **Code là bằng chứng.** Khi tài liệu và code khác nhau, sửa tài liệu.
+- **Tên file** viết thường, nối bằng dấu gạch ngang, tiếng Anh. Nội dung viết tiếng Việt.
+- **Liên kết** dùng đường dẫn tương đối. Không dùng `file:///` hay đường dẫn tuyệt đối của máy.
+- **Tài liệu hết hiệu lực** chuyển vào `archive/` và ghi rõ ở đầu file.

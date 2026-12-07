@@ -14,15 +14,20 @@ public static class JobSearchQuery
         return new[] { name, "tỉnh " + name, "thành phố " + name };
     }
 
+    // occupation: an exact (already canonical) catalog label.
+    // activeAt: hide jobs whose application deadline is before this instant.
     public static IQueryable<JobPost> Apply(IQueryable<JobPost> jobs, string keyword, string location,
-        string jobType, DateTime? freshSince, string[]? sources)
+        string jobType, DateTime? freshSince, string[]? sources, string? occupation = null, DateTime? activeAt = null)
     {
         // Dùng chung cho truy vấn DB và kiểm tra candidate vừa được scraper tạo.
         var key = keyword.Trim().ToLowerInvariant();
         // Search terms stored with a job preserve source search semantics (e.g. sale / kinh doanh).
-        jobs = jobs.Where(j => j.Title.ToLower().Contains(key) || j.Roles.Any(role => role.ToLower().Contains(key)) || j.SearchKeyword.Keyword.ToLower() == key);
+        jobs = jobs.Where(j => j.Title.ToLower().Contains(key) || j.Roles.Any(role => role.ToLower().Contains(key))
+            || j.Occupations.Any(label => label.ToLower().Contains(key)) || j.SearchKeyword.Keyword.ToLower() == key);
         // LastScrapedAt xác định độ mới; CreatedAt hỗ trợ record cũ chưa có LastScrapedAt.
         if (freshSince.HasValue) jobs = jobs.Where(j => (j.LastScrapedAt ?? j.CreatedAt) >= freshSince.Value);
+        if (!string.IsNullOrWhiteSpace(occupation)) jobs = jobs.Where(j => j.Occupations.Contains(occupation));
+        if (activeAt.HasValue) jobs = jobs.Where(j => j.ExpiresAt == null || j.ExpiresAt >= activeAt.Value);
         if (sources?.Length > 0)
         {
             var platforms = sources.Select(s => s.ToLowerInvariant()).ToArray();

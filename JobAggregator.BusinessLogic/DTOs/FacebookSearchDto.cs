@@ -25,12 +25,24 @@ public class FacebookSearchDto
     /// </summary>
     public int PageSize { get; set; } = 20;
 
+    /// <summary>
+    /// Chỉ lấy tin có nhãn nghề này (xem OccupationCatalog)
+    /// </summary>
+    public string? Occupation { get; set; }
+
+    /// <summary>
+    /// Mặc định ẩn tin đã hết hạn nộp hồ sơ; đặt true để xem cả tin hết hạn
+    /// </summary>
+    public bool IncludeExpired { get; set; }
+
     public SearchCriteriaDto ToSearchCriteria() => new()
     {
         Sources = new[] { "facebook" },
         FacebookGroupId = FacebookGroupId,
         Keyword = Keyword,
         Page = Page,
-        PageSize = PageSize
+        PageSize = PageSize,
+        Occupation = Occupation,
+        IncludeExpired = IncludeExpired
     };
 }

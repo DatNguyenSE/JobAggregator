@@ -197,11 +197,11 @@ describe('Stored catalog and explicit scraping', () => {
       '#facebook-group-search-keyword',
     );
     const button: HTMLButtonElement = fixture.nativeElement.querySelector('.main-scrape-btn');
-    expect(button.textContent?.trim()).toBe('Quét bảng tin nhóm Facebook');
+    expect(button.textContent?.trim()).toBe('Lấy tin mới từ nhóm');
     field.value = '  thu ngân  ';
     field.dispatchEvent(new Event('input'));
     fixture.detectChanges();
-    expect(button.textContent?.trim()).toBe('Cào theo từ khóa');
+    expect(button.textContent?.trim()).toBe('Lấy tin theo từ khóa');
     button.click();
     const input = api.scrapeJobs.calls.mostRecent().args[0];
     expect(input.FacebookSearchKeyword).toBe('thu ngân');
