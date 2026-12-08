@@ -61,6 +61,13 @@ input[type='number'] {
   font-variant-numeric: tabular-nums;
 }
 
+.field-hint {
+  color: var(--text-muted);
+  font-size: 0.82rem;
+  font-weight: 400;
+  text-wrap: pretty;
+}
+
 button[type='submit'] {
   justify-self: start;
 }

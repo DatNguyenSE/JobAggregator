@@ -39,6 +39,8 @@ export interface Policy {
 export interface CatalogSettings {
   id: number;
   defaultExpiryDays: number;
+  /** Facebook posts older than this many days are skipped before AI extraction. */
+  maxPostAgeDays: number;
   version: number;
   updatedAt: string;
 }
@@ -76,9 +78,15 @@ export class AdminUsersService {
   catalogSettings() {
     return this.http.get<CatalogSettings>(this.base + 'settings/catalog');
   }
-  updateCatalogSettings(settings: CatalogSettings, defaultExpiryDays: number, reason: string) {
+  updateCatalogSettings(
+    settings: CatalogSettings,
+    defaultExpiryDays: number,
+    maxPostAgeDays: number,
+    reason: string,
+  ) {
     return this.http.put<CatalogSettingsSaved>(this.base + 'settings/catalog', {
       defaultExpiryDays,
+      maxPostAgeDays,
       version: settings.version,
       reason,
     });

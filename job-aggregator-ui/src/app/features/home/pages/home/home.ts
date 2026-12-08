@@ -5,11 +5,16 @@ import { Subscription } from 'rxjs';
 import { AuthService } from '../../../../core/auth/services/auth.service';
 import { IconComponent } from '../../../../shared/components/icon/icon';
 import { JobTileComponent } from '../../../jobs/components/job-tile/job-tile';
+import { ExperienceFilterComponent } from '../../../jobs/components/experience-filter/experience-filter';
 import {
+  EXPERIENCE_LEVEL_LABELS,
+  ExperienceLevel,
   FacebookGroup,
   JobPost,
   OccupationCount,
+  SENIORITY_LEVEL_LABELS,
   SearchCriteriaDto,
+  SeniorityLevel,
 } from '../../../jobs/models/job.model';
 import { JobService } from '../../../jobs/services/job.service';
 
@@ -20,7 +25,7 @@ const PAGE_SIZE = 24;
 /** Home: browse the stored job catalog as cards. Reads PostgreSQL only; never starts a scrape. */
 @Component({
   selector: 'app-home',
-  imports: [IconComponent, JobTileComponent, RouterLink],
+  imports: [ExperienceFilterComponent, IconComponent, JobTileComponent, RouterLink],
   templateUrl: './home.html',
   styleUrl: './home.scss',
 })
@@ -49,6 +54,14 @@ export class HomePage {
   readonly occupations = signal<OccupationCount[]>([]);
   readonly occupation = signal<string | null>(null);
   readonly includeExpired = signal(false);
+  readonly experienceLevels = signal<string[]>([]);
+  readonly seniorityLevels = signal<string[]>([]);
+  readonly experienceOptions = (Object.keys(EXPERIENCE_LEVEL_LABELS) as ExperienceLevel[]).map(
+    (value) => ({ value, label: EXPERIENCE_LEVEL_LABELS[value] }),
+  );
+  readonly seniorityOptions = (Object.keys(SENIORITY_LEVEL_LABELS) as SeniorityLevel[]).map(
+    (value) => ({ value, label: SENIORITY_LEVEL_LABELS[value] }),
+  );
   readonly groups = signal<FacebookGroup[]>([]);
   readonly groupId = signal<string | null>(null);
   readonly jobs = signal<JobPost[]>([]);
@@ -99,6 +112,16 @@ export class HomePage {
   setIncludeExpired(value: boolean): void {
     this.includeExpired.set(value);
     this.loadOccupations();
+    this.reload();
+  }
+
+  setExperienceLevels(values: string[]): void {
+    this.experienceLevels.set(values);
+    this.reload();
+  }
+
+  setSeniorityLevels(values: string[]): void {
+    this.seniorityLevels.set(values);
     this.reload();
   }
 
@@ -176,6 +199,8 @@ export class HomePage {
       PageSize: PAGE_SIZE,
       Occupation: this.occupation() ?? undefined,
       IncludeExpired: this.includeExpired(),
+      ExperienceLevels: [...this.experienceLevels()],
+      SeniorityLevels: [...this.seniorityLevels()],
     };
     this.loading.set(true);
     this.error.set('');

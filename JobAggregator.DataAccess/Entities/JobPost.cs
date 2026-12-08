@@ -19,6 +19,10 @@ public class JobPost
     public string[] Roles { get; set; } = Array.Empty<string>();
     public string? Requirements { get; set; }
     public string? Experience { get; set; }
+    /// <summary>Experience bucket name (e.g. NoExperience). Null for legacy rows.</summary>
+    public string? ExperienceLevel { get; set; }
+    /// <summary>Seniority bucket name (e.g. Intern). Independent of ExperienceLevel. Null for legacy rows.</summary>
+    public string? SeniorityLevel { get; set; }
     public string? Gender { get; set; }
     public string? AgeRequirement { get; set; }
     public int? Vacancies { get; set; }

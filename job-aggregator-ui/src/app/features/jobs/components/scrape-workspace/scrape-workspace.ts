@@ -1,8 +1,20 @@
 import { ChangeDetectorRef, Component, Input, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../../../core/auth/services/auth.service';
-import { FacebookGroup, JobPost, SearchCriteriaDto } from '../../models/job.model';
 import {
+  EXPERIENCE_LEVEL_LABELS,
+  ExperienceLevel,
+  FacebookGroup,
+  JobPost,
+  SENIORITY_LEVEL_LABELS,
+  SearchCriteriaDto,
+  SeniorityLevel,
+} from '../../models/job.model';
+import { ExperienceFilterComponent } from '../experience-filter/experience-filter';
+import {
+  FACEBOOK_SHARE_LINK_ERROR,
+  FACEBOOK_URL_ERROR,
+  isFacebookShareLink,
   loadFacebookUrlHistory,
   normalizeFacebookUrl,
   rememberFacebookUrl,
@@ -26,6 +38,7 @@ import { IconComponent } from '../../../../shared/components/icon/icon';
   imports: [
     IconComponent,
     FormsModule,
+    ExperienceFilterComponent,
     FacebookPanelComponent,
     Vieclam24hPanelComponent,
     ScrapeLimitControlsComponent,
@@ -56,7 +69,18 @@ export class ScrapeWorkspaceComponent implements OnInit {
   facebookGroupUrl = '';
   facebookGroupSearchKeyword = '';
   facebookUrlError = '';
+  facebookViewOption = 'CHRONOLOGICAL';
+  facebookFreshnessDays: number | null = 20;
+  facebookFreshnessError = '';
   facebookUrlHistory: string[] = loadFacebookUrlHistory();
+  experienceLevels: string[] = [];
+  seniorityLevels: string[] = [];
+  readonly experienceOptions = (
+    Object.keys(EXPERIENCE_LEVEL_LABELS) as ExperienceLevel[]
+  ).map((value) => ({ value, label: EXPERIENCE_LEVEL_LABELS[value] }));
+  readonly seniorityOptions = (Object.keys(SENIORITY_LEVEL_LABELS) as SeniorityLevel[]).map(
+    (value) => ({ value, label: SENIORITY_LEVEL_LABELS[value] }),
+  );
 
   constructor() {
     this.session.configure({
@@ -122,6 +146,7 @@ export class ScrapeWorkspaceComponent implements OnInit {
     this.facebookGroupUrl = group.canonicalUrl;
     this.facebookGroupSearchKeyword = '';
     this.fbSearchText = '';
+    this.resetLevelFilters();
     this.showScrapeForm = false;
     this.searchJobs();
   }
@@ -131,6 +156,7 @@ export class ScrapeWorkspaceComponent implements OnInit {
     this.facebookGroupUrl = '';
     this.facebookGroupSearchKeyword = '';
     this.fbSearchText = '';
+    this.resetLevelFilters();
     this.showScrapeForm = false;
   }
 
@@ -140,6 +166,7 @@ export class ScrapeWorkspaceComponent implements OnInit {
     this.facebookGroupSearchKeyword = '';
     this.facebookUrlError = '';
     this.fbSearchText = '';
+    this.resetLevelFilters();
     this.showScrapeForm = true;
   }
 
@@ -187,6 +214,8 @@ export class ScrapeWorkspaceComponent implements OnInit {
       MaxJobs: this.clampedMaxJobs(),
       Province: this.selectedProvince,
       District: this.selectedDistrict,
+      ExperienceLevels: [...this.experienceLevels],
+      SeniorityLevels: [...this.seniorityLevels],
     };
   }
 
@@ -201,6 +230,8 @@ export class ScrapeWorkspaceComponent implements OnInit {
       JobType: '',
       Sources: ['facebook'],
       MaxJobs: this.clampedMaxJobs(),
+      ExperienceLevels: [...this.experienceLevels],
+      SeniorityLevels: [...this.seniorityLevels],
     };
     if (!scrape) {
       if (!this.session.selectedGroup) {
@@ -214,9 +245,24 @@ export class ScrapeWorkspaceComponent implements OnInit {
     const facebookUrl = normalizeFacebookUrl(this.facebookGroupUrl);
     this.facebookUrlError = '';
     if (!facebookUrl) {
-      this.facebookUrlError =
-        'Nhập URL nhóm Facebook hợp lệ, ví dụ https://www.facebook.com/groups/ten-nhom/';
+      this.facebookUrlError = isFacebookShareLink(this.facebookGroupUrl)
+        ? FACEBOOK_SHARE_LINK_ERROR
+        : FACEBOOK_URL_ERROR;
       return null;
+    }
+    // Keyword mode: Facebook orders by relevance, so no sort order or day window is sent.
+    // Feed mode: send the chosen order; the day window only applies to "newest first".
+    this.facebookFreshnessError = '';
+    if (!facebookSearchKeyword) {
+      input.FacebookViewOption = this.facebookViewOption;
+      if (this.facebookViewOption === 'CHRONOLOGICAL') {
+        const days = this.facebookFreshnessDays;
+        if (typeof days !== 'number' || !Number.isInteger(days) || days < 1 || days > 90) {
+          this.facebookFreshnessError = 'Số ngày phải là số nguyên từ 1 đến 90.';
+          return null;
+        }
+        input.FacebookFreshnessDays = days;
+      }
     }
     input.FacebookGroupUrl = facebookUrl;
     input.FacebookSearchKeyword = facebookSearchKeyword;
@@ -224,6 +270,11 @@ export class ScrapeWorkspaceComponent implements OnInit {
     this.facebookUrlHistory = rememberFacebookUrl(this.facebookUrlHistory, facebookUrl);
     this.fbSearchText = facebookSearchKeyword ?? '';
     return input;
+  }
+
+  private resetLevelFilters(): void {
+    this.experienceLevels = [];
+    this.seniorityLevels = [];
   }
 
   private clampedMaxJobs(): number {

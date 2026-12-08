@@ -71,7 +71,8 @@ public sealed class JobCatalogService(AppDbContext db, IAmazonSQS sqs, IServiceP
             {
                 r.Id, r.Platform, r.FacebookGroupId,
                 GroupName = r.FacebookGroup == null ? null : r.FacebookGroup.Name,
-                r.CriteriaJson, r.CreatedAt, r.Status, r.RequestedLimit, r.FetchedCount, r.InsertedCount, r.UpdatedCount
+                r.CriteriaJson, r.CreatedAt, r.Status, r.RequestedLimit, r.FetchedCount, r.InsertedCount, r.UpdatedCount,
+                r.UnchangedCount, r.StopReason
             }).ToListAsync(ct);
         var slotsTaken = new HashSet<(DateOnly, Guid)>();
         var items = runs.Select(r =>
@@ -82,7 +83,8 @@ public sealed class JobCatalogService(AppDbContext db, IAmazonSQS sqs, IServiceP
                 slotsTaken.Add((day, groupId));
             var (keyword, location) = ReadCriteria(r.CriteriaJson);
             return (day, item: new UsageRunItem(r.Id, r.Platform.ToLowerInvariant(), r.GroupName, keyword, location,
-                r.CreatedAt, r.Status, r.RequestedLimit, r.FetchedCount, r.InsertedCount, r.UpdatedCount, usedSlot));
+                r.CreatedAt, r.Status, r.RequestedLimit, r.FetchedCount, r.InsertedCount, r.UpdatedCount, usedSlot,
+                r.InsertedCount + r.UpdatedCount + r.UnchangedCount, r.StopReason));
         }).ToList();
         var result = items.GroupBy(x => x.day).OrderByDescending(g => g.Key)
             .Select(g =>
@@ -133,6 +135,7 @@ public sealed class JobCatalogService(AppDbContext db, IAmazonSQS sqs, IServiceP
                 Status = r.Status, Message = r.Message, RequestedLimit = r.RequestedLimit,
                 FetchedCount = r.FetchedCount, InsertedCount = r.InsertedCount,
                 UpdatedCount = r.UpdatedCount, FailedCount = r.FailedCount,
+                MatchedCount = r.InsertedCount + r.UpdatedCount + r.UnchangedCount, StopReason = r.StopReason,
                 CanRetry = r.RawDataKey != null && (r.Status == ScrapeRunStatus.Partial || r.Status == ScrapeRunStatus.Failed)
             }).ToListAsync(ct);
         return new RunHistoryResponse(rows.Take(20).ToArray(), page, rows.Count > 20);
@@ -159,8 +162,12 @@ public sealed class JobCatalogService(AppDbContext db, IAmazonSQS sqs, IServiceP
         // An unknown label is kept as typed so it matches nothing, rather than silently dropping the filter.
         var occupation = string.IsNullOrWhiteSpace(criteria.Occupation) ? null
             : OccupationCatalog.Canonicalize(criteria.Occupation) ?? criteria.Occupation.Trim();
+        var extraFilters = new List<System.Linq.Expressions.Expression<Func<JobPost, bool>>>();
+        if (criteria.ExperienceLevels is { Length: > 0 }) extraFilters.Add(ExperienceLevels.Predicate(criteria.ExperienceLevels));
+        if (criteria.SeniorityLevels is { Length: > 0 }) extraFilters.Add(SeniorityLevels.Predicate(criteria.SeniorityLevels));
         var query = JobSearchQuery.Apply(db.JobPosts.AsNoTracking(), source == "facebook" ? "" : criteria.Keyword ?? "", criteria.Location ?? "",
-            criteria.JobType ?? "", null, new[] { source }, occupation, criteria.IncludeExpired ? null : DateTime.UtcNow);
+            criteria.JobType ?? "", null, new[] { source }, occupation, criteria.IncludeExpired ? null : DateTime.UtcNow,
+            extraFilters.Count > 0 ? extraFilters : null);
         if (source == "facebook")
         {
             if (!criteria.FacebookGroupId.HasValue)
@@ -210,6 +217,17 @@ public sealed class JobCatalogService(AppDbContext db, IAmazonSQS sqs, IServiceP
         return sources[0];
     }
 
+    private static string[] NormalizeLevels(string[]? values, Func<string?, string?> normalize, string label)
+    {
+        var result = new List<string>();
+        foreach (var value in values ?? [])
+        {
+            var canonical = normalize(value) ?? throw new ArgumentException($"Mức {label} không hợp lệ: {value}.");
+            if (!result.Contains(canonical)) result.Add(canonical);
+        }
+        return result.ToArray();
+    }
+
     public async Task<JobSearchResponse> StartAsync(SearchCriteriaDto criteria, string idempotencyKey, string ownerId, bool isAdmin)
     {
         if (!Guid.TryParse(idempotencyKey, out _)) throw new ArgumentException("Thiếu mã chống gửi lặp hợp lệ.");
@@ -224,7 +242,49 @@ public sealed class JobCatalogService(AppDbContext db, IAmazonSQS sqs, IServiceP
             : string.IsNullOrWhiteSpace(criteria.District) ? criteria.Province.Trim() : $"{criteria.District.Trim()}, {criteria.Province.Trim()}";
         criteria.JobType = (criteria.JobType ?? "").Trim();
         criteria.Sources = new[] { source };
-        
+        criteria.ExperienceLevels = NormalizeLevels(criteria.ExperienceLevels, ExperienceLevels.Normalize, "kinh nghiệm");
+        criteria.SeniorityLevels = NormalizeLevels(criteria.SeniorityLevels, SeniorityLevels.Normalize, "cấp bậc");
+        FacebookScrapeInput? facebookInput = null;
+        if (source == "facebook")
+        {
+            var keywordMode = !string.IsNullOrWhiteSpace(criteria.FacebookSearchKeyword);
+            DateTime? freshnessCutoff = null;
+            if (keywordMode)
+            {
+                criteria.FacebookViewOption = null;
+                criteria.FacebookFreshnessDays = null;
+                criteria.FacebookOnlyPostsNewerThan = null;
+            }
+            else
+            {
+                var order = string.IsNullOrWhiteSpace(criteria.FacebookViewOption) ? FreshnessPolicy.ChronologicalOrder : criteria.FacebookViewOption;
+                if (!new[] { "CHRONOLOGICAL", "RECENT_ACTIVITY", "TOP_POSTS", "CHRONOLOGICAL_LISTINGS" }.Contains(order))
+                    throw new ArgumentException("Thứ tự sắp xếp bài Facebook không hợp lệ.");
+                criteria.FacebookViewOption = order;
+                if (order == FreshnessPolicy.ChronologicalOrder)
+                {
+                    if (!FreshnessPolicy.IsValidDays(criteria.FacebookFreshnessDays))
+                        throw new ArgumentException("Số ngày phải từ 1 đến 90.");
+                    freshnessCutoff = FreshnessPolicy.CutoffFor(true, order, criteria.FacebookFreshnessDays, DateTime.UtcNow);
+                    criteria.FacebookFreshnessDays ??= FreshnessPolicy.DefaultDays;
+                    criteria.FacebookOnlyPostsNewerThan = freshnessCutoff!.Value.ToString("yyyy-MM-dd");
+                }
+                else
+                {
+                    criteria.FacebookFreshnessDays = null;
+                    criteria.FacebookOnlyPostsNewerThan = null;
+                }
+            }
+            var maxPostAgeDays = await db.CatalogSettings.AsNoTracking().Select(s => (int?)s.MaxPostAgeDays).FirstOrDefaultAsync()
+                ?? CatalogSettings.DefaultMaxPostAgeDaysValue;
+            facebookInput = FacebookScrapeInput.From(criteria) with
+            {
+                FreshnessCutoff = freshnessCutoff,
+                MaxAgeCutoff = FreshnessPolicy.MaxAgeCutoffFor(DateTime.UtcNow, maxPostAgeDays),
+                ReadCap = ReadCap.For(criteria.MaxJobs, ReadCap.MultiplierFromEnvironment())
+            };
+        }
+
         var queue = Environment.GetEnvironmentVariable("SCRAPING_QUEUE_URL");
         if(string.IsNullOrWhiteSpace(queue) && serviceProvider == null)
             throw new InvalidOperationException("Dịch vụ cào chưa được cấu hình.");
@@ -266,7 +326,7 @@ public sealed class JobCatalogService(AppDbContext db, IAmazonSQS sqs, IServiceP
             if (group == null && string.IsNullOrWhiteSpace(criteria.FacebookGroupUrl)) throw new ArgumentException("Nhập URL nhóm Facebook.");
             var url = FacebookGroupScraper.NormalizeGroupUrl(group?.CanonicalUrl ?? criteria.FacebookGroupUrl);
             criteria.FacebookGroupUrl = url;
-            _ = FacebookGroupScraper.BuildInput(FacebookScrapeInput.From(criteria), criteria.MaxJobs);
+            _ = FacebookGroupScraper.BuildInput(facebookInput! with { FacebookGroupUrl = url }, criteria.MaxJobs);
             var externalId = new Uri(url).Segments.Last().Trim('/');
             group ??= await db.FacebookGroups.FirstOrDefaultAsync(g => g.CanonicalUrl == url || (g.ExternalGroupId != null && g.ExternalGroupId == externalId));
             if (group == null)
@@ -299,7 +359,7 @@ public sealed class JobCatalogService(AppDbContext db, IAmazonSQS sqs, IServiceP
             OwnerId = ownerId, ScopeKey = scope, IdempotencyKey = idempotencyKey, CreatedAt = now,
             RequestedLimit = criteria.MaxJobs,
             CriteriaJson = source == "facebook"
-                ? JsonSerializer.Serialize(FacebookScrapeInput.From(criteria))
+                ? JsonSerializer.Serialize(facebookInput! with { FacebookGroupUrl = criteria.FacebookGroupUrl })
                 : JsonSerializer.Serialize(Vieclam24hScrapeInput.From(criteria)) };
         db.ScrapeRuns.Add(run);
         await db.SaveChangesAsync();
@@ -414,6 +474,38 @@ public sealed class JobCatalogService(AppDbContext db, IAmazonSQS sqs, IServiceP
         response.FetchedCount = run.FetchedCount; response.InsertedCount = run.InsertedCount;
         response.UpdatedCount = run.UpdatedCount; response.UnchangedCount = run.UnchangedCount;
         response.RejectedCount = run.RejectedCount; response.FailedCount = run.FailedCount;
+
+        var (itemsRead, skippedExpired, skippedExperience) = ParseReadStats(run.ReadStatsJson);
+        var isFacebook = run.Platform.Equals("facebook", StringComparison.OrdinalIgnoreCase);
+        var readCount = !isFacebook && itemsRead.HasValue ? itemsRead.Value : run.FetchedCount;
+        var receipts = string.IsNullOrWhiteSpace(run.ProcessingResultsJson)
+            ? new Dictionary<string, string>()
+            : ScrapeCatalogWriter.ReadReceipts(run);
+        var progress = ScrapeOutcomeSummary.From(receipts, run.RequestedLimit, readCount);
+        var breakdown = progress.Breakdown;
+        if (!isFacebook)
+            breakdown = breakdown with
+            {
+                Expired = breakdown.Expired + skippedExpired,
+                OutsideExperience = breakdown.OutsideExperience + skippedExperience
+            };
+        response.TargetCount = progress.TargetCount; response.MatchedCount = progress.MatchedCount;
+        response.ExaminedCount = progress.ExaminedCount; response.ReadCount = progress.ReadCount;
+        response.Breakdown = breakdown; response.StopReason = run.StopReason;
         return response;
+    }
+
+    private static (int? ItemsRead, int SkippedExpired, int SkippedExperience) ParseReadStats(string? json)
+    {
+        if (string.IsNullOrWhiteSpace(json)) return (null, 0, 0);
+        try
+        {
+            using var doc = JsonDocument.Parse(json);
+            if (doc.RootElement.ValueKind != JsonValueKind.Object) return (null, 0, 0);
+            int? Get(string name) => doc.RootElement.TryGetProperty(name, out var p) && p.ValueKind == JsonValueKind.Number
+                && p.TryGetInt32(out var v) && v >= 0 ? v : null;
+            return (Get("ItemsRead"), Get("SkippedExpired") ?? 0, Get("SkippedExperience") ?? 0);
+        }
+        catch (JsonException) { return (null, 0, 0); }
     }
 }

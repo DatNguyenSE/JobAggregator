@@ -32,4 +32,8 @@ public class ScrapeRun
     public int UnchangedCount { get; set; }
     public int RejectedCount { get; set; }
     public int FailedCount { get; set; }
+
+    // Why the run stopped, and Vieclam24h read statistics (JSON).
+    public string? StopReason { get; set; }
+    public string? ReadStatsJson { get; set; }
 }

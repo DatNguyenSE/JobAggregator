@@ -63,6 +63,8 @@ export interface Vieclam24hScrapeDto {
   district?: string;
   jobType?: string;
   maxJobs: number;
+  experienceLevels?: string[];
+  seniorityLevels?: string[];
 }
 
 export interface Vieclam24hSearchDto {
@@ -73,6 +75,8 @@ export interface Vieclam24hSearchDto {
   pageSize?: number;
   occupation?: string;
   includeExpired?: boolean;
+  experienceLevels?: string[];
+  seniorityLevels?: string[];
 }
 
 // Dedicated DTOs for Facebook Groups
@@ -81,6 +85,10 @@ export interface FacebookScrapeDto {
   facebookGroupUrl?: string;
   facebookSearchKeyword?: string;
   maxJobs: number;
+  facebookViewOption?: string;
+  facebookFreshnessDays?: number;
+  experienceLevels?: string[];
+  seniorityLevels?: string[];
 }
 
 export interface FacebookSearchDto {
@@ -90,6 +98,8 @@ export interface FacebookSearchDto {
   pageSize?: number;
   occupation?: string;
   includeExpired?: boolean;
+  experienceLevels?: string[];
+  seniorityLevels?: string[];
 }
 
 export interface OccupationCount {
@@ -114,6 +124,10 @@ export interface SearchCriteriaDto {
   // Facebook Groups scraper (apify/facebook-groups-scraper)
   FacebookGroupUrl?: string;
   FacebookSearchKeyword?: string;
+  FacebookViewOption?: string;
+  FacebookFreshnessDays?: number;
+  ExperienceLevels?: string[];
+  SeniorityLevels?: string[];
   // Stored-job search only
   Occupation?: string;
   IncludeExpired?: boolean;
@@ -137,7 +151,53 @@ export interface JobSearchResponse {
   rejectedCount?: number;
   failedCount?: number;
   message?: string;
+  targetCount?: number;
+  matchedCount?: number;
+  examinedCount?: number;
+  readCount?: number;
+  stopReason?: string | null;
+  breakdown?: ScrapeBreakdown;
 }
+
+export interface ScrapeBreakdown {
+  new?: number;
+  updated?: number;
+  unchanged?: number;
+  notRecruitment?: number;
+  outsideKeyword?: number;
+  outsideWindow?: number;
+  tooOld?: number;
+  outsideExperience?: number;
+  expired?: number;
+  failed?: number;
+  notNeeded?: number;
+}
+
+export type ExperienceLevel =
+  | 'NoExperience'
+  | 'UnderOneYear'
+  | 'OneToTwoYears'
+  | 'ThreeToFiveYears'
+  | 'OverFiveYears';
+
+export type SeniorityLevel = 'Intern' | 'Fresher' | 'Junior' | 'Middle' | 'Senior' | 'Lead';
+
+export const EXPERIENCE_LEVEL_LABELS: Record<ExperienceLevel, string> = {
+  NoExperience: 'Không yêu cầu kinh nghiệm',
+  UnderOneYear: 'Dưới 1 năm',
+  OneToTwoYears: '1 đến 2 năm',
+  ThreeToFiveYears: '3 đến 5 năm',
+  OverFiveYears: 'Trên 5 năm',
+};
+
+export const SENIORITY_LEVEL_LABELS: Record<SeniorityLevel, string> = {
+  Intern: 'Thực tập',
+  Fresher: 'Fresher',
+  Junior: 'Junior',
+  Middle: 'Middle',
+  Senior: 'Senior',
+  Lead: 'Lead',
+};
 
 export interface FacebookGroup {
   id: string;
@@ -161,6 +221,8 @@ export interface RunHistoryItem {
   insertedCount: number;
   updatedCount: number;
   failedCount: number;
+  matchedCount?: number;
+  stopReason?: string | null;
   canRetry: boolean;
 }
 
@@ -183,6 +245,8 @@ export interface UsageRunItem {
   fetchedCount: number;
   insertedCount: number;
   updatedCount: number;
+  matchedCount?: number;
+  stopReason?: string | null;
   usedGroupSlot: boolean;
 }
 

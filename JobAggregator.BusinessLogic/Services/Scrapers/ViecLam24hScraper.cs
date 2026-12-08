@@ -159,11 +159,11 @@ namespace JobAggregator.BusinessLogic.Services.Scrapers
             return Regex.Replace(plain.ToLowerInvariant().Replace('đ', 'd'), @"[^a-z0-9]+", "-").Trim('-');
         }
         // BƯỚC 1: Tải HTML và đọc mảng items trong __NEXT_DATA__; yield từng bài cho hàm cào.
-        private static async IAsyncEnumerable<JsonElement> ReadSearchItemsAsync(HttpClient client, string targetUrl)
+        private static async IAsyncEnumerable<JsonElement> ReadSearchItemsAsync(HttpClient client, string targetUrl, Vieclam24hSelector selector)
         {
             var seen = new HashSet<string>();
-            // Stop on empty/repeated pages; cap work to fit the Lambda execution budget.
-            for (int page = 1; page <= 5; page++)
+            // Stop on empty/repeated pages; the selector caps pages to fit the Lambda execution budget.
+            for (int page = 1; selector.BeginPage(); page++)
             {
                 var html = await client.GetStringAsync(page == 1 ? targetUrl : $"{targetUrl}&page={page}");
                 var match = Regex.Match(html, @"<script id=""__NEXT_DATA__"" type=""application/json"">(.+?)</script>", RegexOptions.Singleline);
@@ -181,7 +181,11 @@ namespace JobAggregator.BusinessLogic.Services.Scrapers
                     added++;
                     yield return item.Clone();
                 }
-                if (added == 0) yield break;
+                if (added == 0)
+                {
+                    selector.MarkSourceExhausted();
+                    yield break;
+                }
             }
         }
 
@@ -227,13 +231,26 @@ namespace JobAggregator.BusinessLogic.Services.Scrapers
                 }
 
                         var jobs = new List<JobPostDto>();
-                        int count = 0;
+                        var selector = new Vieclam24hSelector(maxJobs, DateTime.UtcNow, criteria.ExperienceLevels, criteria.SeniorityLevels);
                         
-                        await foreach (var item in ReadSearchItemsAsync(client, targetUrl))
+                        await foreach (var item in ReadSearchItemsAsync(client, targetUrl, selector))
                         {
-                            if (count >= maxJobs) break;
                             var externalId = "vieclam24h_" + item.GetProperty("id").GetRawText();
                             if (criteria.ExcludedExternalIds.Contains(externalId)) continue;
+
+                            // Facts from the list item decide whether the detail page is worth fetching.
+                            DateTime? listExpiresAt = item.TryGetProperty("resume_apply_expired", out var listExpired) &&
+                                listExpired.ValueKind == JsonValueKind.Number && listExpired.TryGetInt64(out var listExpiredSeconds)
+                                ? JobExpiry.FromUnixSeconds(listExpiredSeconds) : null;
+                            string? experienceLevel = item.TryGetProperty("experience_range", out var listExp) &&
+                                listExp.ValueKind == JsonValueKind.Number && listExp.TryGetInt32(out var listExpCode)
+                                ? ExperienceLevels.FromVieclam24hCode(listExpCode) : null;
+                            string? seniorityLevel = item.TryGetProperty("working_method", out var listWm) &&
+                                listWm.ValueKind == JsonValueKind.Number && listWm.TryGetInt32(out var listWmCode)
+                                ? SeniorityLevels.FromVieclam24hWorkMethod(listWmCode) : null;
+                            var decision = selector.Offer(new Vieclam24hItemFacts(externalId, listExpiresAt, experienceLevel, seniorityLevel));
+                            if (decision == Vieclam24hDecision.Stop) break;
+                            if (decision != Vieclam24hDecision.Take) continue;
                             
                             string title = item.TryGetProperty("title", out var t) ? (t.GetString() ?? "") : "";
                             string employer = item.TryGetProperty("employer_info", out var emp) && emp.TryGetProperty("name", out var empName) ? (empName.GetString() ?? "") : "";
@@ -478,19 +495,28 @@ namespace JobAggregator.BusinessLogic.Services.Scrapers
                                 Experience = expStr,
                                 Occupations = OccupationCatalog.Normalize(occupationNames),
                                 Industry = industry,
-                                ExpiresAt = expiresAt
+                                ExpiresAt = expiresAt,
+                                ExperienceLevel = experienceLevel,
+                                SeniorityLevel = seniorityLevel
                             };
                             var candidate = JobAggregator.BusinessLogic.Mappings.JobPostMappingExtensions.ToEntity(job, Guid.Empty);
                             candidate.SearchKeyword = new JobAggregator.DataAccess.Entities.SearchKeyword { Keyword = criteria.Keyword };
                             if (!JobAggregator.DataAccess.Repositories.JobSearchQuery.Apply(new[] { candidate }.AsQueryable(),
                                 criteria.Keyword, criteria.Location, criteria.JobType, null, null).Any()) continue;
                             jobs.Add(job);
-
-                            count++;
                         }
                         
-                        // Đóng gói danh sách DTO thành chuỗi JSON để gửi qua SQS; chưa ghi database.
-                        return JsonSerializer.Serialize(jobs);
+                        // Đóng gói danh sách DTO và thống kê đọc thành chuỗi JSON để gửi qua SQS; chưa ghi database.
+                        return JsonSerializer.Serialize(new
+                        {
+                            Kind = "vieclam24h-jobs",
+                            Jobs = jobs,
+                            ItemsRead = selector.ItemsRead,
+                            SkippedExpired = selector.SkippedExpired,
+                            SkippedExperience = selector.SkippedExperience,
+                            PagesRead = selector.PagesRead,
+                            Hint = selector.StopHint
+                        });
             }
             catch (Exception ex)
             {

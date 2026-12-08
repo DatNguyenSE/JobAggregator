@@ -40,6 +40,12 @@ public class Vieclam24hSearchDto
     /// </summary>
     public bool IncludeExpired { get; set; }
 
+    /// <summary>Lọc theo mức kinh nghiệm (bỏ trống = không lọc)</summary>
+    public string[] ExperienceLevels { get; set; } = Array.Empty<string>();
+
+    /// <summary>Lọc theo cấp bậc (bỏ trống = không lọc)</summary>
+    public string[] SeniorityLevels { get; set; } = Array.Empty<string>();
+
     public SearchCriteriaDto ToSearchCriteria() => new()
     {
         Sources = new[] { "vieclam24h" },
@@ -49,6 +55,8 @@ public class Vieclam24hSearchDto
         Page = Page,
         PageSize = PageSize,
         Occupation = Occupation,
+        ExperienceLevels = ExperienceLevels ?? Array.Empty<string>(),
+        SeniorityLevels = SeniorityLevels ?? Array.Empty<string>(),
         IncludeExpired = IncludeExpired
     };
 }

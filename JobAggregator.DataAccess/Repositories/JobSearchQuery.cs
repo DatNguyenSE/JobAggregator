@@ -1,4 +1,5 @@
 using JobAggregator.DataAccess.Entities;
+using System.Linq.Expressions;
 using System.Text.RegularExpressions;
 
 namespace JobAggregator.DataAccess.Repositories;
@@ -17,7 +18,8 @@ public static class JobSearchQuery
     // occupation: an exact (already canonical) catalog label.
     // activeAt: hide jobs whose application deadline is before this instant.
     public static IQueryable<JobPost> Apply(IQueryable<JobPost> jobs, string keyword, string location,
-        string jobType, DateTime? freshSince, string[]? sources, string? occupation = null, DateTime? activeAt = null)
+        string jobType, DateTime? freshSince, string[]? sources, string? occupation = null, DateTime? activeAt = null,
+        IReadOnlyList<Expression<Func<JobPost, bool>>>? extraFilters = null)
     {
         // Dùng chung cho truy vấn DB và kiểm tra candidate vừa được scraper tạo.
         var key = keyword.Trim().ToLowerInvariant();
@@ -56,6 +58,9 @@ public static class JobSearchQuery
             var localized = type == "part-time" ? "bán thời gian" : type == "full-time" ? "toàn thời gian" : type;
             jobs = jobs.Where(j => (j.WorkingFormat ?? "").ToLower() == type || (j.WorkingFormat ?? "").ToLower() == localized);
         }
+        // Caller-supplied predicates (e.g. experience/seniority from BusinessLogic), AND-combined.
+        if (extraFilters != null)
+            foreach (var filter in extraFilters) jobs = jobs.Where(filter);
         return jobs;
     }
 }

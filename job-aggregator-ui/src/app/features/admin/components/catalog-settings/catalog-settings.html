@@ -11,7 +11,8 @@
   @if (settings) {
     <form #form="ngForm" (ngSubmit)="form.valid && save()" [attr.aria-busy]="busy">
       <p class="current">
-        Hiện tại: <strong>{{ settings.defaultExpiryDays }} ngày</strong> · cập nhật
+        Hiện tại: <strong>{{ settings.defaultExpiryDays }} ngày</strong> hết hạn,
+        <strong>{{ settings.maxPostAgeDays }} ngày</strong> tuổi tối đa của bài · cập nhật
         {{ settings.updatedAt | date: 'dd/MM/yyyy HH:mm' }}
       </p>
       <fieldset [disabled]="busy">
@@ -28,6 +29,25 @@
             required
             [(ngModel)]="days"
           />
+        </label>
+        <label>
+          Tuổi tối đa của bài Facebook (ngày)
+          <input
+            type="number"
+            name="maxAgeDays"
+            inputmode="numeric"
+            autocomplete="off"
+            [min]="maxAgeMin"
+            [max]="maxAgeMax"
+            step="1"
+            required
+            aria-describedby="max-age-hint"
+            [(ngModel)]="maxAgeDays"
+          />
+          <span id="max-age-hint" class="field-hint">
+            Bài Facebook đăng cũ hơn số ngày này sẽ bị bỏ qua trước khi xử lý bằng AI và không được
+            lưu. Đặt quá thấp có thể bỏ sót tin còn hạn. Đặt quá cao sẽ tốn chi phí cho bài cũ.
+          </span>
         </label>
         <label>
           Lý do thay đổi

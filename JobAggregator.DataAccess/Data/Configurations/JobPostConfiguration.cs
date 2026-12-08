@@ -14,6 +14,8 @@ internal sealed class JobPostConfiguration : IEntityTypeConfiguration<JobPost>
         builder.HasIndex(j => new { j.Platform, j.PostedDate, j.Id });
         builder.HasIndex(j => j.ExpiresAt);
         builder.Property(j => j.EmployerLogoUrl).HasMaxLength(500);
+        builder.Property(j => j.ExperienceLevel).HasColumnType("varchar(20)");
+        builder.Property(j => j.SeniorityLevel).HasColumnType("varchar(20)");
         builder
             .HasOne(j => j.SearchKeyword)
             .WithMany(k => k.JobPosts)

@@ -118,11 +118,11 @@ await Fails(() => new FacebookGroupScraper(bad, "test-token").ScrapeJobsAsJsonAs
 var inputWithFilters = JsonSerializer.SerializeToElement(FacebookGroupScraper.BuildInput(new()
 {
     FacebookGroupUrl = "https://www.facebook.com/groups/558952182482387/",
-    FacebookViewOption = "CHRONOLOGICAL_LISTINGS",
+    FacebookViewOption = "CHRONOLOGICAL",
     FacebookOnlyPostsNewerThan = "2026-09-01"
 }, 10));
 Check(inputWithFilters.GetProperty("onlyPostsNewerThan").GetString() == "2026-09-01" &&
-    inputWithFilters.GetProperty("viewOption").GetString() == "CHRONOLOGICAL_LISTINGS", "Date and sorting reach actor");
+    inputWithFilters.GetProperty("viewOption").GetString() == "CHRONOLOGICAL", "Date and sorting reach actor");
 Check(!feedInput.ContainsKey("onlyPostsNewerThan"), "Omit empty optional date");
 foreach (var invalidCriteria in new FacebookScrapeInput[]
 {
@@ -215,7 +215,7 @@ sealed class ApifyHandler(string dataset, string finalStatus = "SUCCEEDED", stri
                     body.RootElement.GetProperty("groupName").GetString() != expectedUrl ||
                     body.RootElement.GetProperty("keyword").GetString() != expectedKeyword ||
                     body.RootElement.GetProperty("maxItems").GetInt32() != 3 ||
-                    !body.RootElement.GetProperty("oneRowPerResult").GetBoolean())
+                    !body.RootElement.GetProperty("splitItems").GetBoolean())
                     throw new Exception("Wrong group search input");
             }
             else if (!request.RequestUri.AbsolutePath.Contains(FacebookGroupScraper.ActorId) ||

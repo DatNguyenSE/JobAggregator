@@ -6,6 +6,7 @@ import { finalize } from 'rxjs';
 import { AccountTabsComponent } from '../../../../shared/components/account-tabs/account-tabs';
 import { UsageDay, UsageRunItem } from '../../models/job.model';
 import { JobService } from '../../services/job.service';
+import { matchedText, stopReasonText } from '../../stop-reason';
 
 const STATUS_TEXT: Record<string, string> = {
   pending: 'Đang chờ',
@@ -87,6 +88,14 @@ export class UsageHistoryPage {
       return run.keyword ? `Tìm theo từ khóa "${run.keyword}"` : 'Đọc các bài mới nhất của nhóm';
     }
     return run.location ? `Vieclam24h · ${run.location}` : 'Vieclam24h · toàn quốc';
+  }
+
+  matched(run: UsageRunItem): string {
+    return matchedText(run.matchedCount, run.requestedLimit);
+  }
+
+  stopReason(run: UsageRunItem): string {
+    return stopReasonText(run.stopReason);
   }
 
   statusText(status: string): string {

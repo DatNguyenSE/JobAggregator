@@ -67,6 +67,9 @@
         [(facebookGroupUrl)]="facebookGroupUrl"
         [(facebookGroupSearchKeyword)]="facebookGroupSearchKeyword"
         [(facebookUrlError)]="facebookUrlError"
+        [(facebookViewOption)]="facebookViewOption"
+        [(facebookFreshnessDays)]="facebookFreshnessDays"
+        [(facebookFreshnessError)]="facebookFreshnessError"
         (loadGroups)="loadGroups($event)"
         (selectGroup)="selectGroup($event)"
         (newGroup)="newGroup()"
@@ -82,6 +85,22 @@
         (searchRequested)="searchJobs()"
       />
     }
+
+    <div class="level-filters">
+      <app-experience-filter
+        label="Mức kinh nghiệm"
+        [options]="experienceOptions"
+        [(selected)]="experienceLevels"
+      />
+      <app-experience-filter
+        label="Cấp bậc"
+        [options]="seniorityOptions"
+        [(selected)]="seniorityLevels"
+      />
+      <p class="level-filters-note">
+        Lọc theo kinh nghiệm có thể bỏ sót những bài có kinh nghiệm thấp hoặc cao hơn.
+      </p>
+    </div>
 
     <app-scrape-limit-controls
       [activeTab]="activeTab"
@@ -101,6 +120,7 @@
     [message]="session.message"
     [messageIsError]="session.messageIsError"
     [showRetry]="showRetry"
+    [progress]="session.lastResponse"
     [hasSearched]="session.hasSearched"
     [jobs]="session.jobs"
     [page]="session.page"

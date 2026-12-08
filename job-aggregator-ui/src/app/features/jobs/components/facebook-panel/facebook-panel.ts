@@ -1,14 +1,21 @@
-import { DatePipe } from '@angular/common';
+import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { Component, computed, input, model, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { FacebookGroup } from '../../models/job.model';
-import { buildFacebookGroupSearchUrl } from '../../services/facebook-url';
+import {
+  FACEBOOK_URL_ERROR,
+  buildFacebookGroupSearchUrl,
+  extractFacebookLink,
+  facebookGroupToken,
+  isFacebookShareLink,
+  normalizeFacebookUrl,
+} from '../../services/facebook-url';
 import { IconComponent } from '../../../../shared/components/icon/icon';
 
 @Component({
   selector: 'app-facebook-panel',
   standalone: true,
-  imports: [IconComponent, DatePipe, FormsModule],
+  imports: [IconComponent, DatePipe, FormsModule, NgTemplateOutlet],
   templateUrl: './facebook-panel.html',
   styleUrl: './facebook-panel.scss',
 })
@@ -28,6 +35,21 @@ export class FacebookPanelComponent {
   readonly facebookGroupUrl = model('');
   readonly facebookGroupSearchKeyword = model('');
   readonly facebookUrlError = model('');
+  readonly facebookViewOption = model<string>('CHRONOLOGICAL');
+  readonly facebookFreshnessDays = model<number | null>(20);
+  readonly facebookFreshnessError = model('');
+
+  readonly viewOptions = [
+    { value: 'CHRONOLOGICAL', label: 'Mới nhất' },
+    { value: 'TOP_POSTS', label: 'Nổi bật' },
+    { value: 'RECENT_ACTIVITY', label: 'Hoạt động gần đây' },
+  ];
+
+  /** Keyword mode: the sort box is locked and the day window does not apply. */
+  readonly hasKeyword = computed(() => this.facebookGroupSearchKeyword().trim().length > 0);
+  readonly showFreshnessDays = computed(
+    () => !this.hasKeyword() && this.facebookViewOption() === 'CHRONOLOGICAL',
+  );
 
   readonly loadGroups = output<number>();
   readonly selectGroup = output<FacebookGroup>();
@@ -37,6 +59,35 @@ export class FacebookPanelComponent {
 
   showFacebookHistory = false;
 
+  /** Live reading of what the user typed or pasted in the group box. */
+  readonly urlStatus = computed(() => {
+    const value = this.facebookGroupUrl();
+    if (!value.trim()) return { kind: 'empty' as const };
+    const canonical = normalizeFacebookUrl(value);
+    if (canonical) {
+      return { kind: 'ok' as const, canonical, token: facebookGroupToken(canonical) };
+    }
+    if (isFacebookShareLink(value)) {
+      return { kind: 'share' as const, link: extractFacebookLink(value) ?? '' };
+    }
+    return { kind: 'invalid' as const };
+  });
+
+  readonly canPaste = typeof navigator !== 'undefined' && !!navigator.clipboard?.readText;
+  readonly urlInvalidMessage = FACEBOOK_URL_ERROR;
+  readonly pasteFailed = signal(false);
+
+  async pasteFromClipboard(): Promise<void> {
+    this.pasteFailed.set(false);
+    try {
+      const text = await navigator.clipboard.readText();
+      this.facebookGroupUrl.set(text);
+      this.facebookUrlError.set('');
+      this.showFacebookHistory = false;
+    } catch {
+      this.pasteFailed.set(true);
+    }
+  }
   /** Lets the user reopen the saved-group list while filling in the new-group form. */
   readonly catalogExpanded = signal(false);
 

@@ -185,6 +185,11 @@ namespace JobAggregator.DataAccess.Migrations
                     b.Property<int>("DefaultExpiryDays")
                         .HasColumnType("integer");
 
+                    b.Property<int>("MaxPostAgeDays")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(90);
+
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -196,7 +201,7 @@ namespace JobAggregator.DataAccess.Migrations
 
                     b.ToTable("CatalogSettings", null, t =>
                         {
-                            t.HasCheckConstraint("CK_CatalogSettings_Limits", "\"DefaultExpiryDays\" BETWEEN 1 AND 365 AND \"Version\" > 0");
+                            t.HasCheckConstraint("CK_CatalogSettings_Limits", "\"DefaultExpiryDays\" BETWEEN 1 AND 365 AND \"MaxPostAgeDays\" BETWEEN 1 AND 365 AND \"Version\" > 0");
 
                             t.HasCheckConstraint("CK_CatalogSettings_Singleton", "\"Id\" = 1");
                         });
@@ -206,6 +211,7 @@ namespace JobAggregator.DataAccess.Migrations
                         {
                             Id = 1,
                             DefaultExpiryDays = 30,
+                            MaxPostAgeDays = 90,
                             UpdatedAt = new DateTime(2026, 11, 27, 0, 0, 0, 0, DateTimeKind.Utc),
                             Version = 1
                         });
@@ -363,6 +369,9 @@ namespace JobAggregator.DataAccess.Migrations
                     b.Property<string>("Experience")
                         .HasColumnType("text");
 
+                    b.Property<string>("ExperienceLevel")
+                        .HasColumnType("varchar(20)");
+
                     b.Property<DateTime?>("ExpiresAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -421,6 +430,9 @@ namespace JobAggregator.DataAccess.Migrations
                     b.Property<Guid>("SearchKeywordId")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("SeniorityLevel")
+                        .HasColumnType("varchar(20)");
+
                     b.Property<string>("SourceUrl")
                         .IsRequired()
                         .HasColumnType("text");
@@ -455,6 +467,30 @@ namespace JobAggregator.DataAccess.Migrations
                     b.HasIndex("Platform", "PostedDate", "Id");
 
                     b.ToTable("JobPosts");
+                });
+
+            modelBuilder.Entity("JobAggregator.DataAccess.Entities.NonJobVerdict", b =>
+                {
+                    b.Property<string>("Platform")
+                        .HasColumnType("text");
+
+                    b.Property<string>("ExternalId")
+                        .HasColumnType("text");
+
+                    b.Property<string>("ContentHash")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Platform", "ExternalId", "ContentHash");
+
+                    b.HasIndex("ExpiresAt");
+
+                    b.ToTable("NonJobVerdicts", (string)null);
                 });
 
             modelBuilder.Entity("JobAggregator.DataAccess.Entities.PlanPolicy", b =>
@@ -555,6 +591,9 @@ namespace JobAggregator.DataAccess.Migrations
                     b.Property<string>("RawDataKey")
                         .HasColumnType("text");
 
+                    b.Property<string>("ReadStatsJson")
+                        .HasColumnType("text");
+
                     b.Property<int>("RejectedCount")
                         .HasColumnType("integer");
 
@@ -571,6 +610,9 @@ namespace JobAggregator.DataAccess.Migrations
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasColumnType("text");
+
+                    b.Property<string>("StopReason")
+                        .HasColumnType("varchar(30)");
 
                     b.Property<int>("UnchangedCount")
                         .HasColumnType("integer");
