@@ -1,0 +1,81 @@
+<section class="run-results" aria-label="Tin tìm được ở lượt này">
+  <header class="run-head">
+    <div class="run-title">
+      <h3>Tin tìm được ở lượt này</h3>
+      <span class="run-counter" [class.live]="running()">
+        @if (running()) {
+          <span class="live-dot" aria-hidden="true"></span>
+        } @else {
+          <app-icon name="checkCircle" [size]="14" />
+        }
+        {{ counter() }}
+      </span>
+    </div>
+    @if (shown().length > 0) {
+      <div class="run-actions">
+        @if (expandedJobIds().size < shown().length) {
+          <button type="button" class="link-btn" (click)="expandAll.emit()">Mở rộng tất cả</button>
+        }
+        @if (expandedJobIds().size > 0) {
+          <button type="button" class="link-btn" (click)="collapseAll.emit()">Thu gọn tất cả</button>
+        }
+      </div>
+    }
+  </header>
+
+  @if (target() > 0) {
+    <div
+      class="run-bar"
+      role="progressbar"
+      aria-label="Số tin phù hợp đã tìm thấy"
+      aria-valuemin="0"
+      [attr.aria-valuemax]="target()"
+      [attr.aria-valuenow]="shown().length"
+    >
+      <span class="run-bar-fill" [style.width.%]="percent()"></span>
+    </div>
+  }
+
+  <span class="sr-only" aria-live="polite">{{ liveText() }}</span>
+
+  <div class="run-list">
+    @for (job of shown(); track job.id) {
+      <div class="run-item">
+        <app-job-card
+          [job]="job"
+          [expanded]="expandedJobIds().has(job.id)"
+          (toggled)="toggleJob.emit(job.id)"
+        />
+      </div>
+    }
+
+    @for (index of skeletons(); track index) {
+      <div class="skeleton-card" aria-hidden="true">
+        <span class="sk-avatar"></span>
+        <span class="sk-lines">
+          <span class="sk-line w-60"></span>
+          <span class="sk-line w-40"></span>
+          <span class="sk-line w-80"></span>
+        </span>
+      </div>
+    }
+  </div>
+
+  @if (!running()) {
+    @if (shown().length === 0) {
+      <div class="run-empty">
+        <app-icon name="inbox" [size]="28" />
+        <p class="run-empty-title">Chưa có tin phù hợp ở lượt này</p>
+        <p class="run-empty-hint">
+          Thử đổi ngành nghề, thứ tự bài hoặc bỏ bớt bộ lọc kinh nghiệm rồi lấy tin lại.
+        </p>
+      </div>
+    }
+    <div class="run-footer">
+      <button type="button" class="view-saved" (click)="viewSaved.emit()">
+        {{ viewSavedLabel() }}
+        <app-icon name="arrowRight" [size]="15" />
+      </button>
+    </div>
+  }
+</section>

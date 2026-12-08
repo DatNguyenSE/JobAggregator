@@ -115,6 +115,37 @@ export class ScrapeWorkspaceComponent implements OnInit {
     return this.facebookGroupSearchKeyword.trim();
   }
 
+  // ── What the results area shows ───────────────────────────────────────
+  /** On the "Lấy tin mới" tab of a Facebook group only the current run's jobs are listed. */
+  get resultMode(): 'search' | 'scrape' {
+    if (this.activeTab === 'facebook' && this.showScrapeForm) return 'scrape';
+    return this.session.resultMode;
+  }
+  get resultsSearched(): boolean {
+    return this.resultMode === 'scrape'
+      ? this.session.resultMode === 'scrape' && this.session.hasSearched
+      : this.session.hasSearched;
+  }
+  /** Message and progress belong to the current mode; stored-search leftovers are hidden in scrape mode. */
+  get resultMessage(): string {
+    return this.resultMode === this.session.resultMode ? this.session.message : '';
+  }
+  get resultProgress() {
+    return this.resultMode === 'scrape' && this.session.resultMode === 'scrape'
+      ? this.session.lastResponse
+      : this.resultMode === 'search'
+        ? this.session.lastResponse
+        : null;
+  }
+  get resultTarget(): number {
+    return this.session.lastResponse?.targetCount || this.clampedMaxJobs();
+  }
+
+  viewSavedJobs(): void {
+    if (this.activeTab === 'facebook') this.showScrapeForm = false;
+    this.searchJobs();
+  }
+
   // ── Session read-through (template and tests) ─────────────────────────
   get activeTab(): ScraperTab {
     return this.session.activeTab;

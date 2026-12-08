@@ -29,6 +29,22 @@
   </div>
 }
 
+@if (mode() === 'scrape') {
+  <!-- Jobs found by the current run, shown one at a time -->
+  @if (hasSearched()) {
+    <app-run-results
+      [jobs]="runJobs()"
+      [running]="isLoading()"
+      [target]="target()"
+      [expandedJobIds]="expandedJobIds()"
+      [viewSavedLabel]="viewSavedLabel()"
+      (toggleJob)="toggleJob.emit($event)"
+      (expandAll)="expandAll.emit()"
+      (collapseAll)="collapseAll.emit()"
+      (viewSaved)="viewSaved.emit()"
+    />
+  }
+} @else {
 <!-- Results header & pagination -->
 @if (hasSearched() || jobs().length > 0) {
   <div class="results-toolbar">
@@ -78,4 +94,5 @@
       />
     }
   </div>
+}
 }

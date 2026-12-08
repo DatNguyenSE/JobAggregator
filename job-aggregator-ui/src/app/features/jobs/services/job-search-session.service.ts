@@ -38,6 +38,10 @@ export class JobSearchSession implements OnDestroy {
   lastResponse: JobSearchResponse | null = null;
 
   jobs: JobPost[] = [];
+  /** 'scrape' shows only the jobs found by the current run; 'search' shows stored jobs. */
+  resultMode: 'search' | 'scrape' = 'search';
+  /** Jobs the current scrape found, in the order they were found. */
+  runJobs: JobPost[] = [];
   isLoading = false;
   message = '';
   messageIsError = false;
@@ -96,6 +100,8 @@ export class JobSearchSession implements OnDestroy {
     this.isLoading = false;
     this.runStatus = '';
     this.lastResponse = null;
+    this.resultMode = 'search';
+    this.runJobs = [];
   }
 
   loadGroups(page = 1): void {
@@ -142,6 +148,8 @@ export class JobSearchSession implements OnDestroy {
     this.page = page;
     this.hasSearched = true;
     this.jobs = [];
+    this.runJobs = [];
+    this.resultMode = scrape ? 'scrape' : 'search';
     this.expandedJobIds.clear();
     this.lastResponse = null;
     this.isLoading = true;
@@ -171,7 +179,7 @@ export class JobSearchSession implements OnDestroy {
   }
 
   expandAll(): void {
-    for (const job of this.jobs) {
+    for (const job of this.resultMode === 'scrape' ? this.runJobs : this.jobs) {
       this.expandedJobIds.add(job.id);
     }
   }
@@ -181,6 +189,25 @@ export class JobSearchSession implements OnDestroy {
   }
 
   private applyResponse(response: JobSearchResponse): void {
+    if (this.resultMode === 'scrape') {
+      // A scrape shows only what this run found, appended in the order the worker found it.
+      const found = new Map<string, JobPost>();
+      for (const job of response.runJobs ?? []) found.set(job.id, job);
+      this.runJobs = [...found.values()];
+      this.jobs = [];
+      this.hasMore = false;
+      this.page = 1;
+      this.runStatus = response.status;
+      this.lastResponse = response;
+      this.messageIsError = response.status === 'failed' || response.status === 'partial';
+      this.isLoading = response.isScraping;
+      this.message =
+        response.message || (this.isLoading ? 'Đang cào và xử lý dữ liệu...' : '');
+      if (!this.isLoading && response.requestId && this.activeTab === 'facebook') {
+        this.loadGroups(this.groupPage);
+      }
+      return;
+    }
     const unique = new Map<string, JobPost>();
     for (const job of response.jobs ?? []) {
       const id = `${job.platform}:${job.externalId || job.id}`;

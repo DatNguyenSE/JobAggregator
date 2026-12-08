@@ -492,6 +492,18 @@ public sealed class JobCatalogService(AppDbContext db, IAmazonSQS sqs, IServiceP
         response.TargetCount = progress.TargetCount; response.MatchedCount = progress.MatchedCount;
         response.ExaminedCount = progress.ExaminedCount; response.ReadCount = progress.ReadCount;
         response.Breakdown = breakdown; response.StopReason = run.StopReason;
+
+        // The jobs this run matched, in the order the worker found them (receipts keep insertion order).
+        var matchedIds = receipts.Where(entry => ScrapeOutcomes.IsMatching(entry.Value)).Select(entry => entry.Key).ToList();
+        if (matchedIds.Count > 0)
+        {
+            var platform = run.Platform.ToLowerInvariant();
+            var rows = await db.JobPosts.AsNoTracking().Include(j => j.Locations)
+                .Where(j => j.Platform.ToLower() == platform && matchedIds.Contains(j.ExternalId)).ToListAsync();
+            var order = new Dictionary<string, int>();
+            for (var index = 0; index < matchedIds.Count; index++) order[matchedIds[index]] = index;
+            response.RunJobs = rows.OrderBy(j => order[j.ExternalId]).Select(j => j.ToDto()).ToList();
+        }
         return response;
     }
 
