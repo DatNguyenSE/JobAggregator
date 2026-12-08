@@ -1,4 +1,4 @@
-using System.Text.Json;
+﻿using System.Text.Json;
 using JobAggregator.BusinessLogic;
 using JobAggregator.BusinessLogic.Services.Interfaces;
 using JobAggregator.BusinessLogic.Services.Scraping;
@@ -171,8 +171,9 @@ static class CatalogChecks
             searchRun.Message?.Contains("1 tin tuyển dụng ngoài từ khóa") == true &&
             searchRun.Message.Contains("1 bài gặp lỗi vì Bedrock trả nhiều mảng JSON") &&
             searchResults?.Jobs is [{ ExternalId: "group-search-match" }] &&
-            !await db.JobPosts.AnyAsync(job => job.ExternalId == "group-search-off-topic"),
-            "Group search saves the matching position and shows the exact Bedrock failure reason");
+            await db.JobPosts.AnyAsync(job => job.ExternalId == "group-search-off-topic") &&
+            !await db.UserScrapedJobs.AnyAsync(link => db.JobPosts.Any(job => job.Id == link.JobPostId && job.ExternalId == "group-search-off-topic")),
+            "Group search links the matching position, stores the off-keyword job unlinked and shows the exact Bedrock failure reason");
         retryOutput = "[{\"Title\":\"Thu ngân ca tối\"}]";
         var callsBeforeRetry = bedrock.Calls;
         await catalog.RetryAsync(searchRun.Id, owner, true);
@@ -196,8 +197,9 @@ static class CatalogChecks
         var vietnameseResults = await catalog.ReadAsync(new FacebookSearchDto { FacebookGroupId = g2.Id, Keyword = "cà phê" }.ToSearchCriteria());
         Check(coffeeResults?.InsertedCount == 2 && coffeeResults.Jobs.Count == 2 &&
             vietnameseResults.Jobs.Select(job => job.ExternalId).ToHashSet().SetEquals(["coffee-employer", "coffee-duties"]) &&
-            !await db.JobPosts.AnyAsync(job => job.ExternalId == "coffee-perk"),
-            "Coffee aliases match employers and duties in PostgreSQL and exclude unrelated benefits");
+            await db.JobPosts.AnyAsync(job => job.ExternalId == "coffee-perk") &&
+            !await db.UserScrapedJobs.AnyAsync(link => db.JobPosts.Any(job => job.Id == link.JobPostId && job.ExternalId == "coffee-perk")),
+            "Coffee aliases match employers and duties in PostgreSQL and keep unrelated benefits stored but unlinked");
         Console.WriteLine("PASS: 19 catalog integration checks against isolated PostgreSQL.");
     }
 
@@ -251,3 +253,5 @@ static class CatalogChecks
         { Sends++; LastQueue = request.QueueUrl; return Task.FromResult(new SendMessageResponse()); }
     }
 }
+
+

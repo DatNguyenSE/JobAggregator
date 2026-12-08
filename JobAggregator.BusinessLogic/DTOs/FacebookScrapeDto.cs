@@ -33,6 +33,15 @@ public class FacebookScrapeDto
     /// </summary>
     public int MaxJobs { get; set; } = 5;
 
+    /// <summary>Số ngày gần đây cần quét (1-90); null để dùng mặc định</summary>
+    public int? FacebookFreshnessDays { get; set; }
+
+    /// <summary>Lọc theo mức kinh nghiệm (bỏ trống = không lọc)</summary>
+    public string[] ExperienceLevels { get; set; } = Array.Empty<string>();
+
+    /// <summary>Lọc theo cấp bậc (bỏ trống = không lọc)</summary>
+    public string[] SeniorityLevels { get; set; } = Array.Empty<string>();
+
     public SearchCriteriaDto ToSearchCriteria() => new()
     {
         Sources = new[] { "facebook" },
@@ -41,6 +50,9 @@ public class FacebookScrapeDto
         FacebookGroupUrl = FacebookGroupUrl,
         FacebookViewOption = FacebookViewOption,
         FacebookOnlyPostsNewerThan = FacebookOnlyPostsNewerThan,
+        FacebookFreshnessDays = FacebookFreshnessDays,
+        ExperienceLevels = ExperienceLevels ?? Array.Empty<string>(),
+        SeniorityLevels = SeniorityLevels ?? Array.Empty<string>(),
         MaxJobs = MaxJobs
     };
 }

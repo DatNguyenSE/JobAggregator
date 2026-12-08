@@ -1,4 +1,4 @@
-using System.Net.Http.Headers;
+﻿using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using JobAggregator.BusinessLogic.DTOs;
@@ -97,7 +97,7 @@ public sealed class FacebookGroupScraper
                 [group.All(char.IsAsciiDigit) ? "groupId" : "groupName"] = group,
                 ["keyword"] = keyword,
                 ["maxItems"] = Math.Min(maxJobs, 500),
-                ["oneRowPerResult"] = true
+                ["splitItems"] = true
             };
         }
 
@@ -115,7 +115,8 @@ public sealed class FacebookGroupScraper
             if (!DateOnly.TryParseExact(criteria.FacebookOnlyPostsNewerThan, "yyyy-MM-dd",
                 System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var date))
                 throw new ArgumentException("Ngày lọc Facebook phải có dạng yyyy-MM-dd.");
-            input["onlyPostsNewerThan"] = date.ToString("yyyy-MM-dd");
+            // Actor only honours the date filter together with chronological order.
+            if (view == "CHRONOLOGICAL") input["onlyPostsNewerThan"] = date.ToString("yyyy-MM-dd");
         }
         return input;
     }
@@ -123,12 +124,11 @@ public sealed class FacebookGroupScraper
     public static string NormalizeGroupUrl(string? value)
     {
         if (value == null) return GroupUrl;
-        if (!Uri.TryCreate(value.Trim(), UriKind.Absolute, out var uri) ||
-            uri.Scheme != "https" || !uri.IsDefaultPort || uri.UserInfo.Length > 0 ||
-            !(uri.Host == "facebook.com" || uri.Host == "www.facebook.com" || uri.Host == "m.facebook.com") ||
-            !System.Text.RegularExpressions.Regex.IsMatch(uri.AbsolutePath, @"^/groups/[A-Za-z0-9._-]+/?$"))
-            throw new ArgumentException("Vui lòng nhập URL nhóm Facebook hợp lệ (https://www.facebook.com/groups/ten-nhom/).");
-        return "https://www.facebook.com" + uri.AbsolutePath.TrimEnd('/') + "/";
+        var normalized = Services.Scraping.GroupReference.Normalize(value);
+        if (normalized != null) return normalized;
+        if (Services.Scraping.GroupReference.IsShareLink(value))
+            throw new ArgumentException("Đây là link chia sẻ ngắn của Facebook, hệ thống chưa đọc trực tiếp được. Hãy mở link đó trong trình duyệt, đợi trang nhóm hiện ra rồi sao chép địa chỉ trên thanh trình duyệt (dạng facebook.com/groups/...) và dán vào đây.");
+        throw new ArgumentException("Vui lòng nhập URL nhóm Facebook hợp lệ: https://www.facebook.com/groups/<id số>/ hoặc https://www.facebook.com/groups/<tên>/ (hoặc chỉ id số của nhóm).");
     }
 
     private async Task<JsonDocument> SendAsync(HttpMethod method, string path, object? body,

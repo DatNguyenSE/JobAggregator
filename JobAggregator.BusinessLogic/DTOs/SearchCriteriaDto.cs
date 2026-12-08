@@ -11,6 +11,9 @@ namespace JobAggregator.BusinessLogic.DTOs
         public string? FacebookSearchKeyword { get; set; }
         public string? FacebookViewOption { get; set; }
         public string? FacebookOnlyPostsNewerThan { get; set; }
+        public int? FacebookFreshnessDays { get; set; }
+        public string[] ExperienceLevels { get; set; } = Array.Empty<string>();
+        public string[] SeniorityLevels { get; set; } = Array.Empty<string>();
         public string Keyword { get; set; } = string.Empty;
         public string Location { get; set; } = string.Empty;
         public string JobType { get; set; } = string.Empty;

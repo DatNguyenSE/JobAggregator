@@ -28,6 +28,11 @@ internal sealed class ScrapeCatalogWriter(AppDbContext db, IJobRepository reposi
         await db.CatalogSettings.AsNoTracking().Select(s => (int?)s.DefaultExpiryDays).FirstOrDefaultAsync()
         ?? CatalogSettings.DefaultExpiryDaysValue;
 
+    /// <summary>Maximum post age in days the scrape pipeline accepts (admin-tunable, default 90).</summary>
+    public async Task<int> GetMaxPostAgeDaysAsync() =>
+        await db.CatalogSettings.AsNoTracking().Select(s => (int?)s.MaxPostAgeDays).FirstOrDefaultAsync()
+        ?? CatalogSettings.DefaultMaxPostAgeDaysValue;
+
     /// <summary>Fills in the job's deadline (explicit, or estimated from <paramref name="defaultExpiryDays"/>) and saves it.</summary>
     public async Task SaveJobAsync(JobPost job, int defaultExpiryDays)
     {

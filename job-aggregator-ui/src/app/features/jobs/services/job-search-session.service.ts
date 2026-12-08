@@ -34,6 +34,8 @@ export class JobSearchSession implements OnDestroy {
   hasMore = false;
   hasSearched = false;
   runStatus = '';
+  /** Latest status response, used for the scrape progress card. */
+  lastResponse: JobSearchResponse | null = null;
 
   jobs: JobPost[] = [];
   isLoading = false;
@@ -93,6 +95,7 @@ export class JobSearchSession implements OnDestroy {
     this.facade.cancel();
     this.isLoading = false;
     this.runStatus = '';
+    this.lastResponse = null;
   }
 
   loadGroups(page = 1): void {
@@ -140,6 +143,7 @@ export class JobSearchSession implements OnDestroy {
     this.hasSearched = true;
     this.jobs = [];
     this.expandedJobIds.clear();
+    this.lastResponse = null;
     this.isLoading = true;
     this.messageIsError = false;
 
@@ -199,6 +203,7 @@ export class JobSearchSession implements OnDestroy {
     this.page = response.page ?? 1;
     this.hasMore = response.hasMore ?? false;
     this.runStatus = response.status;
+    this.lastResponse = response;
     this.messageIsError = response.status === 'failed' || response.status === 'partial';
     this.isLoading = response.isScraping;
     this.message =

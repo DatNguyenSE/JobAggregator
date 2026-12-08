@@ -18,6 +18,17 @@ import {
   OccupationCount,
 } from '../models/job.model';
 
+/** Experience/seniority filters, only present when non-empty. */
+function levelFields(criteria: SearchCriteriaDto): {
+  experienceLevels?: string[];
+  seniorityLevels?: string[];
+} {
+  return {
+    ...(criteria.ExperienceLevels?.length ? { experienceLevels: criteria.ExperienceLevels } : {}),
+    ...(criteria.SeniorityLevels?.length ? { seniorityLevels: criteria.SeniorityLevels } : {}),
+  };
+}
+
 @Injectable({
   providedIn: 'root',
 })
@@ -96,6 +107,7 @@ export class JobService {
         pageSize: criteria.PageSize,
         occupation: criteria.Occupation,
         includeExpired: criteria.IncludeExpired,
+        ...levelFields(criteria),
       });
     }
     if (source === 'facebook') {
@@ -118,6 +130,7 @@ export class JobService {
         pageSize: criteria.PageSize,
         occupation: criteria.Occupation,
         includeExpired: criteria.IncludeExpired,
+        ...levelFields(criteria),
       });
     }
     return this.http.post<JobSearchResponse>(`${this.apiUrl}/search`, criteria);
@@ -133,6 +146,7 @@ export class JobService {
           district: criteria.District,
           jobType: criteria.JobType,
           maxJobs: criteria.MaxJobs,
+          ...levelFields(criteria),
         },
         key,
       );
@@ -144,6 +158,11 @@ export class JobService {
           facebookGroupUrl: criteria.FacebookGroupUrl,
           facebookSearchKeyword: criteria.FacebookSearchKeyword,
           maxJobs: criteria.MaxJobs,
+          ...(criteria.FacebookViewOption ? { facebookViewOption: criteria.FacebookViewOption } : {}),
+          ...(criteria.FacebookFreshnessDays != null
+            ? { facebookFreshnessDays: criteria.FacebookFreshnessDays }
+            : {}),
+          ...levelFields(criteria),
         },
         key,
       );

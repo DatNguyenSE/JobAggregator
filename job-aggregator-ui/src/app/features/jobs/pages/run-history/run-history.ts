@@ -6,6 +6,7 @@ import { Subscription } from 'rxjs';
 import { JobService } from '../../services/job.service';
 import { JobWorkspaceFacade } from '../../services/job-workspace.facade';
 import { JobSearchResponse, RunHistoryItem } from '../../models/job.model';
+import { matchedText, stopReasonText } from '../../stop-reason';
 
 @Component({
   selector: 'app-run-history',
@@ -87,6 +88,14 @@ export class RunHistoryPage {
           );
         },
       });
+  }
+
+  matched(run: RunHistoryItem): string {
+    return matchedText(run.matchedCount, run.requestedLimit);
+  }
+
+  stopReason(run: RunHistoryItem): string {
+    return stopReasonText(run.stopReason);
   }
 
   open(run: RunHistoryItem): void {

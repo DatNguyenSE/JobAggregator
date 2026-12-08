@@ -16,5 +16,8 @@ public sealed class RunHistoryItem
     public int InsertedCount { get; set; }
     public int UpdatedCount { get; set; }
     public int FailedCount { get; set; }
+    /// <summary>Inserted + updated + unchanged: jobs that matched the criteria.</summary>
+    public int MatchedCount { get; set; }
+    public string? StopReason { get; set; }
     public bool CanRetry { get; set; }
 }

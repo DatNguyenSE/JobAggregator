@@ -34,6 +34,14 @@
         @if (state.message) {
           <p>{{ state.message }}</p>
         }
+        @if (matched(run)) {
+          <p>
+            <strong>{{ matched(run) }}</strong>
+            @if (stopReason(run)) {
+              · {{ stopReason(run) }}
+            }
+          </p>
+        }
         <dl>
           <div>
             <dt>Bài đưa vào xử lý</dt>
@@ -112,7 +120,12 @@
             {{ labels[run.status] || run.status }}
           </span>
           <span class="counts"
-            >{{ run.fetchedCount }} bài đưa vào xử lý · {{ run.insertedCount }} tin mới</span
+            >@if (matched(run)) {
+              <strong>{{ matched(run) }}</strong> ·
+            }{{ run.fetchedCount }} bài đưa vào xử lý · {{ run.insertedCount }} tin mới
+            @if (stopReason(run)) {
+              <span class="muted"> · {{ stopReason(run) }}</span>
+            }</span
           >
           <button
             type="button"

@@ -2,9 +2,9 @@
   <div class="slider-section">
     <div class="slider-header">
       <label class="field-label">
-        {{ activeTab() === 'facebook' ? 'Số bài sẽ đọc từ nhóm' : 'Số bài yêu cầu cào tối đa' }}: <strong>{{ maxJobs() }} bài</strong>
+        Số tin phù hợp cần lấy: <strong>{{ maxJobs() }} tin</strong>
       </label>
-      <span class="slider-limit-tag">{{ limitTagLabel() }}: {{ postLimit() }} bài/lượt</span>
+      <span class="slider-limit-tag">{{ limitTagLabel() }}: {{ postLimit() }} tin/lượt</span>
     </div>
     <input
       type="range"
@@ -53,7 +53,7 @@
     <p class="action-notice">
       {{
         activeTab() === 'facebook'
-          ? 'Hệ thống đọc tối đa số bài này rồi chỉ giữ lại tin tuyển dụng, nên số tin lưu được có thể ít hơn.'
+          ? 'Hệ thống đọc tối đa khoảng gấp ba số tin cần lấy từ nguồn và dừng ngay khi đủ số tin phù hợp.'
           : 'Hệ thống thu thập tin theo tiêu chí. Số tin lấy được phụ thuộc vào nguồn.'
       }}
     </p>

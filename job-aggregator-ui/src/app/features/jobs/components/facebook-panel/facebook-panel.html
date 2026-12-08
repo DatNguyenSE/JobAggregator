@@ -1,3 +1,72 @@
+<ng-template #scrapeOptions>
+  <div class="scrape-options">
+    <div class="option-field">
+      <label class="field-label" for="facebook-view-option">Sắp xếp bài</label>
+      @if (hasKeyword()) {
+        <div class="input-wrapper">
+          <select id="facebook-view-option" disabled aria-describedby="facebook-view-hint">
+            <option>Theo từ khóa</option>
+          </select>
+        </div>
+        <small id="facebook-view-hint" class="field-hint">
+          Khi lọc theo ngành nghề, Facebook tự xếp bài theo mức liên quan đến từ khóa.
+        </small>
+      } @else {
+        <div class="input-wrapper">
+          <select
+            id="facebook-view-option"
+            [ngModel]="facebookViewOption()"
+            (ngModelChange)="facebookViewOption.set($event); facebookFreshnessError.set('')"
+          >
+            @for (option of viewOptions; track option.value) {
+              <option [value]="option.value">{{ option.label }}</option>
+            }
+          </select>
+        </div>
+      }
+    </div>
+
+    @if (hasKeyword()) {
+      <div class="option-field">
+        <label class="field-label" for="facebook-freshness-days">Đăng trong vòng (ngày)</label>
+        <div class="input-wrapper">
+          <input
+            id="facebook-freshness-days"
+            type="text"
+            disabled
+            value="Bài đăng mới nhất theo từ khóa"
+          />
+        </div>
+      </div>
+    } @else if (showFreshnessDays()) {
+      <div class="option-field">
+        <label class="field-label" for="facebook-freshness-days">Đăng trong vòng (ngày)</label>
+        <div class="input-wrapper" [class.input-error]="facebookFreshnessError()">
+          <input
+            id="facebook-freshness-days"
+            type="number"
+            min="1"
+            max="90"
+            step="1"
+            [ngModel]="facebookFreshnessDays()"
+            (ngModelChange)="facebookFreshnessDays.set($event); facebookFreshnessError.set('')"
+            [attr.aria-invalid]="facebookFreshnessError() ? 'true' : null"
+            aria-describedby="facebook-freshness-hint"
+          />
+        </div>
+        @if (facebookFreshnessError()) {
+          <p class="field-error">
+            <app-icon name="alert" [size]="14" /> {{ facebookFreshnessError() }}
+          </p>
+        }
+        <small id="facebook-freshness-hint" class="field-hint">
+          Facebook sẽ chỉ trả bài đăng trong khoảng ngày này.
+        </small>
+      </div>
+    }
+  </div>
+</ng-template>
+
 <section class="facebook-workspace">
   <!-- ══ BƯỚC 1 · CHỌN NHÓM ═══════════════════════════════════════════ -->
   @if (!selectedGroup() && !newGroupMode()) {
@@ -194,7 +263,7 @@
                 [ngModel]="facebookGroupSearchKeyword()"
                 (ngModelChange)="facebookGroupSearchKeyword.set($event)"
                 aria-describedby="facebook-group-search-hint"
-                placeholder="Ví dụ: nhân viên văn phòng"
+                placeholder=""
               />
             </div>
             <a
@@ -209,8 +278,9 @@
           <small id="facebook-group-search-hint" class="field-hint">
             Để trống thì hệ thống đọc các bài mới nhất của nhóm.
           </small>
+          <ng-container *ngTemplateOutlet="scrapeOptions" />
           <p class="next-step">
-            <app-icon name="arrowRight" [size]="14" /> Tiếp theo: chọn số bài rồi bấm nút
+            <app-icon name="arrowRight" [size]="14" /> Tiếp theo: chọn số tin phù hợp cần lấy rồi bấm nút
             <strong>Lấy tin</strong> ở phía dưới.
           </p>
         </div>
@@ -269,7 +339,7 @@
           <span class="step-no">1</span>
           <div class="step-body">
             <label class="field-label" for="facebook-group-url"
-              >Dán link nhóm Facebook <span class="required">*</span></label
+              >Dán link hoặc id nhóm Facebook <span class="required">*</span></label
             >
             <div
               class="facebook-url-control"
@@ -278,11 +348,14 @@
               (focusout)="closeFacebookHistory($event)"
               (keydown.escape)="showFacebookHistory = false"
             >
-              <div class="input-wrapper input-with-icon" [class.input-error]="facebookUrlError()">
+              <div class="input-wrapper input-with-icon"
+                [class.has-paste]="canPaste"
+                [class.input-error]="facebookUrlError()"
+              >
                 <span class="input-icon"><app-icon name="link" [size]="16" /></span>
                 <input
                   id="facebook-group-url"
-                  type="url"
+                  type="text"
                   [ngModel]="facebookGroupUrl()"
                   (ngModelChange)="
                     facebookGroupUrl.set($event);
@@ -291,10 +364,24 @@
                   "
                   (focus)="showFacebookHistory = true"
                   (click)="showFacebookHistory = true"
+                  inputmode="url"
                   autocomplete="off"
+                  autocapitalize="off"
+                  spellcheck="false"
                   [attr.aria-invalid]="facebookUrlError() ? 'true' : null"
-                  placeholder="https://www.facebook.com/groups/vieclamitvietnam/"
+                  placeholder="https://www.facebook.com/groups/123456789/, https://www.facebook.com/groups/ten-nhom/ hoặc id số"
                 />
+                @if (canPaste) {
+                  <button
+                    type="button"
+                    class="paste-inline"
+                    aria-label="Dán link từ bộ nhớ tạm"
+                    data-tooltip="Dán link"
+                    (click)="pasteFromClipboard()"
+                  >
+                    <app-icon name="paste" [size]="18" />
+                  </button>
+                }
               </div>
               @if (showFacebookHistory && facebookUrlHistory().length) {
                 <div class="facebook-url-history">
@@ -308,12 +395,54 @@
                 </div>
               }
             </div>
-            @if (facebookUrlError()) {
-              <p class="field-error">
-                <app-icon name="alert" [size]="14" /> {{ facebookUrlError() }}
-              </p>
+            @if (pasteFailed()) {
+              <small class="field-hint">
+                Trình duyệt không cho dán tự động. Hãy nhấn giữ vào ô rồi chọn Dán.
+              </small>
             }
-            <small class="field-hint"
+            <div class="url-status" aria-live="polite">
+              @switch (urlStatus().kind) {
+                @case ('ok') {
+                  <p class="url-ok">
+                    <app-icon name="checkCircle" [size]="16" />
+                    <span>Đã nhận nhóm: <strong>{{ urlStatus().token }}</strong></span>
+                    <a [attr.href]="urlStatus().canonical" target="_blank" rel="noopener noreferrer"
+                      >Mở thử nhóm</a
+                    >
+                  </p>
+                }
+                @case ('share') {
+                  <div class="share-help">
+                    <p><strong>Đây là link chia sẻ ngắn của Facebook, hệ thống chưa đọc trực tiếp được.</strong></p>
+                    <ol>
+                      <li>1. Bấm nút Mở link này.</li>
+                      <li>
+                        2. Khi trang nhóm hiện ra, sao chép địa chỉ trên thanh trình duyệt (dạng
+                        facebook.com/groups/...).
+                      </li>
+                      <li>3. Quay lại đây và dán.</li>
+                    </ol>
+                    <a
+                      class="btn-ghost share-open"
+                      [attr.href]="urlStatus().link"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      >Mở link này <app-icon name="externalLink" [size]="14"
+                    /></a>
+                    @if (facebookUrlError()) {
+                      <p class="field-error">
+                        <app-icon name="alert" [size]="14" /> {{ facebookUrlError() }}
+                      </p>
+                    }
+                  </div>
+                }
+                @case ('invalid') {
+                  <p class="field-error">
+                    <app-icon name="alert" [size]="14" /> {{ facebookUrlError() || urlInvalidMessage }}
+                  </p>
+                }
+              }
+            </div>            <small class="field-hint"
               >Mở nhóm trên Facebook, sao chép địa chỉ trên thanh trình duyệt rồi dán vào đây.</small
             >
           </div>
@@ -334,7 +463,7 @@
                   [ngModel]="facebookGroupSearchKeyword()"
                   (ngModelChange)="facebookGroupSearchKeyword.set($event)"
                   aria-describedby="facebook-group-search-hint"
-                  placeholder="Ví dụ: nhân viên văn phòng"
+                  placeholder=""
                 />
               </div>
               <a
@@ -349,12 +478,13 @@
             <small id="facebook-group-search-hint" class="field-hint">
               Để trống thì hệ thống đọc các bài mới nhất của nhóm.
             </small>
+            <ng-container *ngTemplateOutlet="scrapeOptions" />
           </div>
         </div>
       </div>
 
       <p class="next-step">
-        <app-icon name="arrowRight" [size]="14" /> Cuối cùng: chọn số bài rồi bấm nút
+        <app-icon name="arrowRight" [size]="14" /> Cuối cùng: chọn số tin phù hợp cần lấy rồi bấm nút
         <strong>Lấy tin</strong> ở phía dưới.
       </p>
     </div>

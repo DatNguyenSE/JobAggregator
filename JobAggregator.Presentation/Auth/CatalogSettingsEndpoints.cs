@@ -1,4 +1,5 @@
 using System.Text.Json;
+using JobAggregator.BusinessLogic.Services.Scraping;
 using JobAggregator.DataAccess.Data;
 using JobAggregator.DataAccess.Entities;
 using Microsoft.EntityFrameworkCore;
@@ -7,7 +8,7 @@ namespace JobAggregator.Presentation.Auth;
 
 public static class CatalogSettingsEndpoints
 {
-    public record CatalogSettingsUpdate(int DefaultExpiryDays, int Version, string Reason);
+    public record CatalogSettingsUpdate(int DefaultExpiryDays, int Version, string Reason, int? MaxPostAgeDays = null);
 
     public static void MapCatalogSettingsAdmin(this WebApplication app)
     {
@@ -30,6 +31,12 @@ public static class CatalogSettingsEndpoints
                     message = $"Số ngày phải từ {CatalogSettings.MinExpiryDays} đến {CatalogSettings.MaxExpiryDays} và cần có lý do."
                 });
 
+            if (input.MaxPostAgeDays is { } maxAge && !FreshnessPolicy.IsValidMaxPostAge(maxAge))
+                return Results.BadRequest(new
+                {
+                    message = $"Số ngày tối đa của bài đăng phải từ {FreshnessPolicy.MinMaxPostAgeDays} đến {FreshnessPolicy.MaxMaxPostAgeDays}."
+                });
+
             await using var tx = await db.Database.BeginTransactionAsync(context.RequestAborted);
             var row = await db.CatalogSettings.SingleOrDefaultAsync(context.RequestAborted);
             if (row == null)
@@ -42,6 +49,7 @@ public static class CatalogSettingsEndpoints
 
             var before = JsonSerializer.Serialize(row);
             row.DefaultExpiryDays = input.DefaultExpiryDays;
+            if (input.MaxPostAgeDays is { } newMaxAge) row.MaxPostAgeDays = newMaxAge;
             row.Version++;
             row.UpdatedAt = DateTime.UtcNow;
             db.AdminAudits.Add(PlanAdminEndpoints.Audit(context, "catalog.settings.update", "CatalogSettings",
@@ -55,7 +63,7 @@ public static class CatalogSettingsEndpoints
                     .ExecuteUpdateAsync(s => s.SetProperty(j => j.ExpiresAt, j => j.PostedDate.AddDays(days)),
                         context.RequestAborted);
                 await tx.CommitAsync(context.RequestAborted);
-                return Results.Ok(new { row.Id, row.DefaultExpiryDays, row.Version, row.UpdatedAt, recalculatedJobs = recalculated });
+                return Results.Ok(new { row.Id, row.DefaultExpiryDays, row.MaxPostAgeDays, row.Version, row.UpdatedAt, recalculatedJobs = recalculated });
             }
             catch (DbUpdateConcurrencyException)
             {

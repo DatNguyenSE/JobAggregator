@@ -100,6 +100,24 @@
     </div>
   }
 
+  <div class="level-filters">
+    <app-experience-filter
+      label="Mức kinh nghiệm"
+      [options]="experienceOptions"
+      [selected]="experienceLevels()"
+      (selectedChange)="setExperienceLevels($event)"
+    />
+    <app-experience-filter
+      label="Cấp bậc"
+      [options]="seniorityOptions"
+      [selected]="seniorityLevels()"
+      (selectedChange)="setSeniorityLevels($event)"
+    />
+    <p class="level-filters-note">
+      Lọc theo kinh nghiệm có thể bỏ sót những bài có kinh nghiệm thấp hoặc cao hơn.
+    </p>
+  </div>
+
   <label class="toggle">
     <input
       #expiredToggle

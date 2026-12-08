@@ -33,6 +33,9 @@ namespace JobAggregator.BusinessLogic.DTOs
         public string WorkingFormat { get; set; } = string.Empty;
         public string AgeRequirement { get; set; } = string.Empty;
         public string Experience { get; set; } = string.Empty;
+        // Normalized buckets; null when absent (older raw JSON has no such fields).
+        public string? ExperienceLevel { get; set; }
+        public string? SeniorityLevel { get; set; }
 
         // Up to three labels from OccupationCatalog, and the employer's industry (Vieclam24h only).
         public string[] Occupations { get; set; } = Array.Empty<string>();

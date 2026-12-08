@@ -35,6 +35,12 @@ public class FacebookSearchDto
     /// </summary>
     public bool IncludeExpired { get; set; }
 
+    /// <summary>Lọc theo mức kinh nghiệm (bỏ trống = không lọc)</summary>
+    public string[] ExperienceLevels { get; set; } = Array.Empty<string>();
+
+    /// <summary>Lọc theo cấp bậc (bỏ trống = không lọc)</summary>
+    public string[] SeniorityLevels { get; set; } = Array.Empty<string>();
+
     public SearchCriteriaDto ToSearchCriteria() => new()
     {
         Sources = new[] { "facebook" },
@@ -43,6 +49,8 @@ public class FacebookSearchDto
         Page = Page,
         PageSize = PageSize,
         Occupation = Occupation,
+        ExperienceLevels = ExperienceLevels ?? Array.Empty<string>(),
+        SeniorityLevels = SeniorityLevels ?? Array.Empty<string>(),
         IncludeExpired = IncludeExpired
     };
 }

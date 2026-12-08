@@ -1,12 +1,13 @@
 import { Component, input, output } from '@angular/core';
-import { JobPost } from '../../models/job.model';
+import { JobPost, JobSearchResponse } from '../../models/job.model';
+import { ScrapeProgressComponent } from '../scrape-progress/scrape-progress';
 import { JobCardComponent } from '../job-card/job-card';
 import { IconComponent } from '../../../../shared/components/icon/icon';
 
 @Component({
   selector: 'app-job-results-section',
   standalone: true,
-  imports: [IconComponent, JobCardComponent],
+  imports: [IconComponent, JobCardComponent, ScrapeProgressComponent],
   templateUrl: './job-results-section.html',
   styleUrl: './job-results-section.scss',
 })
@@ -15,6 +16,7 @@ export class JobResultsSectionComponent {
   readonly message = input('');
   readonly messageIsError = input(false);
   readonly showRetry = input(false);
+  readonly progress = input<JobSearchResponse | null>(null);
   readonly hasSearched = input(false);
   readonly jobs = input<JobPost[]>([]);
   readonly page = input(1);

@@ -10,6 +10,13 @@ public sealed record FacebookScrapeInput
     public string? FacebookSearchKeyword { get; init; }
     public string? FacebookViewOption { get; init; }
     public string? FacebookOnlyPostsNewerThan { get; init; }
+    public int? FreshnessDays { get; init; }
+    public DateTime? FreshnessCutoff { get; init; }
+    public DateTime? MaxAgeCutoff { get; init; }
+    // Null means a legacy run (no over-read).
+    public int? ReadCap { get; init; }
+    public string[] ExperienceLevels { get; init; } = [];
+    public string[] SeniorityLevels { get; init; } = [];
     public string[] ExcludedExternalIds { get; init; } = [];
     public int MaxJobs { get; init; } = 5;
 
@@ -20,6 +27,9 @@ public sealed record FacebookScrapeInput
             ? null : criteria.FacebookSearchKeyword.Trim(),
         FacebookViewOption = criteria.FacebookViewOption,
         FacebookOnlyPostsNewerThan = criteria.FacebookOnlyPostsNewerThan,
+        FreshnessDays = criteria.FacebookFreshnessDays,
+        ExperienceLevels = criteria.ExperienceLevels ?? [],
+        SeniorityLevels = criteria.SeniorityLevels ?? [],
         ExcludedExternalIds = criteria.ExcludedExternalIds,
         MaxJobs = criteria.MaxJobs
     };
@@ -33,6 +43,8 @@ public sealed record Vieclam24hScrapeInput
     public string Keyword { get; init; } = "";
     public string Location { get; init; } = "";
     public string JobType { get; init; } = "";
+    public string[] ExperienceLevels { get; init; } = [];
+    public string[] SeniorityLevels { get; init; } = [];
     public string[] ExcludedExternalIds { get; init; } = [];
     public int MaxJobs { get; init; } = 5;
 
@@ -41,6 +53,8 @@ public sealed record Vieclam24hScrapeInput
         Keyword = criteria.Keyword,
         Location = criteria.Location,
         JobType = criteria.JobType,
+        ExperienceLevels = criteria.ExperienceLevels ?? [],
+        SeniorityLevels = criteria.SeniorityLevels ?? [],
         ExcludedExternalIds = criteria.ExcludedExternalIds,
         MaxJobs = criteria.MaxJobs
     };

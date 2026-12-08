@@ -1,0 +1,15 @@
+@if (progressText() || resultText() || storedExtra() > 0) {
+  <div class="scrape-progress" aria-live="polite">
+    @if (progressText()) {
+      <p class="line">{{ progressText() }}</p>
+    }
+    @if (resultText()) {
+      <p class="line">{{ resultText() }}</p>
+    }
+    @if (storedExtra() > 0) {
+      <p class="line muted">
+        Có {{ storedExtra() }} tin ngoài tiêu chí đã lưu trong kho, hãy tìm trong kho để xem
+      </p>
+    }
+  </div>
+}

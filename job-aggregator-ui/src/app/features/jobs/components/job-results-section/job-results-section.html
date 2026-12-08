@@ -19,6 +19,8 @@
   </div>
 }
 
+<app-scrape-progress [response]="progress()" />
+
 <!-- Retry action -->
 @if (showRetry()) {
   <div class="retry-card">

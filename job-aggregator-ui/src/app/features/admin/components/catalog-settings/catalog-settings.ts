@@ -18,7 +18,10 @@ export class CatalogSettingsComponent {
   readonly min = 1;
   readonly max = 365;
   settings: CatalogSettings | null = null;
+  readonly maxAgeMin = 1;
+  readonly maxAgeMax = 365;
   days = 30;
+  maxAgeDays = 90;
   reason = '';
   busy = false;
   message = '';
@@ -37,6 +40,7 @@ export class CatalogSettingsComponent {
         next: (settings) => {
           this.settings = settings;
           this.days = settings.defaultExpiryDays;
+          this.maxAgeDays = settings.maxPostAgeDays;
           this.busy = false;
         },
         error: (error: unknown) => this.fail(error, 'Không thể tải cài đặt.'),
@@ -44,7 +48,10 @@ export class CatalogSettingsComponent {
   }
 
   get unchanged(): boolean {
-    return this.days === this.settings?.defaultExpiryDays;
+    return (
+      this.days === this.settings?.defaultExpiryDays &&
+      this.maxAgeDays === this.settings?.maxPostAgeDays
+    );
   }
 
   save(): void {
@@ -54,19 +61,28 @@ export class CatalogSettingsComponent {
       this.fail(null, `Số ngày phải là số nguyên từ ${this.min} đến ${this.max}.`);
       return;
     }
+    const maxAge = Number(this.maxAgeDays);
+    if (!Number.isInteger(maxAge) || maxAge < this.maxAgeMin || maxAge > this.maxAgeMax) {
+      this.fail(
+        null,
+        `Tuổi tối đa của bài phải là số nguyên từ ${this.maxAgeMin} đến ${this.maxAgeMax}.`,
+      );
+      return;
+    }
     this.busy = true;
     this.message = '';
     this.api
-      .updateCatalogSettings(this.settings, days, this.reason.trim())
+      .updateCatalogSettings(this.settings, days, maxAge, this.reason.trim())
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (saved) => {
           this.settings = saved;
           this.days = saved.defaultExpiryDays;
+          this.maxAgeDays = saved.maxPostAgeDays;
           this.reason = '';
           this.busy = false;
           this.failed = false;
-          this.message = `Đã lưu ${saved.defaultExpiryDays} ngày. ${saved.recalculatedJobs} tin có hạn ước tính đã được tính lại.`;
+          this.message = `Đã lưu: hết hạn sau ${saved.defaultExpiryDays} ngày, tuổi tối đa của bài Facebook ${saved.maxPostAgeDays} ngày. ${saved.recalculatedJobs} tin có hạn ước tính đã được tính lại.`;
         },
         error: (error: unknown) => this.fail(error, 'Không thể lưu cài đặt.'),
       });

@@ -30,6 +30,12 @@ public class Vieclam24hScrapeDto
     /// </summary>
     public int MaxJobs { get; set; } = 10;
 
+    /// <summary>Lọc theo mức kinh nghiệm (bỏ trống = không lọc)</summary>
+    public string[] ExperienceLevels { get; set; } = Array.Empty<string>();
+
+    /// <summary>Lọc theo cấp bậc (bỏ trống = không lọc)</summary>
+    public string[] SeniorityLevels { get; set; } = Array.Empty<string>();
+
     public SearchCriteriaDto ToSearchCriteria() => new()
     {
         Sources = new[] { "vieclam24h" },
@@ -37,6 +43,8 @@ public class Vieclam24hScrapeDto
         Province = Province,
         District = District,
         JobType = JobType,
+        ExperienceLevels = ExperienceLevels ?? Array.Empty<string>(),
+        SeniorityLevels = SeniorityLevels ?? Array.Empty<string>(),
         MaxJobs = MaxJobs
     };
 }

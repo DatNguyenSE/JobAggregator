@@ -14,6 +14,17 @@ internal sealed class Vieclam24hScrapeWorkflow(AppDbContext db, IJobRepository r
 {
     private static readonly JsonSerializerOptions JobJson = new() { PropertyNameCaseInsensitive = true };
 
+    private sealed class Vieclam24hRaw
+    {
+        public string? Kind { get; set; }
+        public List<JobPostDto>? Jobs { get; set; }
+        public int ItemsRead { get; set; }
+        public int SkippedExpired { get; set; }
+        public int SkippedExperience { get; set; }
+        public int PagesRead { get; set; }
+        public string? Hint { get; set; }
+    }
+
     public Task<string> FetchAsync(ScrapeRun run)
     {
         var input = Vieclam24hScrapeInput.Read(run);
@@ -23,7 +34,24 @@ internal sealed class Vieclam24hScrapeWorkflow(AppDbContext db, IJobRepository r
     public async Task<int?> ProcessAsync(string raw, ScrapeRun run, DateTime observedAt)
     {
         var criteria = Vieclam24hScrapeInput.Read(run);
-        var jobDtos = JsonSerializer.Deserialize<List<JobPostDto>>(raw, JobJson) ?? throw new JsonException("Missing Vieclam24h jobs.");
+        List<JobPostDto> jobDtos;
+        if (raw.TrimStart().StartsWith('['))
+        {
+            jobDtos = JsonSerializer.Deserialize<List<JobPostDto>>(raw, JobJson) ?? throw new JsonException("Missing Vieclam24h jobs.");
+        }
+        else
+        {
+            var payload = JsonSerializer.Deserialize<Vieclam24hRaw>(raw, JobJson) ?? throw new JsonException("Missing Vieclam24h jobs.");
+            jobDtos = payload.Jobs ?? throw new JsonException("Missing Vieclam24h jobs.");
+            run.ReadStatsJson = JsonSerializer.Serialize(new
+            {
+                ItemsRead = payload.ItemsRead,
+                SkippedExpired = payload.SkippedExpired,
+                SkippedExperience = payload.SkippedExperience,
+                PagesRead = payload.PagesRead
+            });
+            run.StopReason = string.IsNullOrWhiteSpace(payload.Hint) ? null : payload.Hint;
+        }
         var receipts = ScrapeCatalogWriter.ReadReceipts(run);
         run.Status = ScrapeRunStatus.Processing;
         run.FetchedCount = jobDtos.Select(job => job.ExternalId).Distinct().Count();

@@ -19,4 +19,10 @@ public class JobSearchResponse
     public string Status { get; set; } = "complete";
     public bool IsScraping => Status is "pending" or "scraping" or "processing";
     public string? Message { get; set; }
+    public int TargetCount { get; set; }
+    public int MatchedCount { get; set; }
+    public int ExaminedCount { get; set; }
+    public int ReadCount { get; set; }
+    public string? StopReason { get; set; }
+    public JobAggregator.BusinessLogic.Services.Scraping.ScrapeBreakdown? Breakdown { get; set; }
 }
