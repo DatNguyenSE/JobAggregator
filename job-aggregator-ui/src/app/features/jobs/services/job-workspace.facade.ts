@@ -2,6 +2,8 @@ import { Injectable, inject, OnDestroy } from '@angular/core';
 import { Subject, Subscription, Observable } from 'rxjs';
 import { JobService } from './job.service';
 import { JobSearchResponse, SearchCriteriaDto } from '../models/job.model';
+/** How often a running scrape is polled. Short enough that found jobs appear one at a time. */
+const POLL_MS = 1800;
 export type JobRunEvent =
   | { kind: 'response'; response: JobSearchResponse; scraped: boolean }
   | { kind: 'error'; message: string; terminal: boolean };
@@ -66,7 +68,7 @@ export class JobWorkspaceFacade implements OnDestroy {
           this.scrapePayload = undefined;
         }
         this.accept(response, scraped);
-        if (this.running) this.schedule(3000);
+        if (this.running) this.schedule(POLL_MS);
       },
       error: (error: unknown) => {
         if (this.current(generation)) this.fail(error, true);
@@ -114,7 +116,7 @@ export class JobWorkspaceFacade implements OnDestroy {
         if (!terminal) this.schedule(5000);
       },
       complete: () => {
-        if (this.current(generation) && this.running) this.schedule(3000);
+        if (this.current(generation) && this.running) this.schedule(POLL_MS);
       },
     });
   }

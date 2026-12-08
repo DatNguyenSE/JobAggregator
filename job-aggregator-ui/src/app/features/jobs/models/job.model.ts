@@ -155,6 +155,8 @@ export interface JobSearchResponse {
   matchedCount?: number;
   examinedCount?: number;
   readCount?: number;
+  /** Jobs this run matched, in the order they were found. */
+  runJobs?: JobPost[];
   stopReason?: string | null;
   breakdown?: ScrapeBreakdown;
 }

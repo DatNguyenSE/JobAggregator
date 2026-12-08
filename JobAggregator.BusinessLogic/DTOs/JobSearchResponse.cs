@@ -14,6 +14,8 @@ public class JobSearchResponse
     public Guid? FacebookGroupId { get; set; }
     public Guid? RequestId { get; set; }
     public List<JobPostDto> Jobs { get; set; } = new();
+    /// <summary>Jobs this run matched, in the order they were found, so the UI can show them one by one.</summary>
+    public List<JobPostDto> RunJobs { get; set; } = new();
     public int RequestedCount { get; set; }
     public int MissingCount => Math.Max(0, RequestedCount - Jobs.Count);
     public string Status { get; set; } = "complete";
