@@ -77,6 +77,13 @@ export interface Vieclam24hSearchDto {
   includeExpired?: boolean;
   experienceLevels?: string[];
   seniorityLevels?: string[];
+  // Profile filter ("Lọc theo hồ sơ"): each part is independent and optional.
+  occupations?: string[];
+  skills?: string[];
+  shifts?: string[];
+  salaryMinVnd?: number;
+  salaryMaxVnd?: number;
+  salaryPeriod?: string;
 }
 
 // Dedicated DTOs for Facebook Groups
@@ -94,12 +101,20 @@ export interface FacebookScrapeDto {
 export interface FacebookSearchDto {
   facebookGroupId: string;
   keyword?: string;
+  location?: string;
   page?: number;
   pageSize?: number;
   occupation?: string;
   includeExpired?: boolean;
   experienceLevels?: string[];
   seniorityLevels?: string[];
+  // Profile filter ("Lọc theo hồ sơ"): each part is independent and optional.
+  occupations?: string[];
+  skills?: string[];
+  shifts?: string[];
+  salaryMinVnd?: number;
+  salaryMaxVnd?: number;
+  salaryPeriod?: string;
 }
 
 export interface OccupationCount {
@@ -131,6 +146,13 @@ export interface SearchCriteriaDto {
   // Stored-job search only
   Occupation?: string;
   IncludeExpired?: boolean;
+  // Profile filter ("Lọc theo hồ sơ"), stored-job search only
+  Occupations?: string[];
+  Skills?: string[];
+  Shifts?: string[];
+  SalaryMinVnd?: number;
+  SalaryMaxVnd?: number;
+  SalaryPeriod?: string;
 }
 
 export interface JobSearchResponse {
@@ -176,11 +198,7 @@ export interface ScrapeBreakdown {
 }
 
 export type ExperienceLevel =
-  | 'NoExperience'
-  | 'UnderOneYear'
-  | 'OneToTwoYears'
-  | 'ThreeToFiveYears'
-  | 'OverFiveYears';
+  'NoExperience' | 'UnderOneYear' | 'OneToTwoYears' | 'ThreeToFiveYears' | 'OverFiveYears';
 
 export type SeniorityLevel = 'Intern' | 'Fresher' | 'Junior' | 'Middle' | 'Senior' | 'Lead';
 

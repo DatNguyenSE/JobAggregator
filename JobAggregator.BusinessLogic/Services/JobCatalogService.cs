@@ -5,6 +5,7 @@ using Amazon.SQS.Model;
 using JobAggregator.BusinessLogic.DTOs;
 using JobAggregator.BusinessLogic.Mappings;
 using JobAggregator.BusinessLogic.Services.Interfaces;
+using JobAggregator.BusinessLogic.Services.Matching;
 using JobAggregator.BusinessLogic.Services.Scrapers;
 using JobAggregator.DataAccess.Data;
 using JobAggregator.DataAccess.Entities;
@@ -161,7 +162,7 @@ public sealed class JobCatalogService(AppDbContext db, IAmazonSQS sqs, IServiceP
 
     public async Task<JobSearchResponse> ReadAsync(SearchCriteriaDto criteria)
     {
-        var source = Source(criteria);
+        var source = ReadSource(criteria);
         var page = Math.Clamp(criteria.Page, 1, 10000);
         var size = Math.Clamp(criteria.PageSize, 1, 50);
         // An unknown label is kept as typed so it matches nothing, rather than silently dropping the filter.
@@ -170,20 +171,73 @@ public sealed class JobCatalogService(AppDbContext db, IAmazonSQS sqs, IServiceP
         var extraFilters = new List<System.Linq.Expressions.Expression<Func<JobPost, bool>>>();
         if (criteria.ExperienceLevels is { Length: > 0 }) extraFilters.Add(ExperienceLevels.Predicate(criteria.ExperienceLevels));
         if (criteria.SeniorityLevels is { Length: > 0 }) extraFilters.Add(SeniorityLevels.Predicate(criteria.SeniorityLevels));
-        var query = JobSearchQuery.Apply(db.JobPosts.AsNoTracking(), source == "facebook" ? "" : criteria.Keyword ?? "", criteria.Location ?? "",
-            criteria.JobType ?? "", null, new[] { source }, occupation, criteria.IncludeExpired ? null : DateTime.UtcNow,
+        // Profile filter. Occupations and skills run in SQL; shifts and salary are free text, so they run below.
+        var wantedOccupations = (criteria.Occupations ?? [])
+            .Select(label => OccupationCatalog.Canonicalize(label) ?? (label ?? "").Trim())
+            .Where(label => label != "").Distinct().ToArray();
+        if (wantedOccupations.Length > 0) extraFilters.Add(OccupationMatch.Predicate(wantedOccupations));
+        var skillPhrases = SkillPhrases.Normalize(criteria.Skills);
+        if (skillPhrases.Length > 0) extraFilters.Add(SkillPhrases.Predicate(skillPhrases));
+        // "all" reads both platforms at once. Facebook posts are matched by title/roles (FacebookJobKeyword),
+        // Vieclam24h jobs by the wider keyword rule, so with a keyword each platform uses its own rule.
+        var keyword = criteria.Keyword ?? "";
+        var all = source == "all";
+        if (all && keyword.Trim() != "")
+        {
+            var key = keyword.Trim().ToLowerInvariant();
+            System.Linq.Expressions.Expression<Func<JobPost, bool>> isFacebook = j => j.Platform.ToLower() == "facebook";
+            System.Linq.Expressions.Expression<Func<JobPost, bool>> notFacebook = j => j.Platform.ToLower() != "facebook";
+            System.Linq.Expressions.Expression<Func<JobPost, bool>> wide = j => j.Title.ToLower().Contains(key)
+                || j.Roles.Any(role => role.ToLower().Contains(key))
+                || j.Occupations.Any(label => label.ToLower().Contains(key)) || j.SearchKeyword.Keyword.ToLower() == key;
+            extraFilters.Add(PredicateBuilder.AnyOf<JobPost>([
+                PredicateBuilder.AllOf(isFacebook, FacebookJobKeyword.Build(keyword)),
+                PredicateBuilder.AllOf(notFacebook, wide)]));
+        }
+        var platforms = all ? new[] { "facebook", "vieclam24h" } : new[] { source };
+        var query = JobSearchQuery.Apply(db.JobPosts.AsNoTracking(), source == "vieclam24h" ? keyword : "", criteria.Location ?? "",
+            criteria.JobType ?? "", null, platforms, occupation, criteria.IncludeExpired ? null : DateTime.UtcNow,
             extraFilters.Count > 0 ? extraFilters : null);
         if (source == "facebook")
         {
-            if (!criteria.FacebookGroupId.HasValue)
-                return new JobSearchResponse { RequestedCount = size, Page = page };
-            query = query.Where(j => j.FacebookGroupId == criteria.FacebookGroupId)
-                .Where(FacebookJobKeyword.Build(criteria.Keyword));
+            // No group chosen = every group.
+            if (criteria.FacebookGroupId.HasValue)
+                query = query.Where(j => j.FacebookGroupId == criteria.FacebookGroupId);
+            query = query.Where(FacebookJobKeyword.Build(keyword));
         }
-        var rows = await query.Include(j => j.Locations).OrderByDescending(j => j.PostedDate).ThenBy(j => j.Id)
-            .Skip((page - 1) * size).Take(size + 1).ToListAsync();
+        else if (all && criteria.FacebookGroupId.HasValue)
+        {
+            // A group only narrows Facebook posts; Vieclam24h jobs stay.
+            query = query.Where(j => j.FacebookGroupId == criteria.FacebookGroupId || j.Platform.ToLower() != "facebook");
+        }        var wantedShifts = ShiftMatcher.Normalize(criteria.Shifts);
+        var salaryWanted = SalaryMatcher.IsWanted(criteria.SalaryMinVnd, criteria.SalaryMaxVnd);
+        var rows = wantedShifts.Length == 0 && !salaryWanted
+            ? await query.Include(j => j.Locations).OrderByDescending(j => j.PostedDate).ThenBy(j => j.Id)
+                .Skip((page - 1) * size).Take(size + 1).ToListAsync()
+            : await ReadWithTextFiltersAsync(query, page, size, wantedShifts, criteria);
         return new JobSearchResponse { Jobs = rows.Take(size).Select(j => j.ToDto()).ToList(),
             RequestedCount = size, Page = page, HasMore = rows.Count > size, FacebookGroupId = criteria.FacebookGroupId };
+    }
+
+    // Shifts and salary are read from free text, which SQL cannot do. So the newest matching rows (a bounded
+    // number) are checked here, and only the requested page is loaded in full.
+    private const int TextFilterScanLimit = 2000;
+
+    private async Task<List<JobPost>> ReadWithTextFiltersAsync(IQueryable<JobPost> query, int page, int size,
+        string[] wantedShifts, SearchCriteriaDto criteria)
+    {
+        var facts = await query.OrderByDescending(j => j.PostedDate).ThenBy(j => j.Id)
+            .Select(j => new { j.Id, j.SalaryInfo, j.WorkingHours, j.WorkingDays })
+            .Take(TextFilterScanLimit).ToListAsync();
+        var period = criteria.SalaryPeriod?.Trim().ToLowerInvariant();
+        var pageIds = facts
+            .Where(f => ShiftMatcher.Matches(f.WorkingHours, f.WorkingDays, wantedShifts)
+                && SalaryMatcher.Matches(f.SalaryInfo, criteria.SalaryMinVnd, criteria.SalaryMaxVnd, period))
+            .Select(f => f.Id).Skip((page - 1) * size).Take(size + 1).ToList();
+        if (pageIds.Count == 0) return [];
+        var loaded = (await db.JobPosts.AsNoTracking().Include(j => j.Locations)
+            .Where(j => pageIds.Contains(j.Id)).ToListAsync()).ToDictionary(j => j.Id);
+        return pageIds.Where(loaded.ContainsKey).Select(id => loaded[id]).ToList();
     }
 
     /// <summary>The most common occupation labels among a source's stored jobs, for the Home filter chips.</summary>
@@ -191,15 +245,15 @@ public sealed class JobCatalogService(AppDbContext db, IAmazonSQS sqs, IServiceP
         CancellationToken ct = default)
     {
         var platform = (source ?? "").Trim().ToLowerInvariant();
-        if (platform is not ("facebook" or "vieclam24h"))
-            throw new ArgumentException("Chọn đúng một nguồn Facebook hoặc Vieclam24h.");
+        if (platform is not ("facebook" or "vieclam24h" or "all"))
+            throw new ArgumentException("Chọn nguồn Facebook, Vieclam24h hoặc tất cả.");
         take = Math.Clamp(take, 1, 60);
         var now = DateTime.UtcNow;
         // EF Core 8 cannot translate SelectMany over a text[] column, so unnest it in SQL.
         var rows = await db.Database.SqlQuery<OccupationRow>($"""
             SELECT label AS "Name", COUNT(*)::integer AS "Count"
             FROM "JobPosts" AS j CROSS JOIN LATERAL unnest(j."Occupations") AS label
-            WHERE lower(j."Platform") = {platform}
+            WHERE ({platform} = 'all' OR lower(j."Platform") = {platform})
               AND ({includeExpired} OR j."ExpiresAt" IS NULL OR j."ExpiresAt" >= {now})
             GROUP BY label
             ORDER BY COUNT(*) DESC, label
@@ -212,6 +266,15 @@ public sealed class JobCatalogService(AppDbContext db, IAmazonSQS sqs, IServiceP
     {
         public string Name { get; set; } = "";
         public int Count { get; set; }
+    }
+
+    /// <summary>Stored-job reads accept one platform, or both (or none) meaning "all".</summary>
+    private static string ReadSource(SearchCriteriaDto criteria)
+    {
+        var sources = (criteria.Sources ?? Array.Empty<string>()).Select(s => s.Trim().ToLowerInvariant()).Distinct().ToArray();
+        if (sources.Any(s => s != "facebook" && s != "vieclam24h"))
+            throw new ArgumentException("Nguồn việc làm không hợp lệ.");
+        return sources.Length == 1 ? sources[0] : "all";
     }
 
     public static string Source(SearchCriteriaDto criteria)

@@ -38,6 +38,23 @@ public static class JobSearchQuery
         var parts = (location ?? "").Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
         if (parts.Length > 0 && !parts[^1].Equals("Toàn quốc", StringComparison.OrdinalIgnoreCase))
         {
+            if (parts.Length == 1)
+            {
+                // Province only. Match the structured province (and old provinces merged into it in 2025), or,
+                // when the post is not tagged with another province, any place name of the area in its address
+                // text: Facebook posts often say only "Rạch Giá" or "An Giang (Kiên Giang cũ)".
+                var areaNames = ProvinceAreas.Area(parts[0]).SelectMany(ProvinceAliases).Distinct().ToArray();
+                var others = ProvinceAreas.OtherProvinces(parts[0]);
+                var terms = ProvinceAreas.Terms(parts[0]);
+                jobs = jobs.Where(j => j.Locations.Any(l => areaNames.Contains((l.Province ?? "").ToLower())) ||
+                    (!j.Locations.Any(l => others.Contains((l.Province ?? "").ToLower())) &&
+                     (j.Locations.Any(l => terms.Any(t => ((l.Province ?? "") + " " + (l.District ?? "") + " " + (l.ExactAddress ?? "")).ToLower().Contains(t))) ||
+                      terms.Any(t => (j.Location ?? "").ToLower().Contains(t)))));
+                parts = [];
+            }
+        }
+        if (parts.Length > 0 && !parts[^1].Equals("Toàn quốc", StringComparison.OrdinalIgnoreCase))
+        {
             var provinces = ProvinceAliases(parts[^1]);
             var district = parts.Length > 1 ? Regex.Replace(parts[0].ToLowerInvariant(), @"^(thành phố|thị xã|huyện|quận)\s+", "") : "";
             var districts = new[] { district, "quận " + district, "huyện " + district, "thị xã " + district, "thành phố " + district };

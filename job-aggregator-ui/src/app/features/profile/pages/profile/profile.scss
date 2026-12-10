@@ -186,29 +186,6 @@ $radius-xl: 22px;
   }
 }
 
-// Shown to Free accounts in place of the "see matching jobs" button.
-.pro-note {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  max-width: 100%;
-  margin: 0;
-  padding: 9px 14px;
-  border-radius: 12px;
-  background: var(--sage);
-  color: var(--text-muted);
-  font-size: 0.84rem;
-
-  app-icon {
-    flex: none;
-    color: var(--primary-color);
-  }
-
-  strong {
-    color: var(--text-main);
-  }
-}
-
 // ── Banners ────────────────────────────────────────────────────────────────
 .banner {
   display: flex;
@@ -988,4 +965,41 @@ input[type='number'] {
   .btn {
     padding: 0 14px;
   }
+}
+
+// Optional district: a small link instead of a second select until the user asks for it.
+.label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 4px;
+  border: 0;
+  background: transparent;
+  color: var(--primary-color);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 2px;
+  }
+}
+
+.add-district {
+  justify-content: flex-end;
+  align-items: flex-start;
+  padding-top: 26px;
 }

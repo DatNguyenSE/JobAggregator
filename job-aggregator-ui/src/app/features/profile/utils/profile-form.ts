@@ -1,10 +1,10 @@
 import { foldText } from '../../../shared/utils/text';
 
-/** What the API stores. List-like fields are one comma-separated string. */
+/** What the form edits and the API stores. Skills and shifts are one comma-separated string each. */
 export interface ProfilePayload {
-  desiredJobTitle: string;
+  /** Labels from the shared occupation catalog. */
+  desiredOccupations: string[];
   skills: string;
-  experienceMonths: number | null;
   province: string;
   district: string;
   preferredShifts: string;
@@ -29,29 +29,6 @@ export function splitList(text: string | null | undefined): string[] {
 
 export function joinList(items: readonly string[]): string {
   return items.join(', ');
-}
-
-/** Total months from the two inputs. Null when both are empty. */
-export function toTotalMonths(years: number | null, months: number | null): number | null {
-  const y = Number.isFinite(years) ? Math.max(0, Math.trunc(years as number)) : null;
-  const m = Number.isFinite(months) ? Math.max(0, Math.trunc(months as number)) : null;
-  if (y === null && m === null) return null;
-  return (y ?? 0) * 12 + (m ?? 0);
-}
-
-export function toYearsMonths(total: number | null): {
-  years: number | null;
-  months: number | null;
-} {
-  if (total === null || !Number.isFinite(total) || total < 0) return { years: null, months: null };
-  return { years: Math.floor(total / 12), months: total % 12 };
-}
-
-/** "2 năm 3 tháng", "8 tháng", "3 năm". Empty string for null or 0 ("chưa có kinh nghiệm"). */
-export function describeExperience(total: number | null): string {
-  if (!total) return '';
-  const { years, months } = toYearsMonths(total);
-  return [years ? `${years} năm` : '', months ? `${months} tháng` : ''].filter(Boolean).join(' ');
 }
 
 /** 8000000 -> "8.000.000 ₫", written out in full with Vietnamese digit grouping. */
@@ -80,6 +57,18 @@ export function describeSalary(
   return null;
 }
 
+/** True when the profile has anything the home filter could use. */
+export function hasProfileData(profile: ProfilePayload): boolean {
+  return (
+    profile.desiredOccupations.length > 0 ||
+    splitList(profile.skills).length > 0 ||
+    profile.province.trim() !== '' ||
+    splitList(profile.preferredShifts).length > 0 ||
+    profile.salaryMinVnd !== null ||
+    profile.salaryMaxVnd !== null
+  );
+}
+
 export interface Completeness {
   /** 0 to 100. */
   percent: number;
@@ -87,14 +76,13 @@ export interface Completeness {
   missing: string[];
 }
 
-/** How much of the profile is filled in. The weights favour what matching needs most. */
+/** How much of the profile is filled in. Nothing is required; this only shows progress. */
 export function completeness(profile: ProfilePayload): Completeness {
   const parts: { label: string; weight: number; done: boolean }[] = [
-    { label: 'Nghề mong muốn', weight: 30, done: profile.desiredJobTitle.trim() !== '' },
+    { label: 'Ngành nghề', weight: 30, done: profile.desiredOccupations.length > 0 },
     { label: 'Kỹ năng', weight: 15, done: splitList(profile.skills).length > 0 },
-    { label: 'Kinh nghiệm', weight: 10, done: profile.experienceMonths !== null },
-    { label: 'Ca làm', weight: 10, done: splitList(profile.preferredShifts).length > 0 },
-    { label: 'Khu vực', weight: 20, done: profile.province.trim() !== '' },
+    { label: 'Khu vực', weight: 25, done: profile.province.trim() !== '' },
+    { label: 'Ca làm', weight: 15, done: splitList(profile.preferredShifts).length > 0 },
     {
       label: 'Mức lương',
       weight: 15,
