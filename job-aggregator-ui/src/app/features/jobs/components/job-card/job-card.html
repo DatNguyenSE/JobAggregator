@@ -19,12 +19,10 @@
         </span>
       </div>
 
-      @if (job().employerName) {
-        <div class="employer-line">
-          <span class="employer-icon"><app-icon name="building" [size]="15" /></span>
-          <span class="employer-name">{{ job().employerName }}</span>
-        </div>
-      }
+      <div class="employer-line" [class.unknown]="!job().employerName?.trim()">
+        <span class="employer-icon"><app-icon name="building" [size]="15" /></span>
+        <span class="employer-name">{{ job().employerName?.trim() || 'Chưa rõ' }}</span>
+      </div>
     </div>
 
     <button class="expand-btn" [attr.aria-expanded]="expanded()" aria-label="Chi tiết">
@@ -55,8 +53,8 @@
       </span>
     }
 
-    @for (label of job().occupations; track $index) {
-      <span class="meta-tag role-tag"> <app-icon name="tag" [size]="13" /> {{ label }} </span>
+    @if (occupation) {
+      <span class="meta-tag role-tag"> <app-icon name="tag" [size]="13" /> {{ occupation }} </span>
     }
 
     @for (role of job().roles; track $index) {

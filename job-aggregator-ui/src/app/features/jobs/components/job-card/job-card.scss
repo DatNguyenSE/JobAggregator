@@ -104,6 +104,11 @@
         color: var(--text-muted);
         font-weight: 500;
         margin-top: 0.35rem;
+
+        &.unknown {
+          font-style: italic;
+          opacity: 0.7;
+        }
       }
     }
 

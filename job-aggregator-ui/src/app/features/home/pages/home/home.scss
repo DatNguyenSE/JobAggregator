@@ -64,52 +64,107 @@
   }
 }
 
-.filters {
+.toolbar {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+// Job type: one connected control, the active option sits on a raised card.
+.segmented {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--sage);
+  button {
+    padding: 5px 14px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 0.84rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition:
+      background 0.15s ease,
+      color 0.15s ease,
+      box-shadow 0.15s ease;
+    &:hover:not(.active) {
+      color: var(--text-main);
+    }
+    &:focus-visible {
+      outline: 2px solid var(--primary-color);
+      outline-offset: 1px;
+    }
+    &.active {
+      background: var(--surface-color);
+      box-shadow: var(--shadow-sm);
+      color: var(--text-main);
+      font-weight: 600;
+    }
+  }
+}
+
+.active-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
 }
 
 .chip {
-  padding: 6px 14px;
-  border: 1px solid var(--border-color);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border: 1px solid var(--primary-soft);
   border-radius: 999px;
-  background: var(--surface-color);
-  color: var(--text-main);
-  font-size: 0.84rem;
+  background: var(--primary-light);
+  color: var(--primary-hover);
+  font-size: 0.82rem;
   font-weight: 500;
-  &:hover:not(:disabled) {
-    background: var(--surface-alt);
-    border-color: var(--border-strong);
+  cursor: pointer;
+  animation: chip-in 0.16s ease-out;
+  &:hover {
+    border-color: var(--primary-color);
   }
-  &.active {
-    border-color: var(--text-main);
-    background: var(--text-main);
-    color: var(--bg-color);
-    &:hover:not(:disabled) {
-      background: var(--text-main);
-    }
+  &:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 2px;
   }
-  &.keyword {
-    border-color: var(--primary-soft);
-    background: var(--primary-light);
-    color: var(--primary-hover);
-    .x {
-      margin-left: 2px;
-      font-size: 1.05rem;
-      line-height: 1;
-    }
-  }
-  .count {
-    margin-left: 6px;
-    padding: 0 6px;
-    border-radius: 999px;
-    background: color-mix(in srgb, currentColor 14%, transparent);
-    font-size: 0.74rem;
-    font-variant-numeric: tabular-nums;
+  .x {
+    font-size: 1.05rem;
+    line-height: 1;
   }
 }
 
+.clear-all {
+  padding: 5px 6px;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.82rem;
+  font-weight: 500;
+  cursor: pointer;
+  &:hover {
+    color: var(--text-main);
+    text-decoration: underline;
+  }
+}
+
+@keyframes chip-in {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chip {
+    animation: none;
+  }
+}
 .grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
@@ -156,6 +211,11 @@
     margin: 0;
     text-wrap: pretty;
   }
+  .hint {
+    max-width: 52ch;
+    color: var(--text-faint);
+    font-size: 0.85rem;
+  }
   &.error {
     border-color: var(--danger-color);
     color: var(--danger-text);
@@ -172,39 +232,11 @@
   }
 }
 
-.filter-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-
-.filter-label {
-  margin-right: 4px;
-  color: var(--text-muted);
-  font-size: 0.8rem;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-}
-
-.level-filters {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  margin-bottom: 0.75rem;
-}
-
-.level-filters-note {
-  margin: 0;
-  color: var(--text-muted);
-  font-size: 0.8rem;
-}
-
 .toggle {
   display: inline-flex;
   align-items: center;
-  align-self: flex-start;
   gap: 8px;
+  padding: 0 4px;
   color: var(--text-muted);
   font-size: 0.84rem;
   cursor: pointer;

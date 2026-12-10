@@ -7,32 +7,8 @@
   box-shadow: 0 10px 25px -5px rgba(37, 99, 235, 0.1);
   margin-bottom: 2rem;
 
-  .radar-container {
-    position: relative;
-    width: 50px;
-    height: 50px;
-    margin: 0 auto 1.25rem;
-
-    .radar-core {
-      position: absolute;
-      top: 15px;
-      left: 15px;
-      width: 20px;
-      height: 20px;
-      border-radius: 50%;
-      background: var(--primary-color);
-    }
-
-    .radar-ping {
-      position: absolute;
-      top: 0;
-      left: 0;
-      width: 50px;
-      height: 50px;
-      border-radius: 50%;
-      background: rgba(37, 99, 235, 0.2);
-      animation: ping-pulse 1.5s cubic-bezier(0, 0, 0.2, 1) infinite;
-    }
+  app-logo-loader {
+    padding: 0 0 1.25rem;
   }
 
   .status-text {
@@ -49,14 +25,6 @@
       font-weight: 500;
       margin: 0;
     }
-  }
-}
-
-@keyframes ping-pulse {
-  75%,
-  100% {
-    transform: scale(1.6);
-    opacity: 0;
   }
 }
 

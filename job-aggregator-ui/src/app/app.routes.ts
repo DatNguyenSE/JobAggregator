@@ -4,23 +4,38 @@ import { authGuard } from './core/auth/auth.guard';
 
 export const routes: Routes = [
   {
-    path: 'account/profile',
+    path: 'profile',
     canActivate: [authGuard],
     loadComponent: () =>
-      import('./features/auth/pages/user-profile/user-profile').then((m) => m.UserProfilePage),
+      import('./features/profile/pages/profile/profile').then((m) => m.ProfilePage),
   },
+  // The profile used to be an account tab; keep old links and bookmarks working.
+  { path: 'account/profile', pathMatch: 'full', redirectTo: 'profile' },
   {
-    path: 'account/usage/history',
+    path: 'usage',
     canActivate: [authGuard],
     loadComponent: () =>
-      import('./features/jobs/pages/usage-history/usage-history').then((m) => m.UsageHistoryPage),
+      import('./features/jobs/pages/usage-layout/usage-layout').then((m) => m.UsageLayoutPage),
+    children: [
+      {
+        path: '',
+        loadComponent: () =>
+          import('./features/jobs/pages/usage-overview/usage-overview').then(
+            (m) => m.UsageOverviewPage,
+          ),
+      },
+      {
+        path: 'history',
+        loadComponent: () =>
+          import('./features/jobs/pages/usage-history/usage-history').then(
+            (m) => m.UsageHistoryPage,
+          ),
+      },
+    ],
   },
-  {
-    path: 'account/usage',
-    canActivate: [authGuard],
-    loadComponent: () =>
-      import('./features/jobs/pages/usage-overview/usage-overview').then((m) => m.UsageOverviewPage),
-  },
+  // The usage pages used to live under /account; keep old links and bookmarks working.
+  { path: 'account/usage/history', pathMatch: 'full', redirectTo: 'usage/history' },
+  { path: 'account/usage', pathMatch: 'full', redirectTo: 'usage' },
   {
     path: 'account',
     canActivate: [authGuard],

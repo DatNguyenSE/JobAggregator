@@ -120,4 +120,3 @@ template.yaml
 JobAggregator.Presentation/appsettings.json
 JobAggregator.Presentation/appsettings.Development.json
 JobAggregator.Presentation/Properties/launchSettings.json
-

@@ -5,9 +5,11 @@ import { FormsModule } from '@angular/forms';
 import { AdminUsersService, CatalogSettings } from '../../services/admin-users.service';
 
 /** Admin card for the number of days after posting that a job without a stated deadline counts as expired. */
+import { LogoLoaderComponent } from '../../../../shared/components/logo-loader/logo-loader';
+
 @Component({
   selector: 'app-catalog-settings',
-  imports: [DatePipe, FormsModule],
+  imports: [DatePipe, FormsModule, LogoLoaderComponent],
   templateUrl: './catalog-settings.html',
   styleUrl: './catalog-settings.scss',
 })

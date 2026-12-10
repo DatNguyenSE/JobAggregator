@@ -55,7 +55,18 @@ public sealed class Vieclam24hSelector
     public int SkippedExperience { get; private set; }
     public int PagesRead { get; private set; }
 
+    public int SkippedOutOfCriteria { get; private set; }
     public bool TargetReached => Taken >= _target;
+
+    /// <summary>
+    /// Mục đã nhận (<c>Take</c>) nhưng sau khi tải chi tiết lại không khớp từ khóa, địa điểm hoặc loại việc.
+    /// Trả lại chỗ để vòng đọc tiếp tục tìm cho đủ số lượng.
+    /// </summary>
+    public void Release()
+    {
+        if (Taken > 0) Taken--;
+        SkippedOutOfCriteria++;
+    }
 
     /// <summary>Gọi khi bắt đầu đọc một trang. Trả false khi bên gọi phải dừng đọc trang.</summary>
     public bool BeginPage()
@@ -73,9 +84,9 @@ public sealed class Vieclam24hSelector
         if (_seen.Contains(item.ExternalId))
             return Vieclam24hDecision.SkipDuplicate;
 
-        ItemsRead++;
         if (TargetReached)
             return Vieclam24hDecision.Stop;
+        ItemsRead++;
 
         _seen.Add(item.ExternalId);
 

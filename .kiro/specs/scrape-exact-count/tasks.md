@@ -231,6 +231,14 @@ Quy ước khi thực hiện:
 - Bài lỗi sau khi lượt đã đủ N bị bỏ qua và không có nút Xử lý lại (Requirement 1.7).
 - Hai tác vụ 5.5 và 6.2 cùng sửa `FacebookGroupScraper.cs`, và 10.2, 10.5 cùng sửa `scrape-workspace`, nên được xếp ở các đợt khác nhau trong đồ thị phụ thuộc.
 
+## Follow-up (sau spec, làm khi cần)
+
+- [x] F1. Card tin hiện "Chưa rõ" khi thiếu tên công ty.
+- [x] F2. `GroupNameResolver`: lấy tên nhóm từ thẻ `<title>` khi tên chỉ là ID.
+- [x] F3. `FacebookGroup.Province` + `GroupProvinceInference` (đoán tỉnh từ tên nhóm), lọc nhóm theo khu vực (`GET /api/jobs/facebook-groups?province=`), migration `AddFacebookGroupProvince`.
+- [ ] F4. (Admin) Cho admin sửa tay tên và khu vực của nhóm: endpoint `PUT /api/admin/facebook-groups/{id}` (Name, Province, kiểm tra tỉnh nằm trong danh sách `LOCATIONS`), dropdown tỉnh và ô tên ngay trên card nhóm trong trang admin. Cần cho nhóm riêng tư (không lấy được tên) và nhóm đoán sai tỉnh. Sau khi admin sửa, `Infer` và `GroupNameResolver` không ghi đè nữa.
+- [ ] F5. (Tùy chọn) Đoán tỉnh từ `location` của các tin đã cào khi tên nhóm không có địa danh.
+
 ## Task Dependency Graph
 
 ```json

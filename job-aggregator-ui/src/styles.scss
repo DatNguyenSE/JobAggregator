@@ -25,6 +25,13 @@
   --sage-strong: #d5dbe3;
   --sage-ink: #18222f;
 
+  /* Logo layers (logo loader) */
+  --logo-layer-top: #ffffff;
+  /* Thin rim that keeps the white top layer visible on light surfaces */
+  --logo-layer-top-edge: #d5dbe3;
+  --logo-layer-mid: #bef9b1;
+  --logo-layer-base: #278457;
+
   /* Status */
   --success-color: #15803d;
   --success-bg: #e8f6ed;
@@ -88,6 +95,8 @@
   --sage: #131a22;
   --sage-strong: #252e3a;
   --sage-ink: #d7dfe9;
+
+  --logo-layer-top-edge: #ffffff;
 
   --success-color: #4ade80;
   --success-bg: #12281c;
@@ -321,37 +330,6 @@ button.secondary-btn:hover:not(:disabled) {
   max-width: 62ch;
   margin: 0;
   color: var(--text-muted);
-}
-
-.acct-tabs {
-  display: flex;
-  gap: 4px;
-  margin: 24px 0 0;
-  overflow-x: auto;
-  border-bottom: 1px solid var(--border-strong);
-
-  a {
-    flex: none;
-    margin-bottom: -1px;
-    padding: 10px 14px;
-    border-bottom: 2px solid transparent;
-    color: var(--text-muted);
-    font-size: 0.92rem;
-    font-weight: 600;
-    white-space: nowrap;
-    transition:
-      color 0.15s ease,
-      border-color 0.15s ease;
-
-    &:hover {
-      color: var(--text-main);
-    }
-
-    &.active {
-      border-bottom-color: var(--primary-color);
-      color: var(--text-main);
-    }
-  }
 }
 
 .acct-section {

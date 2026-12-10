@@ -24,9 +24,14 @@ public static class SeniorityLevels
     public static bool Matches(string? level, IReadOnlyCollection<string> filter) =>
         filter.Count == 0 || level is null || filter.Contains(level);
 
+    /// <summary>
+    /// Browsing the stored catalog: keep only jobs known to be at one of the chosen levels. Unlike
+    /// <see cref="Matches"/>, a job with no level does not pass here.
+    /// </summary>
     public static Expression<Func<JobPost, bool>> Predicate(IReadOnlyCollection<string> filter)
     {
-        var filterArray = filter.ToArray();
-        return j => filterArray.Length == 0 || j.SeniorityLevel == null || filterArray.Contains(j.SeniorityLevel);
+        var levels = filter.ToArray();
+        if (levels.Length == 0) return j => true;
+        return j => levels.Contains(j.SeniorityLevel!);
     }
 }

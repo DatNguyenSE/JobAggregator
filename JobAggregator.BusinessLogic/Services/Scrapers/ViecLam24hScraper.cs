@@ -502,7 +502,11 @@ namespace JobAggregator.BusinessLogic.Services.Scrapers
                             var candidate = JobAggregator.BusinessLogic.Mappings.JobPostMappingExtensions.ToEntity(job, Guid.Empty);
                             candidate.SearchKeyword = new JobAggregator.DataAccess.Entities.SearchKeyword { Keyword = criteria.Keyword };
                             if (!JobAggregator.DataAccess.Repositories.JobSearchQuery.Apply(new[] { candidate }.AsQueryable(),
-                                criteria.Keyword, criteria.Location, criteria.JobType, null, null).Any()) continue;
+                                criteria.Keyword, criteria.Location, criteria.JobType, null, null).Any())
+                            {
+                                selector.Release();
+                                continue;
+                            }
                             jobs.Add(job);
                         }
                         
@@ -514,6 +518,7 @@ namespace JobAggregator.BusinessLogic.Services.Scrapers
                             ItemsRead = selector.ItemsRead,
                             SkippedExpired = selector.SkippedExpired,
                             SkippedExperience = selector.SkippedExperience,
+                            SkippedOutOfCriteria = selector.SkippedOutOfCriteria,
                             PagesRead = selector.PagesRead,
                             Hint = selector.StopHint
                         });

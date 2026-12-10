@@ -7,9 +7,11 @@ import { Subscription } from 'rxjs';
 import { ScrapedJobsPage } from '../../models/job.model';
 import { JobService } from '../../services/job.service';
 
+import { LogoLoaderComponent } from '../../../../shared/components/logo-loader/logo-loader';
+
 @Component({
   selector: 'app-my-scraped-jobs',
-  imports: [DatePipe, RouterLink, CompanyAvatarComponent],
+  imports: [DatePipe, RouterLink, CompanyAvatarComponent, LogoLoaderComponent],
   templateUrl: './my-scraped-jobs.html',
   styleUrl: './my-scraped-jobs.scss',
 })

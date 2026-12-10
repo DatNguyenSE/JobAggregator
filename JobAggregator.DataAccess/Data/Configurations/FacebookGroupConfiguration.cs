@@ -10,5 +10,7 @@ internal sealed class FacebookGroupConfiguration : IEntityTypeConfiguration<Face
     {
         builder.HasIndex(g => g.CanonicalUrl).IsUnique();
         builder.HasIndex(g => g.ExternalGroupId).IsUnique();
+        builder.Property(g => g.Province).HasMaxLength(100);
+        builder.HasIndex(g => g.Province);
     }
 }

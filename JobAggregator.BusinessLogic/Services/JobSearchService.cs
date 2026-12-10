@@ -63,7 +63,9 @@ public class JobSearchService : IJobSearchService
             var read = Get("ItemsRead");
             var expired = Get("SkippedExpired");
             var experience = Get("SkippedExperience");
+            var outOfCriteria = Get("SkippedOutOfCriteria");
             var skipped = new List<string>();
+            if (outOfCriteria > 0) skipped.Add($"{outOfCriteria} tin không khớp từ khóa hoặc địa điểm");
             if (expired > 0) skipped.Add($"{expired} tin hết hạn");
             if (experience > 0) skipped.Add($"{experience} tin không đúng kinh nghiệm hoặc cấp bậc");
             var parts = new List<string>();
@@ -88,10 +90,22 @@ public class JobSearchService : IJobSearchService
         var outcomes = $"{run.InsertedCount} mới, {run.UpdatedCount} cập nhật, {run.UnchangedCount} không đổi.";
         if (run.Platform != "facebook")
         {
+            var parts = new List<string> { head };
+            var breakdown = new List<string>();
+            if (run.InsertedCount > 0) breakdown.Add($"{run.InsertedCount} mới");
+            if (run.UpdatedCount > 0) breakdown.Add($"{run.UpdatedCount} cập nhật");
+            if (run.UnchangedCount > 0) breakdown.Add($"{run.UnchangedCount} không đổi");
+            if (breakdown.Count > 0) parts.Add(string.Join(", ", breakdown) + ".");
+            var problems = new List<string>();
+            if (run.RejectedCount > 0) problems.Add($"{run.RejectedCount} không tuyển dụng");
+            if (run.FailedCount > 0) problems.Add($"{run.FailedCount} lỗi");
+            if (problems.Count > 0) parts.Add(string.Join(", ", problems) + ".");
             var stats = ReadStatsText(run.ReadStatsJson);
-            if (stats.Length > 0) stats = " " + stats;
-            var stop = StopText(stopReason);
-            return $"{head} Đã đọc {run.FetchedCount} bài: {outcomes} {run.RejectedCount} không tuyển dụng, {run.FailedCount} lỗi.{(stop.Length > 0 ? " " + stop : "")}{stats}";
+            if (stats.Length > 0) parts.Add(stats);
+            // Khi đã đủ số lượng, phần đầu câu đã nói rõ nên không nhắc lại lý do dừng.
+            var stop = stopReason == "target_reached" ? "" : StopText(stopReason);
+            if (stop.Length > 0) parts.Add(stop);
+            return string.Join(" ", parts);
         }
 
         var read = sourceItemCount ?? run.FetchedCount;

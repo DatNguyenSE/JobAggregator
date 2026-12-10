@@ -85,7 +85,7 @@ Mã yêu cầu dùng cho tham chiếu trong test và pull request.
 | SCRAPE-09 | Tin tuyển dụng thật nhưng ngoài tiêu chí của lượt (hết hạn, sai từ khóa, sai kinh nghiệm hoặc cấp bậc) vẫn được lưu vào `JobPosts`, không liên kết `UserScrapedJobs` với người yêu cầu và không tính vào N. Lần cào sau gặp lại bài đó thì không gọi lại Bedrock, chỉ so lại tiêu chí. Khi lượt kết thúc, giao diện cho biết số tin này và gợi ý tìm trong kho. |
 | SCRAPE-10 | Bài Facebook mà Bedrock xử lý thành công và kết luận không phải tin tuyển dụng được ghi vào `NonJobVerdicts` (khóa theo nền tảng, mã bài, mã băm nội dung) trong 30 ngày. Lần cào sau gặp lại bài cùng nội dung thì bỏ qua Bedrock. Bài lỗi Bedrock, lỗi đọc ảnh hoặc bài là tin tuyển dụng ngoài tiêu chí không được ghi. Đổi phiên bản trích xuất làm các kết luận cũ hết hiệu lực. |
 | SCRAPE-11 | Tuổi tối đa của bài (`Max_Post_Age`) do admin đặt (ADMIN-07, mặc định 90 ngày). Bài Facebook đăng trước mốc này bị bỏ qua trước Bedrock ở cả hai chế độ, không được lưu và không tính vào N. Mốc được cố định lúc tiếp nhận lượt và dùng lại khi xử lý lại. |
-| SCRAPE-12 | Bộ lọc **kinh nghiệm theo năm** (`NoExperience`, `UnderOneYear`, `OneToTwoYears`, `ThreeToFiveYears`, `OverFiveYears`) và **cấp bậc** (`Intern`, `Fresher`, `Junior`, `Middle`, `Senior`, `Lead`) độc lập nhau, lưu ở `JobPosts.ExperienceLevel` và `SeniorityLevel`. Mặc định để trống (không lọc). Tin không ghi mức đó vẫn qua bộ lọc, nên giao diện nhắc: "Lọc theo kinh nghiệm có thể bỏ sót những bài có kinh nghiệm thấp hoặc cao hơn." Bộ lọc áp dụng cho cả cào chủ động lẫn tìm trong kho. Tin lưu trước tính năng này có hai trường rỗng. |
+| SCRAPE-12 | Bộ lọc **kinh nghiệm theo năm** (`NoExperience`, `UnderOneYear`, `OneToTwoYears`, `ThreeToFiveYears`, `OverFiveYears`) và **cấp bậc** (`Intern`, `Fresher`, `Junior`, `Middle`, `Senior`, `Lead`) độc lập nhau, lưu ở `JobPosts.ExperienceLevel` và `SeniorityLevel`. Mặc định để trống (không lọc). Hai cách áp dụng khác nhau: **khi cào**, tin không ghi mức đó vẫn được giữ để không bỏ sót bài chưa nêu rõ; **khi duyệt kho** (trang chủ), chỉ hiện tin biết chắc thuộc mức đã chọn, nên tin không ghi mức bị ẩn và trang chủ nói rõ điều đó khi kết quả trống. Tin Vieclam24h lưu trước tính năng này không có `ExperienceLevel` nên khi duyệt kho được đọc mức từ chữ trong `Experience` ("Chưa có kinh nghiệm", "Dưới 1 năm", "1 năm" đến "5 năm"); Facebook thì không, vì chữ tự do. Tin lưu trước tính năng này có hai trường rỗng. |
 
 ### 3.4 Hạn mức (QUOTA)
 Giá trị mặc định lấy từ `PlanPolicy` của gói Pro. Admin sửa được.
@@ -120,7 +120,7 @@ Giá trị mặc định lấy từ `PlanPolicy` của gói Pro. Admin sửa đ�
 | Mã | Yêu cầu |
 | :--- | :--- |
 | PROFILE-01 | Mỗi tài khoản có tối đa một `UserProfile`: nghề mong muốn, kỹ năng, kinh nghiệm, khu vực, ca làm, khoảng lương. |
-| PROFILE-02 | `GET /api/account/profile` đọc hồ sơ của chính mình. `PUT` yêu cầu Pro còn hạn. |
+| PROFILE-02 | `GET /api/account/profile` đọc hồ sơ của chính mình. `PUT` lưu hồ sơ cho mọi tài khoản đang hoạt động (Free và Pro). Chỉ việc gợi ý tin theo hồ sơ dành riêng cho Pro. |
 | PROFILE-03 | Backend khởi tạo hồ sơ rỗng khi `GET /api/me` nếu chưa có. |
 | PROFILE-04 | Dữ liệu không hợp lệ bị chặn ở API. |
 
@@ -172,7 +172,7 @@ Tiền tố `/api`. JSON camelCase, thời gian ISO 8601 UTC. Có Swagger ở m�
 | :--- | :--- | :--- |
 | Tài khoản | `GET /me` | Đăng nhập |
 | | `GET /account/security`, `POST /account/link/start`, `POST /account/link/complete` | Đăng nhập |
-| | `GET`, `PUT /account/profile` | Đăng nhập (`PUT` cần Pro còn hạn) |
+| | `GET`, `PUT /account/profile` | Đăng nhập |
 | Cào | `POST /jobs/scrape/vieclam24h`, `POST /jobs/scrape/facebook` | Pro còn hạn |
 | | `POST /jobs/scrape` (chọn nguồn qua `Sources`), `POST /jobs/scrape/{id}/retry` | Pro còn hạn (kiểm tra ở tầng dịch vụ) |
 | Tìm kiếm | `POST /jobs/search/vieclam24h`, `POST /jobs/search/facebook`, `POST /jobs/search` | Đăng nhập |
@@ -256,14 +256,14 @@ Xem [Chạy local](operations/local-development.md) và [Hướng dẫn phát h�
 | `/scrape/facebook`, `/scrape/vieclam24h` (`/scrape` và `/jobs` chuyển hướng về Vieclam24h) | Tìm kiếm và cào, mỗi đường dẫn chỉ hiện một nguồn. Mục "Cào dữ liệu" ở thanh bên mở hai lựa chọn Facebook và Vieclam24h | Đăng nhập (cào cần Pro) |
 | `/my-scraped-jobs` | Tin tôi đã cào | Đăng nhập |
 | `/history` | Lịch sử cào và xử lý lại | Đăng nhập |
-| `/account/profile`, `/account/usage`, `/account/usage/history`, `/account` | Hồ sơ tìm việc, lượt còn lại, lịch sử sử dụng, cài đặt (bảo mật, liên kết Google). Dùng chung một thanh tab và bố cục phẳng không card | Đăng nhập |
+| `/profile` | Hồ sơ tìm việc: trang riêng, có vòng tiến độ, thẻ nhóm theo mục (công việc, khu vực và ca làm, mức lương) và cột tóm tắt. Mọi tài khoản đều nhập và lưu được; nút "Xem tin phù hợp" chỉ hiện cho Pro. `/account/profile` chuyển hướng về đây | Đăng nhập |`n| `/usage`, `/usage/history` | Lượt còn lại và lịch sử sử dụng. Hai trang dùng chung một khung (tiêu đề, huy hiệu gói và thanh chuyển tab). `/account/usage` và `/account/usage/history` chuyển hướng về đây | Đăng nhập |`n| `/account` | Cài đặt (bảo mật, liên kết Google). Trang riêng, không còn thanh tab | Đăng nhập |
 | `/account/link` | Hoàn tất liên kết Google | Đăng nhập |
 | `/admin` (`users`, `sources`, `settings`) | Quản trị | Admin |
 | `/login`, `/register`, `/auth/callback` | Xác thực | Công khai |
 
 Form cào Facebook (`/scrape/facebook`), theo thứ tự: **Nhóm** (bắt buộc, URL `/groups/<id>`, URL `/groups/<tên>` hoặc id số), **Ngành nghề** (từ khóa, tùy chọn), **Sắp xếp**, **Đăng trong vòng (ngày)**, số tin phù hợp cần lấy, và hai nhóm chip **kinh nghiệm** và **cấp bậc** (mặc định không chọn, kèm lời nhắc lọc có thể bỏ sót tin). Khi ô ngành nghề trống, Sắp xếp có ba giá trị (Mới nhất mặc định, Nổi bật, Hoạt động gần đây) và ô số ngày (mặc định 20, 1 đến 90) chỉ hiện khi chọn Mới nhất. Khi có ngành nghề, Sắp xếp khóa ở "Theo từ khóa" và ô số ngày ẩn. Vieclam24h dùng lại hai nhóm chip kinh nghiệm và cấp bậc, và bộ lọc trang chủ cũng có chúng. Trong lúc xử lý, khu vực kết quả hiện tiến độ ("Đã tìm 6/10 tin phù hợp, đã xét 14/24 bài"). Khi kết thúc thiếu, nó hiện lý do dừng, phân loại bài bị loại và số tin ngoài tiêu chí đã lưu trong kho. Mọi nhãn hạn mức "bài mỗi lượt" đổi thành "tin phù hợp mỗi lượt" (tổng quan, gói thành viên, trang sử dụng, thanh bên, ô giới hạn của admin). `/history` và `/account/usage/history` hiện "số tin phù hợp/số yêu cầu" và lý do dừng. Trang admin `settings` có thêm ô "Tuổi tối đa của bài Facebook (ngày)" cạnh số ngày hết hạn mặc định.
 
-Thanh bên: nút ba gạch cạnh logo thu gọn thanh bên về chỉ còn icon (lựa chọn được nhớ). Menu tài khoản: bấm vào thẻ người dùng ở cuối thanh điều hướng (vẫn hiện tên và gói Free/Pro/Admin) mở menu gồm Lượt còn lại (số nhóm Facebook còn trong ngày, bấm để mở `/account/usage`), Hồ sơ (`/account/profile`), Cài đặt (`/account`), Trợ giúp và Đăng xuất. Hạn mức không còn hiện thường trực ở trang hay thanh bên.
+Thanh bên: nút ba gạch cạnh logo thu gọn thanh bên về chỉ còn icon (lựa chọn được nhớ). Ảnh đại diện (ảnh Google nếu có, không thì chữ cái đầu) dùng chung ở thanh bên, thanh trên và trang hồ sơ; tài khoản Pro còn hạn có vòng xanh phát sáng quanh ảnh, tài khoản thường thì không. Menu tài khoản: bấm vào thẻ người dùng ở cuối thanh điều hướng (vẫn hiện tên và gói Free/Pro/Admin) mở menu gồm Lượt còn lại (số nhóm Facebook còn trong ngày, bấm để mở `/usage`), Hồ sơ (`/profile`), Cài đặt (`/account`), Trợ giúp và Đăng xuất. Hạn mức không còn hiện thường trực ở trang hay thanh bên.
 
 Quy ước giao diện: hệ token màu và bo góc nằm trong `job-aggregator-ui/src/styles.scss`. Icon dùng bộ SVG nội bộ `shared/components/icon`. Hành động tìm và cào dùng icon kính lúp có tia lấp lánh. Cấu trúc code Angular xem [ARCHITECTURE.md](../job-aggregator-ui/ARCHITECTURE.md).
 

@@ -8,9 +8,11 @@ import { JobWorkspaceFacade } from '../../services/job-workspace.facade';
 import { JobSearchResponse, RunHistoryItem } from '../../models/job.model';
 import { matchedText, stopReasonText } from '../../stop-reason';
 
+import { LogoLoaderComponent } from '../../../../shared/components/logo-loader/logo-loader';
+
 @Component({
   selector: 'app-run-history',
-  imports: [DatePipe, RouterLink],
+  imports: [DatePipe, RouterLink, LogoLoaderComponent],
   providers: [JobWorkspaceFacade],
   templateUrl: './run-history.html',
   styleUrl: './run-history.scss',

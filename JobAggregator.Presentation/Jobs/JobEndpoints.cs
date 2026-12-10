@@ -37,8 +37,8 @@ internal static class JobEndpoints
         .WithSummary("Tìm kiếm bài đăng tuyển dụng Facebook đã lưu")
         .WithDescription("Tra cứu các bài đăng tuyển dụng đã cào từ nhóm Facebook trong cơ sở dữ liệu.");
 
-        fb.MapGet("/facebook-groups", async (int? page, JobCatalogService catalog) => 
-            Results.Ok(await catalog.GroupsAsync(page ?? 1)))
+        fb.MapGet("/facebook-groups", async (int? page, string? province, JobCatalogService catalog) => 
+            Results.Ok(await catalog.GroupsAsync(page ?? 1, province)))
             .RequireAuthorization()
             .WithSummary("Danh sách nhóm Facebook khả dụng")
             .WithDescription("Lấy danh sách các nhóm Facebook được cấu hình trong hệ thống để quét tin tuyển dụng.");

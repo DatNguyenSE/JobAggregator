@@ -1,7 +1,6 @@
 import { TotpQrComponent } from '../../components/totp-qr/totp-qr';
 import { Component, inject, OnDestroy, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { AccountTabsComponent } from '../../../../shared/components/account-tabs/account-tabs';
 import { CognitoClient } from '../../../../core/auth/services/cognito-client.service';
 import { AuthService } from '../../../../core/auth/services/auth.service';
 import { AccountLinkService } from '../../../../core/auth/services/account-link.service';
@@ -10,7 +9,7 @@ import { OtpInputComponent } from '../../components/otp-input/otp-input';
 
 @Component({
   selector: 'app-account-security',
-  imports: [FormsModule, AccountTabsComponent, TotpQrComponent, OtpInputComponent],
+  imports: [FormsModule, TotpQrComponent, OtpInputComponent],
   templateUrl: './account-security.html',
   styleUrl: './account-security.scss',
 })

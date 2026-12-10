@@ -3,7 +3,8 @@ import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
-import { AccountTabsComponent } from '../../../../shared/components/account-tabs/account-tabs';
+import { IconComponent } from '../../../../shared/components/icon/icon';
+import { LogoLoaderComponent } from '../../../../shared/components/logo-loader/logo-loader';
 import { UsageDay, UsageRunItem } from '../../models/job.model';
 import { JobService } from '../../services/job.service';
 import { matchedText, stopReasonText } from '../../stop-reason';
@@ -20,7 +21,7 @@ const STATUS_TEXT: Record<string, string> = {
 /** What each scrape run did, grouped by day: where it went, what it saved and whether it used a group slot. */
 @Component({
   selector: 'app-usage-history',
-  imports: [DatePipe, RouterLink, AccountTabsComponent],
+  imports: [DatePipe, IconComponent, RouterLink, LogoLoaderComponent],
   templateUrl: './usage-history.html',
   styleUrl: './usage-history.scss',
 })
@@ -28,11 +29,15 @@ export class UsageHistoryPage {
   private readonly api = inject(JobService);
   private readonly destroyRef = inject(DestroyRef);
 
+  readonly ranges = [
+    { days: 7, label: '7 ngày' },
+    { days: 30, label: '30 ngày' },
+    { days: 90, label: '90 ngày' },
+  ];
   readonly days = signal<UsageDay[]>([]);
   readonly loading = signal(true);
   readonly error = signal('');
   readonly range = signal(30);
-
   readonly totals = computed(() => {
     const days = this.days();
     return {
@@ -69,7 +74,9 @@ export class UsageHistoryPage {
     if (diff === 0) return 'Hôm nay';
     if (diff === 1) return 'Hôm qua';
     const parsed = new Date(`${date}T00:00:00Z`);
-    const weekday = new Intl.DateTimeFormat('vi-VN', { weekday: 'long', timeZone: 'UTC' }).format(parsed);
+    const weekday = new Intl.DateTimeFormat('vi-VN', { weekday: 'long', timeZone: 'UTC' }).format(
+      parsed,
+    );
     const [year, month, day] = date.split('-');
     return `${weekday.charAt(0).toUpperCase()}${weekday.slice(1)}, ${day}/${month}/${year}`;
   }

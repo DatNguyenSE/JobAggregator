@@ -1,6 +1,6 @@
 import { REQUEST_TIMEOUT } from '../../http/request-context';
 import { normalizeHttpError } from '../../errors/app-error';
-import { Injectable, inject } from '@angular/core';
+import { Injectable, computed, inject } from '@angular/core';
 import { HttpClient, HttpContext } from '@angular/common/http';
 import { firstValueFrom, from, timeout } from 'rxjs';
 import { API_BASE_URL } from '../../config/api.config';
@@ -20,6 +20,8 @@ export class AuthService {
   readonly user = this.state.user;
   readonly email = this.state.email;
   readonly isAdmin = this.state.isAdmin;
+  /** True while the account has an active Pro plan. The server already sets `plan` to Free once it expires. */
+  readonly isPro = computed(() => this.state.user()?.plan === 'Pro');
   private restoring?: Promise<boolean>;
   private profileCheckedAt = 0;
   private profileRevision = -1;

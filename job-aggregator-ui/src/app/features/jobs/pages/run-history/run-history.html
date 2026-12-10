@@ -89,7 +89,7 @@
 
   <section class="history" aria-label="Danh sách lượt cào" [attr.aria-busy]="loading()">
     @if (loading()) {
-      <p class="notice" role="status">Đang tải lịch sử…</p>
+      <app-logo-loader label="Đang tải lịch sử" />
     }
     @if (error()) {
       <p class="notice error" role="alert">{{ error() }}</p>
@@ -119,14 +119,15 @@
           >
             {{ labels[run.status] || run.status }}
           </span>
-          <span class="counts"
-            >@if (matched(run)) {
+          <span class="counts">
+            @if (matched(run)) {
               <strong>{{ matched(run) }}</strong> ·
-            }{{ run.fetchedCount }} bài đưa vào xử lý · {{ run.insertedCount }} tin mới
+            }
+            {{ run.fetchedCount }} bài đưa vào xử lý · {{ run.insertedCount }} tin mới
             @if (stopReason(run)) {
               <span class="muted"> · {{ stopReason(run) }}</span>
-            }</span
-          >
+            }
+          </span>
           <button
             type="button"
             (click)="open(run)"

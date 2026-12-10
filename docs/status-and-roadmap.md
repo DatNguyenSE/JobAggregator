@@ -10,7 +10,7 @@ Cập nhật ngày 24/11/2026. Tài liệu ghi lại phạm vi đã triển khai
 - **Hạn mức và quản trị.** Mặc định Pro có 4 nhóm Facebook khác nhau mỗi ngày theo giờ Việt Nam và tối đa 20 bài nguồn mỗi lượt. Cào lại nhóm đã tính trong ngày dùng chung suất nhóm. Vieclam24h chịu trần bài mỗi lượt và giữ nguyên quota nhóm Facebook. Admin có thể quản lý gói, thời hạn Pro, hạn mức và trạng thái tài khoản.
 - **Tiến độ và lịch sử cào.** Angular hỏi trạng thái theo mã lượt qua HTTP. Lịch sử hiển thị lượt theo tài khoản. Lượt lỗi hoặc hoàn tất một phần có thể xử lý lại nếu còn dữ liệu gốc và thỏa điều kiện của API.
 - **Tin tôi đã cào.** `UserScrapedJobs` nối tài khoản với tin hợp lệ từ lượt cào chủ động. Hai tài khoản có thể cùng trỏ tới một `JobPost`. Trang cá nhân hiển thị nguồn, mốc cào đầu và gần nhất, hỗ trợ lọc, phân trang và mở tin gốc. Tài khoản hết Pro vẫn có thể xem tin của mình.
-- **Hồ sơ tìm việc.** `UserProfiles` có tối đa một bản ghi cho mỗi tài khoản. Biểu mẫu trong mục Tài khoản lưu nghề mong muốn, kỹ năng, kinh nghiệm, khu vực, ca làm và khoảng lương. `GET /api/account/profile` đọc hồ sơ của chính tài khoản và `PUT` yêu cầu Pro còn hạn. Khi tải `/api/me`, backend khởi tạo hồ sơ nếu còn thiếu. Local đã có hồ sơ mẫu cho ba tài khoản dev đủ quyền.
+- **Hồ sơ tìm việc.** `UserProfiles` có tối đa một bản ghi cho mỗi tài khoản. Trang `/profile` (tách riêng khỏi mục Tài khoản) lưu nghề mong muốn, kỹ năng, kinh nghiệm, khu vực, ca làm và khoảng lương. `GET /api/account/profile` đọc hồ sơ của chính tài khoản và `PUT` lưu hồ sơ cho mọi tài khoản đang hoạt động; chỉ việc gợi ý tin theo hồ sơ dành riêng cho Pro. Khi tải `/api/me`, backend khởi tạo hồ sơ nếu còn thiếu. Local đã có hồ sơ mẫu cho ba tài khoản dev đủ quyền.
 
 ## Kết quả kiểm tra và phần cần chốt
 

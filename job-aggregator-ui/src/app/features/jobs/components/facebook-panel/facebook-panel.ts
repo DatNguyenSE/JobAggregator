@@ -2,6 +2,7 @@ import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { Component, computed, input, model, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { FacebookGroup } from '../../models/job.model';
+import { NO_PROVINCE } from '../../services/job-search-session.service';
 import {
   FACEBOOK_URL_ERROR,
   buildFacebookGroupSearchUrl,
@@ -12,10 +13,12 @@ import {
 } from '../../services/facebook-url';
 import { IconComponent } from '../../../../shared/components/icon/icon';
 
+import { LogoLoaderComponent } from '../../../../shared/components/logo-loader/logo-loader';
+
 @Component({
   selector: 'app-facebook-panel',
   standalone: true,
-  imports: [IconComponent, DatePipe, FormsModule, NgTemplateOutlet],
+  imports: [IconComponent, DatePipe, FormsModule, NgTemplateOutlet, LogoLoaderComponent],
   templateUrl: './facebook-panel.html',
   styleUrl: './facebook-panel.scss',
 })
@@ -26,6 +29,9 @@ export class FacebookPanelComponent {
   readonly selectedGroup = input<FacebookGroup | undefined>(undefined);
   readonly groupPage = input(1);
   readonly groupsHaveMore = input(false);
+  readonly groupProvince = input('');
+  readonly groupProvinces = input<string[]>([]);
+  readonly noProvince = NO_PROVINCE;
   readonly groupsLoading = input(false);
   readonly groupMessage = input('');
   readonly facebookUrlHistory = input<string[]>([]);
@@ -52,6 +58,7 @@ export class FacebookPanelComponent {
   );
 
   readonly loadGroups = output<number>();
+  readonly filterProvince = output<string>();
   readonly selectGroup = output<FacebookGroup>();
   readonly newGroup = output<void>();
   readonly searchSaved = output<void>();

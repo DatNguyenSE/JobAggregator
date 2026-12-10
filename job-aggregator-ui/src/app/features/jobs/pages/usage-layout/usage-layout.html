@@ -1,0 +1,31 @@
+<main class="usage">
+  <header class="head">
+    <div class="head-text">
+      <p class="eyebrow">Sử dụng</p>
+      <h1>Lượt lấy tin của bạn</h1>
+      <p class="lead">Số nhóm Facebook bạn còn cào được hôm nay, và những gì mỗi lượt đã lấy về.</p>
+    </div>
+    <span class="plan" [class.pro]="isPro()">
+      <app-icon name="crown" [size]="15" />
+      Gói {{ planLabel() }}
+    </span>
+  </header>
+
+  <nav class="tabs" aria-label="Sử dụng">
+    <a
+      routerLink="/usage"
+      routerLinkActive="active"
+      [routerLinkActiveOptions]="{ exact: true }"
+      ariaCurrentWhenActive="page"
+    >
+      <app-icon name="usage" [size]="16" />
+      Lượt còn lại
+    </a>
+    <a routerLink="/usage/history" routerLinkActive="active" ariaCurrentWhenActive="page">
+      <app-icon name="history" [size]="16" />
+      Lịch sử sử dụng
+    </a>
+  </nav>
+
+  <router-outlet />
+</main>

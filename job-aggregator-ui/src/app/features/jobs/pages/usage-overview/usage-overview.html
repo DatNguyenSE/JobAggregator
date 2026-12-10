@@ -1,92 +1,130 @@
-<main class="acct-page">
-  <h1 class="acct-title">Lượt còn lại</h1>
-  <p class="acct-lead">
-    Số nhóm Facebook bạn còn cào được hôm nay và các giới hạn của gói đang dùng.
-  </p>
-  <app-account-tabs />
+@if (limits(); as limit) {
+  <section class="today" [attr.data-tone]="tone()" style="--i: 0">
+    <div class="today-bg" aria-hidden="true"></div>
 
-  @if (limits(); as limit) {
-    <section class="acct-section">
-      <div>
-        <h2>Hôm nay</h2>
-        <p class="acct-desc">Tính theo giờ Việt Nam, làm mới lúc 00:00.</p>
-      </div>
-      <div class="acct-content">
-        <p class="figure">
-          <strong>{{ remaining() }}</strong>
-          <span>/ {{ limit.facebookGroupLimit }} nhóm Facebook còn lại</span>
-        </p>
-        <div
-          class="meter"
-          role="img"
-          [attr.aria-label]="'Đã dùng ' + limit.groupsUsed + ' trên ' + limit.facebookGroupLimit + ' nhóm'"
-        >
+    <div
+      class="gauge"
+      role="img"
+      [attr.aria-label]="
+        'Còn ' + remaining() + ' trên ' + limit.facebookGroupLimit + ' nhóm Facebook hôm nay'
+      "
+    >
+      <svg viewBox="0 0 120 120" width="148" height="148" aria-hidden="true">
+        <circle class="track" cx="60" cy="60" r="52" />
+        <circle
+          class="bar"
+          cx="60"
+          cy="60"
+          r="52"
+          [attr.stroke-dasharray]="ringLength"
+          [attr.stroke-dashoffset]="dashOffset()"
+        />
+      </svg>
+      <span class="gauge-text">
+        <strong>{{ remaining() }}</strong>
+        <small>/ {{ limit.facebookGroupLimit }} nhóm</small>
+      </span>
+    </div>
+
+    <div class="today-text">
+      <p class="kicker">Hôm nay</p>
+      <h2>
+        @if (limit.facebookGroupLimit === 0) {
+          Gói này chưa có suất nhóm Facebook
+        } @else if (remaining() === 0) {
+          Bạn đã dùng hết suất hôm nay
+        } @else {
+          Còn {{ remaining() }} nhóm Facebook có thể lấy tin
+        }
+      </h2>
+      <p class="muted">
+        Đã dùng {{ limit.groupsUsed }} nhóm. Làm mới sau <strong>{{ resetIn() }}</strong
+        >, lúc {{ limit.resetsAt | date: 'HH:mm dd/MM' : '+0700' }} (giờ Việt Nam).
+      </p>
+
+      @if (slots().length) {
+        <div class="slots" role="img" [attr.aria-label]="'Đã dùng ' + limit.groupsUsed + ' suất'">
           @for (used of slots(); track $index) {
             <span [class.used]="used"></span>
           }
         </div>
-        <p class="meter-note">
-          Đã dùng {{ limit.groupsUsed }} nhóm. Làm mới sau {{ resetIn() }}
-          ({{ limit.resetsAt | date: 'HH:mm dd/MM' : '+0700' }}).
-        </p>
-        <a class="acct-link" routerLink="/account/usage/history">Xem đã dùng ở đâu, cào được gì →</a>
-      </div>
-    </section>
+      }
 
-    <section class="acct-section">
+      <a class="link" routerLink="/usage/history">
+        Xem đã dùng ở đâu, cào được gì
+        <app-icon name="arrowRight" [size]="15" />
+      </a>
+    </div>
+  </section>
+
+  <div class="stats">
+    <article class="stat" style="--i: 1">
+      <span class="badge"><app-icon name="crown" [size]="18" /></span>
       <div>
-        <h2>Giới hạn của gói</h2>
-        <p class="acct-desc">Admin có thể thay đổi các giá trị này.</p>
-      </div>
-      <dl class="acct-kv">
-        <div>
-          <dt>Gói</dt>
-          <dd>{{ planLabel() }}</dd>
-        </div>
+        <p class="stat-label">Gói đang dùng</p>
+        <p class="stat-value">{{ planLabel() }}</p>
         @if (user()?.proExpiresAt; as expires) {
-          <div>
-            <dt>Gói Pro hết hạn</dt>
-            <dd>{{ expires | date: 'dd/MM/yyyy' : '+0700' }}</dd>
-          </div>
+          <p class="stat-note">Hết hạn {{ expires | date: 'dd/MM/yyyy' : '+0700' }}</p>
         }
-        <div>
-          <dt>Nhóm Facebook mỗi ngày</dt>
-          <dd>{{ limit.facebookGroupLimit }}</dd>
-        </div>
-        <div>
-          <dt>Số tin phù hợp tối đa mỗi lượt</dt>
-          <dd>{{ limit.postsPerRun }}</dd>
-        </div>
-      </dl>
-    </section>
+      </div>
+    </article>
+    <article class="stat" style="--i: 2">
+      <span class="badge"><app-icon name="users" [size]="18" /></span>
+      <div>
+        <p class="stat-label">Nhóm Facebook mỗi ngày</p>
+        <p class="stat-value">{{ limit.facebookGroupLimit }}</p>
+        <p class="stat-note">Tính theo giờ Việt Nam</p>
+      </div>
+    </article>
+    <article class="stat" style="--i: 3">
+      <span class="badge"><app-icon name="searchSparkle" [size]="18" /></span>
+      <div>
+        <p class="stat-label">Tin phù hợp tối đa mỗi lượt</p>
+        <p class="stat-value">{{ limit.postsPerRun }}</p>
+        <p class="stat-note">Admin có thể thay đổi</p>
+      </div>
+    </article>
+  </div>
 
-    <section class="acct-section">
-      <div>
-        <h2>Cách tính</h2>
-      </div>
-      <ul class="acct-list">
-        <li>Mỗi nhóm Facebook khác nhau dùng một suất trong ngày.</li>
-        <li>Lấy tin lại cùng một nhóm trong ngày không tốn thêm suất.</li>
-        <li>Vieclam24h không dùng suất nhóm, chỉ bị giới hạn số tin phù hợp mỗi lượt.</li>
-        <li>Chỉ tìm trong tin đã lưu thì không tốn lượt nào.</li>
-      </ul>
-    </section>
-  } @else {
-    <section class="acct-section">
-      <div>
-        <h2>Gói {{ planLabel() }}</h2>
-      </div>
-      <div class="acct-content">
-        <p>
-          @if (canScrape()) {
-            Chưa có thông tin hạn mức. Tải lại trang sau ít phút.
-          } @else {
-            Gói Free xem và tìm trong tin đã lưu, không có lượt lấy tin mới. Nâng cấp lên gói Pro
-            để lấy tin từ nhóm Facebook và Vieclam24h theo hạn mức mỗi ngày.
-          }
-        </p>
-        <a class="acct-link" routerLink="/account/usage/history">Xem lịch sử sử dụng →</a>
-      </div>
-    </section>
-  }
-</main>
+  <section class="card" style="--i: 4">
+    <header class="card-head">
+      <span class="badge"><app-icon name="info" [size]="18" /></span>
+      <h2>Cách tính suất</h2>
+    </header>
+    <ul class="rules">
+      <li>
+        <app-icon name="checkCircle" [size]="17" />
+        Mỗi nhóm Facebook khác nhau dùng một suất trong ngày.
+      </li>
+      <li>
+        <app-icon name="checkCircle" [size]="17" />
+        Lấy tin lại cùng một nhóm trong ngày không tốn thêm suất.
+      </li>
+      <li>
+        <app-icon name="checkCircle" [size]="17" />
+        Vieclam24h không dùng suất nhóm, chỉ bị giới hạn số tin phù hợp mỗi lượt.
+      </li>
+      <li>
+        <app-icon name="checkCircle" [size]="17" />
+        Chỉ tìm trong tin đã lưu thì không tốn lượt nào.
+      </li>
+    </ul>
+  </section>
+} @else {
+  <section class="card empty" style="--i: 0">
+    <span class="badge big"><app-icon name="crown" [size]="24" /></span>
+    <h2>Gói {{ planLabel() }}</h2>
+    <p>
+      @if (canScrape()) {
+        Chưa có thông tin hạn mức. Tải lại trang sau ít phút.
+      } @else {
+        Gói Free xem và tìm trong tin đã lưu, không có lượt lấy tin mới. Nâng cấp lên gói Pro để lấy
+        tin từ nhóm Facebook và Vieclam24h theo hạn mức mỗi ngày.
+      }
+    </p>
+    <a class="link" routerLink="/usage/history">
+      Xem lịch sử sử dụng
+      <app-icon name="arrowRight" [size]="15" />
+    </a>
+  </section>
+}

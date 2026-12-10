@@ -7,7 +7,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" content="#f4f6f8" />
-    <link rel="icon" type="image/png" href="logo_gomviec_circle.png" />
+    <link rel="icon" type="image/png" href="logo_mark.png" />
     <script>
       // Apply the saved theme before first paint to avoid a light flash in dark mode.
       (function () {
@@ -20,8 +20,187 @@
         } catch (e) {}
       })();
     </script>
+    <style>
+      /* Boot splash: shown until Angular renders <app-root> and replaces it.
+         Mirrors src/app/shared/components/logo-loader (geometry, colors, 1.8s timing). */
+      .boot-splash {
+        --splash-bg: #f4f6f8;
+        --splash-text: #566274;
+        --splash-edge: #d5dbe3;
+        position: fixed;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 1rem;
+        background: var(--splash-bg);
+        color: var(--splash-text);
+        font:
+          500 0.95rem/1.5 'Be Vietnam Pro',
+          system-ui,
+          -apple-system,
+          'Segoe UI',
+          Roboto,
+          Helvetica,
+          Arial,
+          sans-serif;
+      }
+      :root[data-theme='dark'] .boot-splash {
+        --splash-bg: #0d1117;
+        --splash-text: #9aa6b6;
+        --splash-edge: #ffffff;
+      }
+      .boot-splash svg {
+        overflow: visible;
+      }
+      .boot-splash path {
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .boot-splash svg > * {
+        opacity: 0;
+        animation: 1.8s infinite;
+      }
+      .boot-splash .base,
+      .boot-splash .mid {
+        fill: none;
+        stroke-width: 52;
+      }
+      .boot-splash .base {
+        stroke: #278457;
+        animation-name: boot-drop-base;
+      }
+      .boot-splash .mid {
+        stroke: #bef9b1;
+        animation-name: boot-drop-mid;
+      }
+      .boot-splash .top {
+        animation-name: boot-drop-top;
+      }
+      /* A thin rim drawn behind the white top layer so it stays visible on light surfaces. */
+      .boot-splash .top-edge {
+        fill: var(--splash-edge);
+        stroke: var(--splash-edge);
+        stroke-width: 48;
+      }
+      .boot-splash .top-fill {
+        fill: #ffffff;
+        stroke: #ffffff;
+        stroke-width: 36;
+      }
+      .boot-splash p {
+        margin: 0;
+      }
+      .boot-splash .dots span {
+        animation: boot-dot 1.8s infinite;
+      }
+      .boot-splash .dots span:nth-child(2) {
+        animation-delay: 0.3s;
+      }
+      .boot-splash .dots span:nth-child(3) {
+        animation-delay: 0.6s;
+      }
+      @keyframes boot-drop-base {
+        0% {
+          opacity: 0;
+          transform: translateY(-90px);
+          animation-timing-function: cubic-bezier(0.3, 1.3, 0.6, 1);
+        }
+        20%,
+        76% {
+          opacity: 1;
+          transform: translateY(0);
+          animation-timing-function: ease-in;
+        }
+        90%,
+        100% {
+          opacity: 0;
+          transform: translateY(0);
+        }
+      }
+      @keyframes boot-drop-mid {
+        0%,
+        14% {
+          opacity: 0;
+          transform: translateY(-90px);
+          animation-timing-function: cubic-bezier(0.3, 1.3, 0.6, 1);
+        }
+        34%,
+        76% {
+          opacity: 1;
+          transform: translateY(0);
+          animation-timing-function: ease-in;
+        }
+        90%,
+        100% {
+          opacity: 0;
+          transform: translateY(0);
+        }
+      }
+      @keyframes boot-drop-top {
+        0%,
+        28% {
+          opacity: 0;
+          transform: translateY(-90px);
+          animation-timing-function: cubic-bezier(0.3, 1.3, 0.6, 1);
+        }
+        48%,
+        76% {
+          opacity: 1;
+          transform: translateY(0);
+          animation-timing-function: ease-in;
+        }
+        90%,
+        100% {
+          opacity: 0;
+          transform: translateY(0);
+        }
+      }
+      @keyframes boot-dot {
+        0%,
+        100% {
+          opacity: 0.2;
+        }
+        30% {
+          opacity: 1;
+        }
+      }
+      @keyframes boot-pulse {
+        50% {
+          opacity: 0.45;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        /* [class] lifts specificity above the per-layer animation-name rules. */
+        .boot-splash svg > [class] {
+          opacity: 1;
+          animation: boot-pulse 2.4s ease-in-out infinite;
+        }
+        .boot-splash .dots span {
+          animation: none;
+          opacity: 1;
+        }
+      }
+    </style>
   </head>
   <body>
-    <app-root></app-root>
+    <app-root>
+      <div class="boot-splash" role="status">
+        <svg width="72" height="83" viewBox="0 0 314 360" aria-hidden="true" focusable="false">
+          <path class="base" d="M26 254 157 332 288 254" />
+          <path class="mid" d="M26 173 157 251 288 173" />
+          <g class="top">
+            <path class="top-edge" d="M157 18 295 97 157 175 18 97Z" />
+            <path class="top-fill" d="M157 18 295 97 157 175 18 97Z" />
+          </g>
+        </svg>
+        <p>
+          Đang tải<span class="dots" aria-hidden="true"
+            ><span>.</span><span>.</span><span>.</span></span
+          >
+        </p>
+      </div>
+    </app-root>
   </body>
 </html>
