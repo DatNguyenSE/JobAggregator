@@ -39,94 +39,73 @@
     </button>
   </div>
 
-  <div class="filters" role="group" aria-label="Bộ lọc">
-    @if (keyword()) {
-      <button type="button" class="chip keyword" (click)="clearKeyword()">
-        Từ khóa: {{ keyword() }}
-        <span class="x" aria-hidden="true">×</span>
-        <span class="visually-hidden">Xóa từ khóa</span>
-      </button>
-    }
+  <div class="toolbar" role="group" aria-label="Bộ lọc">
     @if (source() === 'vieclam24h') {
-      @for (type of jobTypes; track type.value) {
-        <button
-          type="button"
-          class="chip"
-          [class.active]="jobType() === type.value"
-          [attr.aria-pressed]="jobType() === type.value"
-          (click)="setJobType(type.value)"
-        >
-          {{ type.label }}
-        </button>
-      }
-    } @else {
-      @for (group of groups(); track group.id) {
-        <button
-          type="button"
-          class="chip"
-          [class.active]="groupId() === group.id"
-          [attr.aria-pressed]="groupId() === group.id"
-          (click)="setGroup(group.id)"
-        >
-          {{ group.name }} <span class="count">{{ group.jobCount }}</span>
-        </button>
-      }
+      <div class="segmented" role="group" aria-label="Loại hình công việc">
+        @for (type of jobTypes; track type.value) {
+          <button
+            type="button"
+            [class.active]="jobType() === type.value"
+            [attr.aria-pressed]="jobType() === type.value"
+            (click)="setJobType(type.value)"
+          >
+            {{ type.label }}
+          </button>
+        }
+      </div>
+    } @else if (groups().length) {
+      <app-select-filter
+        label="Nhóm"
+        [options]="groupOptions()"
+        [searchable]="groups().length > 6"
+        [selected]="groupId()"
+        (selectedChange)="$event && setGroup($event)"
+      />
     }
-  </div>
-
-  @if (occupations().length) {
-    <div class="filter-row" role="group" aria-label="Ngành nghề">
-      <span class="filter-label">Ngành nghề</span>
-      <button
-        type="button"
-        class="chip"
-        [class.active]="occupation() === null"
-        [attr.aria-pressed]="occupation() === null"
-        (click)="setOccupation(null)"
-      >
-        Tất cả
-      </button>
-      @for (row of occupations(); track row.name) {
-        <button
-          type="button"
-          class="chip"
-          [class.active]="occupation() === row.name"
-          [attr.aria-pressed]="occupation() === row.name"
-          (click)="setOccupation(row.name)"
-        >
-          {{ row.name }}
-        </button>
-      }
-    </div>
-  }
-
-  <div class="level-filters">
-    <app-experience-filter
-      label="Mức kinh nghiệm"
+    @if (occupations().length) {
+      <app-select-filter
+        label="Ngành nghề"
+        allLabel="Tất cả ngành nghề"
+        [options]="occupationOptions()"
+        [searchable]="true"
+        [selected]="occupation()"
+        (selectedChange)="setOccupation($event)"
+      />
+    }
+    <app-range-filter
+      label="Kinh nghiệm"
       [options]="experienceOptions"
       [selected]="experienceLevels()"
       (selectedChange)="setExperienceLevels($event)"
     />
-    <app-experience-filter
+    <app-range-filter
       label="Cấp bậc"
       [options]="seniorityOptions"
       [selected]="seniorityLevels()"
       (selectedChange)="setSeniorityLevels($event)"
     />
-    <p class="level-filters-note">
-      Lọc theo kinh nghiệm có thể bỏ sót những bài có kinh nghiệm thấp hoặc cao hơn.
-    </p>
+    <label class="toggle">
+      <input
+        #expiredToggle
+        type="checkbox"
+        [checked]="includeExpired()"
+        (change)="setIncludeExpired(expiredToggle.checked)"
+      />
+      Cả tin đã hết hạn
+    </label>
   </div>
-
-  <label class="toggle">
-    <input
-      #expiredToggle
-      type="checkbox"
-      [checked]="includeExpired()"
-      (change)="setIncludeExpired(expiredToggle.checked)"
-    />
-    Hiện cả tin đã hết hạn nộp hồ sơ
-  </label>
+  @if (activeFilters().length) {
+    <div class="active-filters" role="group" aria-label="Bộ lọc đang áp dụng">
+      @for (filter of activeFilters(); track filter.key) {
+        <button type="button" class="chip removable" (click)="filter.remove()">
+          {{ filter.label }}
+          <span class="x" aria-hidden="true">×</span>
+          <span class="visually-hidden">Bỏ lọc</span>
+        </button>
+      }
+      <button type="button" class="clear-all" (click)="clearFilters()">Xóa tất cả</button>
+    </div>
+  }
 
   <div class="results" [attr.aria-busy]="loading()">
     @if (error()) {
@@ -165,6 +144,11 @@
           <p>Không có tin nào khớp với “{{ keyword() }}”.</p>
         } @else {
           <p>Chưa có tin phù hợp trong kho việc làm.</p>
+        }
+        @if (levelFilterOn()) {
+          <p class="hint">
+            Nhiều tin không ghi rõ kinh nghiệm hoặc cấp bậc nên không hiện khi lọc theo hai mục này.
+          </p>
         }
         @if (canScrape()) {
           <a routerLink="/scrape">Đến trang cào dữ liệu</a>

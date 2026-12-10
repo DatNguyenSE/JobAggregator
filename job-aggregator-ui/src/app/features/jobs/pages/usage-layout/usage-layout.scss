@@ -1,0 +1,131 @@
+:host {
+  display: block;
+}
+
+.usage {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: 100%;
+  max-width: var(--content-max-reading);
+  margin: 0 auto;
+  padding: 32px 24px 80px;
+  box-sizing: border-box;
+}
+
+.head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+
+  h1 {
+    margin: 0;
+    font-size: 1.75rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+  }
+}
+
+.eyebrow {
+  margin: 0 0 4px;
+  color: var(--primary-color);
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.lead {
+  max-width: 58ch;
+  margin: 6px 0 0;
+  color: var(--text-muted);
+  font-size: 0.92rem;
+  text-wrap: pretty;
+}
+
+// The plan badge: green and glowing for Pro, plain for everyone else.
+.plan {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 14px;
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  background: var(--surface-color);
+  color: var(--text-muted);
+  font-size: 0.84rem;
+  font-weight: 600;
+
+  &.pro {
+    border-color: color-mix(in srgb, var(--primary-color) 45%, transparent);
+    background: var(--primary-light);
+    color: var(--primary-hover);
+    box-shadow: 0 0 14px color-mix(in srgb, var(--primary-color) 22%, transparent);
+  }
+}
+
+// Two-way switch between the pages.
+.tabs {
+  display: inline-flex;
+  align-self: flex-start;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 14px;
+  background: var(--sage);
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 16px;
+    border-radius: 11px;
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    font-weight: 600;
+    white-space: nowrap;
+    transition:
+      background 0.15s ease,
+      color 0.15s ease,
+      box-shadow 0.15s ease;
+
+    &:hover:not(.active) {
+      color: var(--text-main);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--primary-color);
+      outline-offset: 2px;
+    }
+
+    &.active {
+      background: var(--surface-color);
+      box-shadow: var(--shadow-sm);
+      color: var(--text-main);
+    }
+  }
+}
+
+@media (max-width: 640px) {
+  .usage {
+    padding: 20px 14px 80px;
+  }
+
+  .head {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .tabs {
+    align-self: stretch;
+
+    a {
+      flex: 1;
+      justify-content: center;
+      padding: 8px 10px;
+      font-size: 0.85rem;
+    }
+  }
+}

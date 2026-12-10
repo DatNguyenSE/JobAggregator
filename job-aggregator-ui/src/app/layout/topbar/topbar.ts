@@ -4,6 +4,7 @@ import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { filter } from 'rxjs';
 import { AuthService } from '../../core/auth/services/auth.service';
 import { IconComponent } from '../../shared/components/icon/icon';
+import { UserAvatarComponent } from '../../shared/components/user-avatar/user-avatar';
 import { NotificationsComponent } from '../notifications/notifications';
 import { ThemeToggleComponent } from '../theme-toggle/theme-toggle';
 
@@ -14,12 +15,20 @@ const PAGE_TITLES: Record<string, string> = {
   history: 'Lịch sử cào',
   jobs: 'Chi tiết việc làm',
   account: 'Tài khoản',
+  usage: 'Sử dụng',
+  profile: 'Hồ sơ tìm việc',
   admin: 'Quản trị',
 };
 
 @Component({
   selector: 'app-topbar',
-  imports: [IconComponent, NotificationsComponent, RouterLink, ThemeToggleComponent],
+  imports: [
+    IconComponent,
+    NotificationsComponent,
+    RouterLink,
+    ThemeToggleComponent,
+    UserAvatarComponent,
+  ],
   templateUrl: './topbar.html',
   styleUrl: './topbar.scss',
   host: { '(document:keydown)': 'focusSearchOnShortcut($event)' },
@@ -40,9 +49,8 @@ export class TopbarComponent {
       .subscribe((event) => this.pageTitle.set(this.titleFor(event.urlAfterRedirects)));
   }
 
-  get initials(): string {
-    const name = this.auth.user()?.displayName || this.auth.email() || '?';
-    return name.trim().slice(0, 2).toUpperCase();
+  get displayName(): string {
+    return this.auth.user()?.displayName || this.auth.email() || '';
   }
 
   search(value: string): void {

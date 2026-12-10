@@ -1,11 +1,8 @@
 <!-- Loading state -->
 @if (isLoading()) {
   <div class="ai-status-card">
-    <div class="radar-container">
-      <div class="radar-ping"></div>
-      <div class="radar-core"></div>
-    </div>
-    <div class="status-text">
+    <app-logo-loader label="" [size]="64" />
+    <div class="status-text" role="status">
       <h4>Đang xử lý yêu cầu</h4>
       <p class="status-msg">{{ message() || 'Đang kết nối và trích xuất dữ liệu việc làm...' }}</p>
     </div>
@@ -45,54 +42,54 @@
     />
   }
 } @else {
-<!-- Results header & pagination -->
-@if (hasSearched() || jobs().length > 0) {
-  <div class="results-toolbar">
-    <div class="toolbar-left">
-      <h3 class="results-heading">Tin việc làm</h3>
-      @if (jobs().length) {
-        <span class="results-counter">{{ jobs().length }} kết quả</span>
+  <!-- Results header & pagination -->
+  @if (hasSearched() || jobs().length > 0) {
+    <div class="results-toolbar">
+      <div class="toolbar-left">
+        <h3 class="results-heading">Tin việc làm</h3>
+        @if (jobs().length) {
+          <span class="results-counter">{{ jobs().length }} kết quả</span>
+        }
+      </div>
+
+      <div class="toolbar-right">
+        @if (jobs().length > 0) {
+          <div class="toggle-actions">
+            @if (expandedJobIds().size < jobs().length) {
+              <button class="link-btn" (click)="expandAll.emit()">Mở rộng tất cả</button>
+            }
+            @if (expandedJobIds().size > 0) {
+              <button class="link-btn" (click)="collapseAll.emit()">Thu gọn tất cả</button>
+            }
+          </div>
+        }
+
+        @if (hasSearched() && (page() > 1 || hasMore())) {
+          <div class="pagination compact">
+            <button [disabled]="page() === 1 || isLoading()" (click)="pageChange.emit(-1)">
+              <app-icon name="chevronLeft" [size]="15" /> Trước
+            </button>
+            <span class="page-badge">Trang {{ page() }}</span>
+            <button [disabled]="!hasMore() || isLoading()" (click)="pageChange.emit(1)">
+              Sau <app-icon name="chevronRight" [size]="15" />
+            </button>
+          </div>
+        }
+      </div>
+    </div>
+  }
+
+  <!-- Job list -->
+  @if (jobs().length > 0) {
+    <div class="job-list">
+      @for (job of jobs(); track job.id) {
+        <app-job-card
+          [job]="job"
+          [expanded]="expandedJobIds().has(job.id)"
+          [isNew]="newScrapedJobIds().has(job.id)"
+          (toggled)="toggleJob.emit(job.id)"
+        />
       }
     </div>
-
-    <div class="toolbar-right">
-      @if (jobs().length > 0) {
-        <div class="toggle-actions">
-          @if (expandedJobIds().size < jobs().length) {
-            <button class="link-btn" (click)="expandAll.emit()">Mở rộng tất cả</button>
-          }
-          @if (expandedJobIds().size > 0) {
-            <button class="link-btn" (click)="collapseAll.emit()">Thu gọn tất cả</button>
-          }
-        </div>
-      }
-
-      @if (hasSearched() && (page() > 1 || hasMore())) {
-        <div class="pagination compact">
-          <button [disabled]="page() === 1 || isLoading()" (click)="pageChange.emit(-1)">
-            <app-icon name="chevronLeft" [size]="15" /> Trước
-          </button>
-          <span class="page-badge">Trang {{ page() }}</span>
-          <button [disabled]="!hasMore() || isLoading()" (click)="pageChange.emit(1)">
-            Sau <app-icon name="chevronRight" [size]="15" />
-          </button>
-        </div>
-      }
-    </div>
-  </div>
-}
-
-<!-- Job list -->
-@if (jobs().length > 0) {
-  <div class="job-list">
-    @for (job of jobs(); track job.id) {
-      <app-job-card
-        [job]="job"
-        [expanded]="expandedJobIds().has(job.id)"
-        [isNew]="newScrapedJobIds().has(job.id)"
-        (toggled)="toggleJob.emit(job.id)"
-      />
-    }
-  </div>
-}
+  }
 }

@@ -114,7 +114,7 @@ export function formatPosted(value?: string, now = new Date()): string {
 }
 
 export interface ExpiryInfo {
-  /** "Còn 12 ngày", "Còn ~12 ngày", "Đã hết hạn", "Có thể đã hết tuyển". */
+  /** "Còn 12 ngày", "Chưa rõ hạn (ước tính: 12 ngày)", "Đã hết hạn", "Có thể đã hết tuyển". */
   text: string;
   /** open: more than 3 days left. soon: 3 days or less. estimated: open but the deadline is only an estimate. expired: past. */
   state: 'open' | 'soon' | 'estimated' | 'expired';
@@ -134,6 +134,6 @@ export function describeExpiry(
     return { text: estimated ? 'Có thể đã hết tuyển' : 'Đã hết hạn', state: 'expired' };
   }
   const days = Math.max(1, Math.ceil(remaining / 86_400_000));
-  if (estimated) return { text: `Còn ~${days} ngày`, state: 'estimated' };
+  if (estimated) return { text: `Chưa rõ hạn (ước tính: ${days} ngày)`, state: 'estimated' };
   return { text: `Còn ${days} ngày`, state: days <= 3 ? 'soon' : 'open' };
 }

@@ -1,9 +1,20 @@
-import { Component, DestroyRef, ElementRef, computed, effect, inject, input, output, signal } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  ElementRef,
+  computed,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { filter } from 'rxjs';
 import { AuthService } from '../../core/auth/services/auth.service';
 import { IconComponent, IconName } from '../../shared/components/icon/icon';
+import { UserAvatarComponent } from '../../shared/components/user-avatar/user-avatar';
 
 interface NavChild {
   label: string;
@@ -24,7 +35,7 @@ interface NavItem {
 
 @Component({
   selector: 'app-sidebar',
-  imports: [IconComponent, RouterLink, RouterLinkActive],
+  imports: [IconComponent, RouterLink, RouterLinkActive, UserAvatarComponent],
   templateUrl: './sidebar.html',
   styleUrl: './sidebar.scss',
   host: {
@@ -93,7 +104,7 @@ export class SidebarComponent {
     },
     { label: 'Tin tôi đã cào', icon: 'bookmark', link: '/my-scraped-jobs' },
     { label: 'Lịch sử cào', icon: 'history', link: '/history' },
-    { label: 'Hồ sơ tìm việc', icon: 'user', link: '/account/profile' },
+    { label: 'Hồ sơ tìm việc', icon: 'user', link: '/profile' },
     { label: 'Theo dõi ứng tuyển', icon: 'tracking' },
     { label: 'Quản trị', icon: 'shield', link: '/admin', adminOnly: true },
   ];
@@ -104,13 +115,6 @@ export class SidebarComponent {
 
   get displayName(): string {
     return this.auth.user()?.displayName || this.auth.email() || 'Tài khoản';
-  }
-
-  get initials(): string {
-    const parts = this.displayName.split(/[\s@._-]+/).filter(Boolean);
-    const first = parts[0] ?? '?';
-    const letters = parts.length > 1 ? first[0] + parts[parts.length - 1][0] : first.slice(0, 2);
-    return letters.toUpperCase();
   }
 
   get planLabel(): string {
@@ -149,7 +153,10 @@ export class SidebarComponent {
   }
 
   closeOnOutsideClick(event: Event): void {
-    if (this.menuOpen() && !this.host.nativeElement.querySelector('.user-area')?.contains(event.target as Node)) {
+    if (
+      this.menuOpen() &&
+      !this.host.nativeElement.querySelector('.user-area')?.contains(event.target as Node)
+    ) {
       this.closeMenu();
     }
   }

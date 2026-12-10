@@ -1,0 +1,134 @@
+// One cycle: each layer drops in 14% after the one below it, all three hold,
+// then fade out together. Keep the timing in step with the boot splash in src/index.html.
+$cycle: 1.8s;
+$layers: (
+  base: 0,
+  mid: 1,
+  top: 2,
+);
+
+:host {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.85rem;
+  padding: 2rem 1rem;
+  color: var(--text-muted);
+}
+
+svg {
+  display: block;
+  overflow: visible;
+}
+
+path {
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.layer {
+  opacity: 0;
+}
+
+.layer-base,
+.layer-mid {
+  fill: none;
+  stroke-width: 52;
+}
+
+.layer-base {
+  stroke: var(--logo-layer-base);
+}
+
+.layer-mid {
+  stroke: var(--logo-layer-mid);
+}
+
+// The rim is the same shape stroked 6 units wider, drawn behind the white fill.
+.top-edge {
+  fill: var(--logo-layer-top-edge);
+  stroke: var(--logo-layer-top-edge);
+  stroke-width: 48;
+}
+
+.top-fill {
+  fill: var(--logo-layer-top);
+  stroke: var(--logo-layer-top);
+  stroke-width: 36;
+}
+
+@each $name, $index in $layers {
+  $start: $index * 14%;
+  $land: $start + 20%;
+
+  .layer-#{$name} {
+    animation: logo-drop-#{$name} $cycle infinite;
+  }
+
+  @keyframes logo-drop-#{$name} {
+    0%,
+    #{$start} {
+      opacity: 0;
+      transform: translateY(-90px);
+      animation-timing-function: cubic-bezier(0.3, 1.3, 0.6, 1);
+    }
+    #{$land},
+    76% {
+      opacity: 1;
+      transform: translateY(0);
+      animation-timing-function: ease-in;
+    }
+    90%,
+    100% {
+      opacity: 0;
+      transform: translateY(0);
+    }
+  }
+}
+
+.label {
+  margin: 0;
+  font-size: 0.92rem;
+  font-weight: 500;
+}
+
+.dots span {
+  animation: logo-dot $cycle infinite;
+
+  &:nth-child(2) {
+    animation-delay: 0.3s;
+  }
+
+  &:nth-child(3) {
+    animation-delay: 0.6s;
+  }
+}
+
+@keyframes logo-dot {
+  0%,
+  100% {
+    opacity: 0.2;
+  }
+  30% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .layer {
+    opacity: 1;
+    animation: logo-pulse 2.4s ease-in-out infinite;
+  }
+
+  .dots span {
+    animation: none;
+    opacity: 1;
+  }
+}
+
+@keyframes logo-pulse {
+  50% {
+    opacity: 0.45;
+  }
+}

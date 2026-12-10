@@ -17,9 +17,11 @@ interface Fact {
 }
 
 /** Full detail of one stored job, with long text split into easy-to-scan lists. */
+import { LogoLoaderComponent } from '../../../../shared/components/logo-loader/logo-loader';
+
 @Component({
   selector: 'app-job-detail',
-  imports: [DatePipe, RouterLink, IconComponent, CompanyAvatarComponent],
+  imports: [DatePipe, RouterLink, IconComponent, CompanyAvatarComponent, LogoLoaderComponent],
   templateUrl: './job-detail.html',
   styleUrl: './job-detail.scss',
 })

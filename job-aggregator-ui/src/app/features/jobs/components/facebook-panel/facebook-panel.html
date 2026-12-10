@@ -86,10 +86,24 @@
         }
       </div>
 
-      @if (groupsLoading()) {
-        <div class="loading-inline">
-          <span class="mini-spinner"></span> Đang tải danh sách nhóm...
+      @if (groupProvinces().length || groupProvince()) {
+        <div class="province-filter">
+          <label for="group-province-filter"><app-icon name="mapPin" [size]="14" /> Khu vực</label>
+          <select
+            id="group-province-filter"
+            [ngModel]="groupProvince()"
+            (ngModelChange)="filterProvince.emit($event)"
+          >
+            <option value="">Tất cả khu vực</option>
+            @for (p of groupProvinces(); track p) {
+              <option [value]="p">{{ p }}</option>
+            }
+            <option [value]="noProvince">Chưa rõ khu vực</option>
+          </select>
         </div>
+      }
+      @if (groupsLoading()) {
+        <app-logo-loader label="Đang tải danh sách nhóm" [size]="44" />
       }
 
       @if (groupMessage()) {
@@ -131,6 +145,11 @@
                 <span class="meta-chip job-count-chip">
                   <app-icon name="bookmark" [size]="13" /> {{ group.jobCount }} tin đã lưu
                 </span>
+                @if (group.province) {
+                  <span class="meta-chip">
+                    <app-icon name="mapPin" [size]="13" /> {{ group.province }}
+                  </span>
+                }
                 @if (group.lastSuccessfulScrapedAt) {
                   <span class="meta-chip sync-chip">
                     <app-icon name="checkCircle" [size]="13" />
@@ -138,7 +157,9 @@
                   </span>
                 }
               </span>
-              <span class="group-card-go">Chọn nhóm này <app-icon name="arrowRight" [size]="14" /></span>
+              <span class="group-card-go"
+                >Chọn nhóm này <app-icon name="arrowRight" [size]="14"
+              /></span>
             </button>
           }
         </div>
@@ -280,8 +301,8 @@
           </small>
           <ng-container *ngTemplateOutlet="scrapeOptions" />
           <p class="next-step">
-            <app-icon name="arrowRight" [size]="14" /> Tiếp theo: chọn số tin phù hợp cần lấy rồi bấm nút
-            <strong>Lấy tin</strong> ở phía dưới.
+            <app-icon name="arrowRight" [size]="14" /> Tiếp theo: chọn số tin phù hợp cần lấy rồi
+            bấm nút <strong>Lấy tin</strong> ở phía dưới.
           </p>
         </div>
       }
@@ -348,7 +369,8 @@
               (focusout)="closeFacebookHistory($event)"
               (keydown.escape)="showFacebookHistory = false"
             >
-              <div class="input-wrapper input-with-icon"
+              <div
+                class="input-wrapper input-with-icon"
                 [class.has-paste]="canPaste"
                 [class.input-error]="facebookUrlError()"
               >
@@ -405,7 +427,9 @@
                 @case ('ok') {
                   <p class="url-ok">
                     <app-icon name="checkCircle" [size]="16" />
-                    <span>Đã nhận nhóm: <strong>{{ urlStatus().token }}</strong></span>
+                    <span
+                      >Đã nhận nhóm: <strong>{{ urlStatus().token }}</strong></span
+                    >
                     <a [attr.href]="urlStatus().canonical" target="_blank" rel="noopener noreferrer"
                       >Mở thử nhóm</a
                     >
@@ -413,7 +437,12 @@
                 }
                 @case ('share') {
                   <div class="share-help">
-                    <p><strong>Đây là link chia sẻ ngắn của Facebook, hệ thống chưa đọc trực tiếp được.</strong></p>
+                    <p>
+                      <strong
+                        >Đây là link chia sẻ ngắn của Facebook, hệ thống chưa đọc trực tiếp
+                        được.</strong
+                      >
+                    </p>
                     <ol>
                       <li>1. Bấm nút Mở link này.</li>
                       <li>
@@ -438,12 +467,15 @@
                 }
                 @case ('invalid') {
                   <p class="field-error">
-                    <app-icon name="alert" [size]="14" /> {{ facebookUrlError() || urlInvalidMessage }}
+                    <app-icon name="alert" [size]="14" />
+                    {{ facebookUrlError() || urlInvalidMessage }}
                   </p>
                 }
               }
-            </div>            <small class="field-hint"
-              >Mở nhóm trên Facebook, sao chép địa chỉ trên thanh trình duyệt rồi dán vào đây.</small
+            </div>
+            <small class="field-hint"
+              >Mở nhóm trên Facebook, sao chép địa chỉ trên thanh trình duyệt rồi dán vào
+              đây.</small
             >
           </div>
         </div>
@@ -484,8 +516,8 @@
       </div>
 
       <p class="next-step">
-        <app-icon name="arrowRight" [size]="14" /> Cuối cùng: chọn số tin phù hợp cần lấy rồi bấm nút
-        <strong>Lấy tin</strong> ở phía dưới.
+        <app-icon name="arrowRight" [size]="14" /> Cuối cùng: chọn số tin phù hợp cần lấy rồi bấm
+        nút <strong>Lấy tin</strong> ở phía dưới.
       </p>
     </div>
   }

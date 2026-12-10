@@ -1,7 +1,6 @@
 <main class="acct-page" [attr.aria-busy]="busy">
   <h1 class="acct-title">Cài đặt</h1>
   <p class="acct-lead">Thông tin đăng nhập, xác thực hai bước và liên kết tài khoản Google.</p>
-  <app-account-tabs />
 
   @if (error) {
     <p class="acct-notice error" role="alert">{{ error }}</p>

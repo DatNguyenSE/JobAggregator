@@ -10,7 +10,6 @@ import {
   SearchCriteriaDto,
   SeniorityLevel,
 } from '../../models/job.model';
-import { ExperienceFilterComponent } from '../experience-filter/experience-filter';
 import {
   FACEBOOK_SHARE_LINK_ERROR,
   FACEBOOK_URL_ERROR,
@@ -26,6 +25,7 @@ import { JobResultsSectionComponent } from '../job-results-section/job-results-s
 import { ScrapeLimitControlsComponent } from '../scrape-limit-controls/scrape-limit-controls';
 import { Vieclam24hPanelComponent } from '../vieclam24h-panel/vieclam24h-panel';
 import { IconComponent } from '../../../../shared/components/icon/icon';
+import { RangeFilterComponent } from '../../../../shared/components/range-filter/range-filter';
 
 /**
  * Container: owns the search/scrape form state and wires the presentational
@@ -38,7 +38,7 @@ import { IconComponent } from '../../../../shared/components/icon/icon';
   imports: [
     IconComponent,
     FormsModule,
-    ExperienceFilterComponent,
+    RangeFilterComponent,
     FacebookPanelComponent,
     Vieclam24hPanelComponent,
     ScrapeLimitControlsComponent,
@@ -75,9 +75,9 @@ export class ScrapeWorkspaceComponent implements OnInit {
   facebookUrlHistory: string[] = loadFacebookUrlHistory();
   experienceLevels: string[] = [];
   seniorityLevels: string[] = [];
-  readonly experienceOptions = (
-    Object.keys(EXPERIENCE_LEVEL_LABELS) as ExperienceLevel[]
-  ).map((value) => ({ value, label: EXPERIENCE_LEVEL_LABELS[value] }));
+  readonly experienceOptions = (Object.keys(EXPERIENCE_LEVEL_LABELS) as ExperienceLevel[]).map(
+    (value) => ({ value, label: EXPERIENCE_LEVEL_LABELS[value] }),
+  );
   readonly seniorityOptions = (Object.keys(SENIORITY_LEVEL_LABELS) as SeniorityLevel[]).map(
     (value) => ({ value, label: SENIORITY_LEVEL_LABELS[value] }),
   );

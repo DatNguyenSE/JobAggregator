@@ -26,7 +26,7 @@ Angular gửi `POST /api/jobs/scrape/facebook`. API xác thực user rồi gọi
 - **Ngành nghề (từ khóa, tùy chọn)** quyết định chế độ cào:
   - Để trống: quét bảng tin của nhóm. User chọn thứ tự bài (Mới nhất mặc định, Nổi bật, Hoạt động gần đây). Khi chọn Mới nhất, user nhập thêm số ngày đăng gần đây (mặc định 20, từ 1 đến 90). Apify tự lọc bài cũ hơn số ngày đó.
   - Có ngành nghề: tìm bài theo từ khóa trong nhóm. Thứ tự bị khóa thành "Theo từ khóa", không có số ngày, và API bỏ qua thứ tự hay số ngày nếu client vẫn gửi.
-- **Số tin (N)**, **mức kinh nghiệm** (không kinh nghiệm, dưới 1 năm, 1 đến 2 năm, 3 đến 5 năm, trên 5 năm) và **cấp bậc** (intern, fresher, junior, middle, senior, lead). Hai bộ lọc mặc định để trống. Tin không nêu kinh nghiệm hoặc cấp bậc vẫn được giữ khi user lọc, nên lọc có thể bỏ sót hoặc lẫn bài ngoài ý muốn.
+- **Số tin (N)**, **mức kinh nghiệm** (không kinh nghiệm, dưới 1 năm, 1 đến 2 năm, 3 đến 5 năm, trên 5 năm) và **cấp bậc** (intern, fresher, junior, middle, senior, lead). Hai bộ lọc mặc định để trống. Khi cào, tin không nêu kinh nghiệm hoặc cấp bậc vẫn được giữ, nên lượt cào có thể lẫn bài ngoài ý muốn. Khi duyệt kho ở trang chủ thì ngược lại: chỉ hiện tin biết chắc thuộc mức đã chọn.
 
 **Các kiểm tra trong `StartAsync`**
 

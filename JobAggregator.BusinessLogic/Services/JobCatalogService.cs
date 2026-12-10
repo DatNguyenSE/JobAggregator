@@ -141,17 +141,22 @@ public sealed class JobCatalogService(AppDbContext db, IAmazonSQS sqs, IServiceP
         return new RunHistoryResponse(rows.Take(20).ToArray(), page, rows.Count > 20);
     }
 
-    public async Task<object> GroupsAsync(int page = 1)
+    public async Task<object> GroupsAsync(int page = 1, string? province = null)
     {
         page = Math.Clamp(page, 1, 10000);
-        var rows = await db.FacebookGroups.AsNoTracking().OrderBy(g => g.Name).ThenBy(g => g.Id)
+        province = string.IsNullOrWhiteSpace(province) ? null : province.Trim();
+        var provinces = await db.FacebookGroups.AsNoTracking().Where(g => g.Province != null)
+            .Select(g => g.Province!).Distinct().OrderBy(p => p).ToListAsync();
+        var groupQuery = db.FacebookGroups.AsNoTracking()
+            .Where(g => province == null || (province == "__none__" ? g.Province == null : g.Province == province));
+        var rows = await groupQuery.OrderBy(g => g.Name).ThenBy(g => g.Id)
             .Skip((page - 1) * 20).Take(21).Select(g => new {
-                g.Id, g.Name, g.CanonicalUrl, g.LastSuccessfulScrapedAt,
+                g.Id, g.Name, g.CanonicalUrl, g.Province, g.LastSuccessfulScrapedAt,
                 JobCount = db.JobPosts.Count(j => j.FacebookGroupId == g.Id),
                 LastFetchedCount = db.ScrapeRuns.Where(r => r.FacebookGroupId == g.Id && r.Status == ScrapeRunStatus.Complete)
                     .OrderByDescending(r => r.CompletedAt).Select(r => (int?)r.FetchedCount).FirstOrDefault()
             }).ToListAsync();
-        return new { Groups = rows.Take(20), Page = page, HasMore = rows.Count > 20 };
+        return new { Groups = rows.Take(20), Page = page, HasMore = rows.Count > 20, Provinces = provinces };
     }
 
     public async Task<JobSearchResponse> ReadAsync(SearchCriteriaDto criteria)
@@ -336,6 +341,12 @@ public sealed class JobCatalogService(AppDbContext db, IAmazonSQS sqs, IServiceP
                     ExternalGroupId = slug.All(char.IsDigit) ? slug : null, CreatedAt = now };
                 db.FacebookGroups.Add(group);
             }
+            if (GroupNameResolver.NeedsName(group.Name, group.ExternalGroupId))
+            {
+                var resolved = await GroupNameResolver.ResolveAsync(group.CanonicalUrl);
+                if (resolved != null) group.Name = resolved;
+            }
+            group.Province ??= GroupProvinceInference.Infer(group.Name);
             criteria.FacebookGroupId = group.Id;
             scope = "facebook:" + group.Id;
         }

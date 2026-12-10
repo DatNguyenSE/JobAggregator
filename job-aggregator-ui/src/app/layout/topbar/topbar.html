@@ -24,8 +24,13 @@
   <div class="actions">
     <app-theme-toggle />
     <app-notifications />
-    <a routerLink="/account" class="avatar" aria-label="Tài khoản" title="Tài khoản">{{
-      initials
-    }}</a>
+    <a routerLink="/account" class="avatar-link" aria-label="Tài khoản" title="Tài khoản">
+      <app-user-avatar
+        [name]="displayName"
+        [src]="auth.user()?.avatarUrl"
+        [pro]="auth.isPro()"
+        [size]="40"
+      />
+    </a>
   </div>
 </header>

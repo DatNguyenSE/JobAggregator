@@ -7,9 +7,7 @@
   </nav>
 
   @if (loading()) {
-    <div class="state" role="status">
-      <span class="spinner" aria-hidden="true"></span> Đang tải thông tin việc làm…
-    </div>
+    <app-logo-loader label="Đang tải thông tin việc làm" [size]="64" />
   } @else if (error() === 'notFound') {
     <div class="state" role="alert">
       <h1>Không tìm thấy tin này</h1>

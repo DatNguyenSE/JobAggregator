@@ -67,7 +67,7 @@
       </fieldset>
     </form>
   } @else if (!failed) {
-    <p class="status" role="status">Đang tải…</p>
+    <app-logo-loader />
   } @else {
     <button type="button" class="secondary-btn" (click)="load()">Thử lại</button>
   }

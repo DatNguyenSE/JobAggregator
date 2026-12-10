@@ -21,6 +21,7 @@ internal sealed class Vieclam24hScrapeWorkflow(AppDbContext db, IJobRepository r
         public int ItemsRead { get; set; }
         public int SkippedExpired { get; set; }
         public int SkippedExperience { get; set; }
+        public int SkippedOutOfCriteria { get; set; }
         public int PagesRead { get; set; }
         public string? Hint { get; set; }
     }
@@ -48,6 +49,7 @@ internal sealed class Vieclam24hScrapeWorkflow(AppDbContext db, IJobRepository r
                 ItemsRead = payload.ItemsRead,
                 SkippedExpired = payload.SkippedExpired,
                 SkippedExperience = payload.SkippedExperience,
+                SkippedOutOfCriteria = payload.SkippedOutOfCriteria,
                 PagesRead = payload.PagesRead
             });
             run.StopReason = string.IsNullOrWhiteSpace(payload.Hint) ? null : payload.Hint;

@@ -67,10 +67,17 @@ export class JobService {
     });
   }
 
-  getGroups(page = 1): Observable<{ groups: FacebookGroup[]; page: number; hasMore: boolean }> {
-    return this.http.get<{ groups: FacebookGroup[]; page: number; hasMore: boolean }>(
-      `${this.apiUrl}/facebook-groups?page=${page}`,
-    );
+  getGroups(
+    page = 1,
+    province = '',
+  ): Observable<{ groups: FacebookGroup[]; page: number; hasMore: boolean; provinces?: string[] }> {
+    const query = province ? `&province=${encodeURIComponent(province)}` : '';
+    return this.http.get<{
+      groups: FacebookGroup[];
+      page: number;
+      hasMore: boolean;
+      provinces?: string[];
+    }>(`${this.apiUrl}/facebook-groups?page=${page}${query}`);
   }
 
   // --- Dedicated Vieclam24h Endpoints ---

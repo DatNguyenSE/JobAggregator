@@ -6,6 +6,9 @@ import { JobWorkspaceFacade } from './job-workspace.facade';
 
 export type ScraperTab = 'vieclam24h' | 'facebook';
 
+/** Giá trị gửi lên API để lọc các nhóm chưa xác định được khu vực. */
+export const NO_PROVINCE = '__none__';
+
 export interface JobSessionCallbacks {
   onStateChange?: () => void;
   onScrapeResponse?: () => void;
@@ -27,6 +30,8 @@ export class JobSearchSession implements OnDestroy {
   selectedGroup?: FacebookGroup;
   groupPage = 1;
   groupsHaveMore = false;
+  groupProvince = '';
+  groupProvinces: string[] = [];
   groupsLoading = false;
   groupMessage = '';
 
@@ -104,14 +109,23 @@ export class JobSearchSession implements OnDestroy {
     this.runJobs = [];
   }
 
+  filterGroupsByProvince(province: string): void {
+    this.groupProvince = province;
+    this.loadGroups(1);
+  }
+
   loadGroups(page = 1): void {
     this.groupsLoading = true;
     this.groupMessage = '';
     this.groupsSubscription?.unsubscribe();
-    this.groupsSubscription = this.jobService.getGroups(page).subscribe({
+    this.groupsSubscription = this.jobService.getGroups(page, this.groupProvince).subscribe({
       next: (result) => {
         if (this.destroyed) return;
         this.groups = result.groups;
+        this.groupProvinces = result.provinces ?? [];
+        if (this.groupProvince && !this.groupProvinces.includes(this.groupProvince) && this.groupProvince !== NO_PROVINCE) {
+          this.groupProvince = '';
+        }
         this.groupPage = result.page;
         this.groupsHaveMore = result.hasMore;
         this.groupsLoading = false;

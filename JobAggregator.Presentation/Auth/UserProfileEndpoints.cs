@@ -1,4 +1,3 @@
-using JobAggregator.BusinessLogic.Services;
 using JobAggregator.DataAccess.Data;
 using JobAggregator.DataAccess.Entities;
 using Microsoft.EntityFrameworkCore;
@@ -24,7 +23,8 @@ internal static class UserProfileEndpoints
         if (account is null) return Results.Forbid();
         return Results.Ok(new
         {
-            canEdit = ProAccess.Active(account.Subscription, DateTime.UtcNow),
+            // Every active account keeps a profile. Only job matching, not the profile itself, needs Pro.
+            canEdit = true,
             profile = await db.UserProfiles.AsNoTracking().SingleOrDefaultAsync(row => row.AppUserId == account.Id, ct)
         });
     }
@@ -34,8 +34,7 @@ internal static class UserProfileEndpoints
     {
         var account = await ResolveAccountAsync(context, db, ct);
         var now = DateTime.UtcNow;
-        if (account is null || !ProAccess.Active(account.Subscription, now))
-            return Results.Json(new { message = "Bạn cần gói Pro còn hiệu lực để chỉnh sửa hồ sơ." }, statusCode: 403);
+        if (account is null) return Results.Forbid();
 
         input = input with
         {
@@ -64,15 +63,14 @@ internal static class UserProfileEndpoints
         return Results.Ok(new { canEdit = true, profile });
     }
 
-    private sealed record Account(Guid Id, UserSubscription? Subscription);
+    private sealed record Account(Guid Id);
 
     private static Task<Account?> ResolveAccountAsync(HttpContext context, AppDbContext db, CancellationToken ct)
     {
         var sub = context.User.FindFirst("sub")?.Value;
         return db.AppUsers.AsNoTracking()
             .Where(user => user.CognitoSub == sub && user.Status == AppUserStatus.Active)
-            .Select(user => new Account(user.Id,
-                db.UserSubscriptions.FirstOrDefault(subscription => subscription.AppUserId == user.Id)))
+            .Select(user => new Account(user.Id))
             .SingleOrDefaultAsync(ct);
     }
 

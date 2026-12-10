@@ -14,6 +14,7 @@ using JobAggregator.DataAccess.Repositories;
 if (args.Contains("--history")) { await HistoryChecks.RunAsync(); return; }
 if (args.Contains("--pro")) { await ProChecks.RunAsync(); return; }
 if (args.Contains("--catalog")) { await CatalogChecks.RunAsync(); return; }
+if (args.Contains("--levels")) { await LevelFilterChecks.RunAsync(); return; }
 if (args.Length is 2 or 3 && args[0] == "--replay")
 {
 
@@ -102,6 +103,11 @@ var emptyBatch = JsonSerializer.Deserialize<FacebookPostBatch>(
 Check(emptyBatch.Posts.Count == 0 && emptyHandler.Runs == 1, "Empty group feed finishes without starting a second run");
 var post = batchResult.Posts[0];
 Check(post.ExternalId == "123" && !post.SourceUrl.Contains('?'), "Stable ID and canonical URL");
+Check(JobAggregator.BusinessLogic.Services.Scraping.GroupProvinceInference.Infer("Việc Làm Vinhomes Grand Park Quận 9 , Thủ Đức") == "TP.HCM", "Group province from name: Thủ Đức");
+Check(JobAggregator.BusinessLogic.Services.Scraping.GroupProvinceInference.Infer("Việc làm Hà Nội 24h") == "Hà Nội", "Group province from name: Hà Nội");
+Check(JobAggregator.BusinessLogic.Services.Scraping.GroupProvinceInference.Infer("Nhóm tuyển dụng toàn quốc") == null, "Group province unknown stays null");
+Check(JobAggregator.BusinessLogic.Services.Scraping.GroupNameResolver.ParseTitle("<html><title>Việc Làm &amp; Nhà Trọ</title>") == "Việc Làm & Nhà Trọ", "Group name parsed from title");
+Check(JobAggregator.BusinessLogic.Services.Scraping.GroupNameResolver.ParseTitle("<title>Facebook</title>") == null, "Generic Facebook title is ignored");
 Check(post.ImageUrls.Count == 1 && post.ImageUrls[0].EndsWith("banner.jpg"), "Only post media, no avatars");
 Check(FacebookJobExtractor.NeedsVision(post), "Short text with image uses Vision");
 Check(FacebookJobExtractor.NeedsVision(new() { ImageUrls = post.ImageUrls }), "Image-only uses Vision");

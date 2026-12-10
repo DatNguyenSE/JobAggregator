@@ -240,6 +240,10 @@ namespace JobAggregator.DataAccess.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<string>("Province")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
                     b.HasKey("Id");
 
                     b.HasIndex("CanonicalUrl")
@@ -247,6 +251,8 @@ namespace JobAggregator.DataAccess.Migrations
 
                     b.HasIndex("ExternalGroupId")
                         .IsUnique();
+
+                    b.HasIndex("Province");
 
                     b.ToTable("FacebookGroups");
                 });

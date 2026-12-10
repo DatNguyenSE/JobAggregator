@@ -4,6 +4,7 @@ import { CompanyAvatarComponent } from '../../../../shared/components/company-av
 import { IconComponent } from '../../../../shared/components/icon/icon';
 import { JobPost } from '../../models/job.model';
 import { describeExpiry, formatSalary } from '../../utils/job-format';
+import { primaryOccupation } from '../../utils/job-occupation';
 
 interface JobDetailItem {
   label: string;
@@ -27,6 +28,11 @@ export class JobCardComponent {
     return formatSalary(this.job().salaryInfo);
   }
 
+  /** A single industry tag: the label closest in meaning to the title and roles. */
+  get occupation(): string | null {
+    const j = this.job();
+    return primaryOccupation(j.occupations, [j.title, ...(j.roles ?? [])]);
+  }
   get expiry() {
     return describeExpiry(this.job().expiresAt, this.job().expiryIsEstimated);
   }

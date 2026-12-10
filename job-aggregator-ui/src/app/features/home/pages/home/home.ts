@@ -4,8 +4,15 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { AuthService } from '../../../../core/auth/services/auth.service';
 import { IconComponent } from '../../../../shared/components/icon/icon';
+import {
+  RangeFilterComponent,
+  describeRange,
+} from '../../../../shared/components/range-filter/range-filter';
+import {
+  SelectFilterComponent,
+  SelectOption,
+} from '../../../../shared/components/select-filter/select-filter';
 import { JobTileComponent } from '../../../jobs/components/job-tile/job-tile';
-import { ExperienceFilterComponent } from '../../../jobs/components/experience-filter/experience-filter';
 import {
   EXPERIENCE_LEVEL_LABELS,
   ExperienceLevel,
@@ -25,7 +32,13 @@ const PAGE_SIZE = 24;
 /** Home: browse the stored job catalog as cards. Reads PostgreSQL only; never starts a scrape. */
 @Component({
   selector: 'app-home',
-  imports: [ExperienceFilterComponent, IconComponent, JobTileComponent, RouterLink],
+  imports: [
+    IconComponent,
+    JobTileComponent,
+    RangeFilterComponent,
+    RouterLink,
+    SelectFilterComponent,
+  ],
   templateUrl: './home.html',
   styleUrl: './home.scss',
 })
@@ -70,6 +83,51 @@ export class HomePage {
   readonly loading = signal(false);
   readonly error = signal('');
 
+  readonly occupationOptions = computed<SelectOption[]>(() =>
+    this.occupations().map((row) => ({ value: row.name, label: row.name, count: row.count })),
+  );
+  readonly groupOptions = computed<SelectOption[]>(() =>
+    this.groups().map((group) => ({ value: group.id, label: group.name, count: group.jobCount })),
+  );
+  /** One removable chip per filter the user has turned on (job type and group are not listed). */
+  readonly activeFilters = computed(() => {
+    const rows: { key: string; label: string; remove: () => void }[] = [];
+    if (this.keyword()) {
+      rows.push({
+        key: 'keyword',
+        label: `Từ khóa: ${this.keyword()}`,
+        remove: () => this.clearKeyword(),
+      });
+    }
+    if (this.occupation()) {
+      rows.push({
+        key: 'occupation',
+        label: `Ngành: ${this.occupation()}`,
+        remove: () => this.setOccupation(null),
+      });
+    }
+    const experience = describeRange(this.experienceOptions, this.experienceLevels());
+    if (experience) {
+      rows.push({
+        key: 'experience',
+        label: `Kinh nghiệm: ${experience}`,
+        remove: () => this.setExperienceLevels([]),
+      });
+    }
+    const seniority = describeRange(this.seniorityOptions, this.seniorityLevels());
+    if (seniority) {
+      rows.push({
+        key: 'seniority',
+        label: `Cấp bậc: ${seniority}`,
+        remove: () => this.setSeniorityLevels([]),
+      });
+    }
+    return rows;
+  });
+  /** True while an experience or seniority filter is on. */
+  readonly levelFilterOn = computed(
+    () => this.experienceLevels().length > 0 || this.seniorityLevels().length > 0,
+  );
   readonly canScrape = computed(() => this.auth.isAdmin() || this.auth.user()?.canScrape === true);
   readonly sourceLabel = computed(() =>
     this.source() === 'facebook' ? 'Nhóm Facebook' : 'Vieclam24h',
@@ -130,6 +188,16 @@ export class HomePage {
     this.reload();
   }
 
+  /** Turns off every filter in the chip row with a single request. */
+  clearFilters(): void {
+    const hadKeyword = this.keyword() !== '';
+    this.occupation.set(null);
+    this.experienceLevels.set([]);
+    this.seniorityLevels.set([]);
+    // Dropping the ?q= param reloads the list by itself.
+    if (hadKeyword) this.clearKeyword();
+    else this.reload();
+  }
   /** The keyword comes from the top bar search (?q=); clearing it drops the query param. */
   clearKeyword(): void {
     void this.router.navigate(['/'], { queryParams: {} });

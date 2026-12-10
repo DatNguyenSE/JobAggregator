@@ -27,7 +27,7 @@
 
   <section aria-label="Kết quả" [attr.aria-busy]="loading()">
     @if (loading()) {
-      <p class="feedback" role="status">Đang tải danh sách…</p>
+      <app-logo-loader label="Đang tải danh sách" />
     } @else if (error()) {
       <div class="feedback" role="alert">
         {{ error() }} <button type="button" (click)="load()">Thử lại</button>

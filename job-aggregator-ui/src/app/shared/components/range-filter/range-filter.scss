@@ -1,0 +1,119 @@
+$dot: 14px;
+$row: 38px;
+
+.steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    position: relative;
+  }
+
+  // The line from this step's dot down to the next one.
+  li:not(:last-child)::before {
+    content: '';
+    position: absolute;
+    top: calc(#{$row} / 2 + #{$dot} / 2);
+    bottom: calc(#{$row} / -2 + #{$dot} / 2);
+    left: calc(10px + #{$dot} / 2 - 1px);
+    z-index: 1;
+    width: 2px;
+    background: var(--border-color);
+    transition: background 0.15s ease;
+  }
+
+  li.linked::before {
+    background: var(--primary-color);
+  }
+}
+
+.step {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+  width: 100%;
+  height: $row;
+  padding: 0 12px 0 10px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-main);
+  font: inherit;
+  font-size: 0.86rem;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--surface-alt);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: -2px;
+  }
+
+  &.in-range {
+    color: var(--primary-color);
+    font-weight: 600;
+  }
+}
+
+.dot {
+  position: relative;
+  z-index: 2;
+  flex: none;
+  box-sizing: border-box;
+  width: $dot;
+  height: $dot;
+  border: 2px solid var(--border-strong);
+  border-radius: 50%;
+  background: var(--surface-color);
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.in-range .dot {
+  border-color: var(--primary-color);
+  background: var(--primary-color);
+}
+
+.foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 6px;
+  padding: 8px 10px 2px;
+  border-top: 1px solid var(--border-color);
+}
+
+.hint {
+  color: var(--text-faint);
+  font-size: 0.76rem;
+}
+
+.reset {
+  padding: 2px 6px;
+  border: 0;
+  background: transparent;
+  color: var(--primary-color);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dot,
+  .steps li::before {
+    transition: none;
+  }
+}

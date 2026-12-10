@@ -205,6 +205,7 @@ export interface FacebookGroup {
   id: string;
   name: string;
   canonicalUrl: string;
+  province?: string | null;
   jobCount: number;
   lastSuccessfulScrapedAt?: string;
   lastFetchedCount?: number;
