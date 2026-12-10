@@ -119,8 +119,8 @@ Giá trị mặc định lấy từ `PlanPolicy` của gói Pro. Admin sửa đ�
 ### 3.7 Hồ sơ tìm việc (PROFILE)
 | Mã | Yêu cầu |
 | :--- | :--- |
-| PROFILE-01 | Mỗi tài khoản có tối đa một `UserProfile`: nghề mong muốn, kỹ năng, kinh nghiệm, khu vực, ca làm, khoảng lương. |
-| PROFILE-02 | `GET /api/account/profile` đọc hồ sơ của chính mình. `PUT` lưu hồ sơ cho mọi tài khoản đang hoạt động (Free và Pro). Chỉ việc gợi ý tin theo hồ sơ dành riêng cho Pro. |
+| PROFILE-01 | Mỗi tài khoản có tối đa một `UserProfile`: nhiều nghề mong muốn (chọn từ danh mục ngành, lưu vào `DesiredJobTitle` nối bằng "; "), kỹ năng, tỉnh/thành (quận/huyện là tùy chọn), ca làm, khoảng lương. Không còn trường kinh nghiệm và không có trường bắt buộc. |
+| PROFILE-02 | `GET /api/account/profile` đọc hồ sơ của chính mình. `PUT` lưu hồ sơ cho mọi tài khoản đang hoạt động (Free và Pro). "Lọc theo hồ sơ" ở trang chủ dùng cho mọi tài khoản: người dùng bật/tắt từng tham số (nghề: khớp bất kỳ; kỹ năng: khớp bất kỳ cụm; khu vực; ca làm: chỉ loại tin ghi rõ giờ/ngày không hợp; lương: so khoảng cùng kỳ, không đọc được thì giữ tin). Việc cào nền theo hồ sơ dành riêng cho Pro (chưa làm, xem `.kiro/specs/profile-background-scrape/tasks.md`). |
 | PROFILE-03 | Backend khởi tạo hồ sơ rỗng khi `GET /api/me` nếu chưa có. |
 | PROFILE-04 | Dữ liệu không hợp lệ bị chặn ở API. |
 
@@ -256,7 +256,7 @@ Xem [Chạy local](operations/local-development.md) và [Hướng dẫn phát h�
 | `/scrape/facebook`, `/scrape/vieclam24h` (`/scrape` và `/jobs` chuyển hướng về Vieclam24h) | Tìm kiếm và cào, mỗi đường dẫn chỉ hiện một nguồn. Mục "Cào dữ liệu" ở thanh bên mở hai lựa chọn Facebook và Vieclam24h | Đăng nhập (cào cần Pro) |
 | `/my-scraped-jobs` | Tin tôi đã cào | Đăng nhập |
 | `/history` | Lịch sử cào và xử lý lại | Đăng nhập |
-| `/profile` | Hồ sơ tìm việc: trang riêng, có vòng tiến độ, thẻ nhóm theo mục (công việc, khu vực và ca làm, mức lương) và cột tóm tắt. Mọi tài khoản đều nhập và lưu được; nút "Xem tin phù hợp" chỉ hiện cho Pro. `/account/profile` chuyển hướng về đây | Đăng nhập |`n| `/usage`, `/usage/history` | Lượt còn lại và lịch sử sử dụng. Hai trang dùng chung một khung (tiêu đề, huy hiệu gói và thanh chuyển tab). `/account/usage` và `/account/usage/history` chuyển hướng về đây | Đăng nhập |`n| `/account` | Cài đặt (bảo mật, liên kết Google). Trang riêng, không còn thanh tab | Đăng nhập |
+| `/profile` | Hồ sơ tìm việc: trang riêng, có vòng tiến độ, thẻ nhóm theo mục (công việc, khu vực và ca làm, mức lương) và cột tóm tắt. Mọi tài khoản đều nhập và lưu được; nút "Lọc theo hồ sơ của tôi" mở trang chủ với bộ lọc hồ sơ cho mọi tài khoản. `/account/profile` chuyển hướng về đây | Đăng nhập |`n| `/usage`, `/usage/history` | Lượt còn lại và lịch sử sử dụng. Hai trang dùng chung một khung (tiêu đề, huy hiệu gói và thanh chuyển tab). `/account/usage` và `/account/usage/history` chuyển hướng về đây | Đăng nhập |`n| `/account` | Cài đặt (bảo mật, liên kết Google). Trang riêng, không còn thanh tab | Đăng nhập |
 | `/account/link` | Hoàn tất liên kết Google | Đăng nhập |
 | `/admin` (`users`, `sources`, `settings`) | Quản trị | Admin |
 | `/login`, `/register`, `/auth/callback` | Xác thực | Công khai |

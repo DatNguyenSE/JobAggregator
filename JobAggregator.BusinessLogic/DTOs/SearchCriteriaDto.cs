@@ -26,5 +26,16 @@ namespace JobAggregator.BusinessLogic.DTOs
         // Stored-job search only: an occupation label from OccupationCatalog, and whether to also return expired jobs.
         public string? Occupation { get; set; }
         public bool IncludeExpired { get; set; }
+        // Profile filter ("Lọc theo hồ sơ"): every field is optional and applied on its own. Empty means not applied.
+        /// <summary>Any-of occupation labels (OccupationCatalog)</summary>
+        public string[] Occupations { get; set; } = Array.Empty<string>();
+        /// <summary>Any-of skills, matched as phrases in the title, roles, requirements and description</summary>
+        public string[] Skills { get; set; } = Array.Empty<string>();
+        /// <summary>Wanted shifts: morning, afternoon, evening, weekend, flexible</summary>
+        public string[] Shifts { get; set; } = Array.Empty<string>();
+        public long? SalaryMinVnd { get; set; }
+        public long? SalaryMaxVnd { get; set; }
+        /// <summary>month or hour; the salary is only compared with jobs quoted per the same period</summary>
+        public string? SalaryPeriod { get; set; }
     }
 }

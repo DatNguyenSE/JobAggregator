@@ -1,34 +1,29 @@
-import { HttpClient } from '@angular/common/http';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { AuthService } from '../../../../core/auth/services/auth.service';
-import { API_BASE_URL } from '../../../../core/config/api.config';
 import { AppError } from '../../../../core/errors/app-error';
 import { IconComponent } from '../../../../shared/components/icon/icon';
 import { LogoLoaderComponent } from '../../../../shared/components/logo-loader/logo-loader';
 import { UserAvatarComponent } from '../../../../shared/components/user-avatar/user-avatar';
 import { foldText } from '../../../../shared/utils/text';
 import { LOCATIONS } from '../../../jobs/data/locations';
+import { OccupationPickerComponent } from '../../components/occupation-picker/occupation-picker';
+import { ProfileResponse, ProfileService, toPayload } from '../../services/profile.service';
 import {
   ProfilePayload,
   completeness,
-  describeExperience,
   describeSalary,
   formatVnd,
+  hasProfileData,
   joinList,
   splitList,
-  toTotalMonths,
-  toYearsMonths,
 } from '../../utils/profile-form';
+import { SHIFT_OPTIONS } from '../../utils/shifts';
 
-type ProfileResponse = {
-  profile: { [K in keyof ProfilePayload]: ProfilePayload[K] | null } | null;
-};
-
-const SHIFT_PRESETS = ['Ca sáng', 'Ca chiều', 'Ca tối', 'Cuối tuần', 'Linh hoạt'];
+const SHIFT_PRESETS: string[] = SHIFT_OPTIONS.map((option) => option.label);
 const SKILL_SUGGESTIONS = [
   'Giao tiếp tốt',
   'Làm việc nhóm',
@@ -43,18 +38,27 @@ const SKILL_MAX_LENGTH = 40;
 /** Ring geometry: 2 * pi * r for r = 34. */
 const RING_LENGTH = 213.63;
 
-/** The user's job-search profile. It is the input for suggesting jobs that fit the person. */
+/**
+ * The user's job-search profile. Nothing is required. It feeds the home page's "Lọc theo hồ sơ", which
+ * can switch each part on or off, so a part left empty here is simply not used there.
+ */
 @Component({
   selector: 'app-profile',
-  imports: [FormsModule, IconComponent, LogoLoaderComponent, RouterLink, UserAvatarComponent],
+  imports: [
+    FormsModule,
+    IconComponent,
+    LogoLoaderComponent,
+    OccupationPickerComponent,
+    RouterLink,
+    UserAvatarComponent,
+  ],
   templateUrl: './profile.html',
   styleUrl: './profile.scss',
 })
 export class ProfilePage {
-  private readonly http = inject(HttpClient);
+  private readonly profiles = inject(ProfileService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly auth = inject(AuthService);
-  private readonly url = inject(API_BASE_URL) + 'account/profile';
   private savedTimer?: ReturnType<typeof setTimeout>;
   private lastResponse: ProfileResponse | null = null;
 
@@ -64,16 +68,18 @@ export class ProfilePage {
   readonly error = signal('');
   readonly saved = signal(false);
   readonly problems = signal<Record<string, string[]>>({});
+  /** Every occupation label the form can offer, from the server. */
+  readonly occupationCatalog = signal<string[]>([]);
 
   // Form fields. Each is a signal so the summary, the progress ring and "unsaved" follow every keystroke.
-  readonly title = signal('');
+  readonly occupations = signal<string[]>([]);
   readonly skills = signal<string[]>([]);
   readonly skillDraft = signal('');
-  readonly years = signal<number | null>(null);
-  readonly months = signal<number | null>(null);
   readonly shifts = signal<string[]>([]);
   readonly province = signal('');
   readonly district = signal('');
+  /** The district box stays hidden until the user asks for it, or the profile already has one. */
+  readonly showDistrict = signal(false);
   readonly salaryMin = signal<number | null>(null);
   readonly salaryMax = signal<number | null>(null);
   readonly salaryPeriod = signal('');
@@ -81,11 +87,10 @@ export class ProfilePage {
   private readonly snapshot = signal('');
 
   readonly payload = computed<ProfilePayload>(() => ({
-    desiredJobTitle: this.title().trim(),
+    desiredOccupations: this.occupations(),
     skills: joinList(this.skills()),
-    experienceMonths: toTotalMonths(this.years(), this.months()),
     province: this.province(),
-    district: this.district(),
+    district: this.province() ? this.district() : '',
     preferredShifts: joinList(this.shifts()),
     salaryMinVnd: this.salaryMin(),
     salaryMaxVnd: this.salaryMax(),
@@ -99,19 +104,18 @@ export class ProfilePage {
   readonly ringLength = RING_LENGTH;
   readonly formatVnd = formatVnd;
 
-  readonly experienceText = computed(() => describeExperience(this.payload().experienceMonths));
   readonly salaryText = computed(() =>
     describeSalary(this.salaryMin(), this.salaryMax(), this.salaryPeriod()),
   );
   readonly areaText = computed(() =>
-    [this.district(), this.province()].filter((part) => part !== '').join(', '),
+    [this.payload().district, this.province()].filter((part) => part !== '').join(', '),
   );
 
   readonly name = computed(() => this.auth.user()?.displayName?.trim() || 'Hồ sơ của bạn');
   readonly avatarUrl = computed(() => this.auth.user()?.avatarUrl ?? '');
-  readonly avatarName = computed(() => this.auth.user()?.displayName || this.auth.email() || '');
-  /** Job matching is a Pro feature. Everyone can fill in and save the profile. */
+  /** Pro accounts get a glowing ring on the avatar. It does not limit anything on this page. */
   readonly isPro = this.auth.isPro;
+  readonly avatarName = computed(() => this.auth.user()?.displayName || this.auth.email() || '');
 
   readonly shiftOptions = computed(() => {
     const extra = this.shifts().filter((shift) => !SHIFT_PRESETS.includes(shift));
@@ -143,8 +147,8 @@ export class ProfilePage {
   load(): void {
     this.busy.set(true);
     this.error.set('');
-    this.http
-      .get<ProfileResponse>(this.url)
+    this.profiles
+      .load()
       .pipe(
         takeUntilDestroyed(this.destroyRef),
         finalize(() => this.busy.set(false)),
@@ -161,8 +165,8 @@ export class ProfilePage {
     this.saved.set(false);
     this.error.set('');
     this.problems.set({});
-    this.http
-      .put<ProfileResponse>(this.url, this.payload())
+    this.profiles
+      .save(this.payload())
       .pipe(
         takeUntilDestroyed(this.destroyRef),
         finalize(() => this.busy.set(false)),
@@ -246,6 +250,12 @@ export class ProfilePage {
   setProvince(value: string): void {
     this.province.set(value);
     this.district.set('');
+    if (!value) this.showDistrict.set(false);
+  }
+
+  removeDistrict(): void {
+    this.district.set('');
+    this.showDistrict.set(false);
   }
 
   setSalary(bound: 'min' | 'max', value: number | null): void {
@@ -255,25 +265,24 @@ export class ProfilePage {
   }
 
   private apply(response: ProfileResponse): void {
-    const profile = response.profile;
-    const { years, months } = toYearsMonths(profile?.experienceMonths ?? null);
-    this.title.set(profile?.desiredJobTitle ?? '');
-    this.skills.set(splitList(profile?.skills));
+    const profile = toPayload(response.profile);
+    this.occupationCatalog.set(response.occupationCatalog ?? []);
+    this.occupations.set(profile.desiredOccupations);
+    this.skills.set(splitList(profile.skills));
     this.skillDraft.set('');
-    this.years.set(years);
-    this.months.set(months);
     // Stored shifts may be free text from before; known ones snap to the preset spelling.
     this.shifts.set(
-      splitList(profile?.preferredShifts).map(
+      splitList(profile.preferredShifts).map(
         (shift) => SHIFT_PRESETS.find((preset) => foldText(preset) === foldText(shift)) ?? shift,
       ),
     );
-    this.province.set(profile?.province ?? '');
-    this.district.set(profile?.district ?? '');
-    this.salaryMin.set(profile?.salaryMinVnd ?? null);
-    this.salaryMax.set(profile?.salaryMaxVnd ?? null);
-    this.salaryPeriod.set(profile?.salaryPeriod ?? '');
-    this.hasProfile.set(!!profile?.desiredJobTitle);
+    this.province.set(profile.province);
+    this.district.set(profile.district);
+    this.showDistrict.set(profile.district !== '');
+    this.salaryMin.set(profile.salaryMinVnd);
+    this.salaryMax.set(profile.salaryMaxVnd);
+    this.salaryPeriod.set(profile.salaryPeriod);
+    this.hasProfile.set(hasProfileData(profile));
     this.lastResponse = response;
     this.snapshot.set(JSON.stringify(this.payload()));
     this.loaded.set(true);

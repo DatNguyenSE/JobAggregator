@@ -15,6 +15,8 @@ public class FacebookSearchDto
     /// </summary>
     public string Keyword { get; set; } = string.Empty;
 
+    /// <summary>Địa điểm làm việc (Tỉnh / Thành phố), bỏ trống = không lọc</summary>
+    public string Location { get; set; } = string.Empty;
     /// <summary>
     /// Trang hiện tại (Mặc định 1)
     /// </summary>
@@ -41,16 +43,34 @@ public class FacebookSearchDto
     /// <summary>Lọc theo cấp bậc (bỏ trống = không lọc)</summary>
     public string[] SeniorityLevels { get; set; } = Array.Empty<string>();
 
+    /// <summary>Lọc theo hồ sơ: một trong các nhãn nghề (bỏ trống = không lọc)</summary>
+    public string[] Occupations { get; set; } = Array.Empty<string>();
+    /// <summary>Lọc theo hồ sơ: bất kỳ kỹ năng nào xuất hiện trong tin (bỏ trống = không lọc)</summary>
+    public string[] Skills { get; set; } = Array.Empty<string>();
+    /// <summary>Lọc theo hồ sơ: ca làm mong muốn (morning, afternoon, evening, weekend, flexible)</summary>
+    public string[] Shifts { get; set; } = Array.Empty<string>();
+    /// <summary>Lọc theo hồ sơ: khoảng lương mong muốn tính bằng VNĐ</summary>
+    public long? SalaryMinVnd { get; set; }
+    public long? SalaryMaxVnd { get; set; }
+    /// <summary>month hoặc hour</summary>
+    public string? SalaryPeriod { get; set; }
     public SearchCriteriaDto ToSearchCriteria() => new()
     {
         Sources = new[] { "facebook" },
         FacebookGroupId = FacebookGroupId,
         Keyword = Keyword,
+        Location = Location,
         Page = Page,
         PageSize = PageSize,
         Occupation = Occupation,
         ExperienceLevels = ExperienceLevels ?? Array.Empty<string>(),
         SeniorityLevels = SeniorityLevels ?? Array.Empty<string>(),
+        Occupations = Occupations ?? Array.Empty<string>(),
+        Skills = Skills ?? Array.Empty<string>(),
+        Shifts = Shifts ?? Array.Empty<string>(),
+        SalaryMinVnd = SalaryMinVnd,
+        SalaryMaxVnd = SalaryMaxVnd,
+        SalaryPeriod = SalaryPeriod,
         IncludeExpired = IncludeExpired
     };
 }

@@ -24,8 +24,8 @@
             <p class="eyebrow">Hồ sơ tìm việc</p>
             <h1>{{ name() }}</h1>
             <p class="lead">
-              Cho GomViec biết bạn muốn làm gì và ở đâu. Hồ sơ càng đầy đủ, gợi ý việc làm càng sát
-              với bạn.
+              Cho GomViec biết bạn muốn làm gì và ở đâu. Hồ sơ càng đầy đủ, nút "Lọc theo hồ sơ"
+              càng sát với bạn.
             </p>
           </div>
         </div>
@@ -59,24 +59,14 @@
         } @else {
           <p class="missing done">
             <app-icon name="checkCircle" [size]="15" />
-            {{ isPro() ? 'Hồ sơ đã đầy đủ. Bạn sẽ nhận được gợi ý sát nhất.' : 'Hồ sơ đã đầy đủ.' }}
+            Hồ sơ đã đầy đủ. Lọc theo hồ sơ sẽ cho kết quả sát nhất.
           </p>
         }
-        @if (isPro()) {
-          @if (hasProfile() && !dirty()) {
-            <a class="btn primary" routerLink="/" [queryParams]="{ q: title().trim() }">
-              <app-icon name="searchSparkle" [size]="16" />
-              Xem tin phù hợp
-            </a>
-          }
-        } @else {
-          <p class="pro-note">
-            <app-icon name="crown" [size]="16" />
-            <span>
-              Gợi ý việc làm theo hồ sơ dành cho gói <strong>Pro</strong>. Hồ sơ của bạn vẫn được
-              lưu lại.
-            </span>
-          </p>
+        @if (hasProfile() && !dirty()) {
+          <a class="btn primary" routerLink="/" [queryParams]="{ profile: 1 }">
+            <app-icon name="searchSparkle" [size]="16" />
+            Lọc theo hồ sơ của tôi
+          </a>
         }
       </footer>
     </header>
@@ -97,28 +87,26 @@
               <span class="badge"><app-icon name="briefcase" [size]="18" /></span>
               <div>
                 <h2>Công việc mong muốn</h2>
-                <p>Nghề bạn muốn làm, kỹ năng và kinh nghiệm đã có.</p>
+                <p>Ngành bạn muốn làm và những kỹ năng bạn có.</p>
               </div>
             </header>
 
             <div class="fields">
-              <label class="field wide">
-                <span class="label">Nghề mong muốn <em class="req">Bắt buộc</em></span>
-                <input
-                  class="control"
-                  type="text"
-                  name="desiredJobTitle"
-                  [ngModel]="title()"
-                  (ngModelChange)="title.set($event)"
-                  required
-                  maxlength="150"
-                  placeholder="Ví dụ: Nhân viên pha chế"
-                  autocomplete="off"
+              <div class="field wide" role="group" aria-labelledby="occupations-label">
+                <span class="label" id="occupations-label">Ngành nghề mong muốn</span>
+                <app-occupation-picker
+                  [options]="occupationCatalog()"
+                  [selected]="occupations()"
+                  (selectedChange)="occupations.set($event)"
+                  [invalid]="!!problems()['desiredOccupations']?.[0]"
                 />
-                @if (problems()['desiredJobTitle']?.[0]; as message) {
+                <span class="help">
+                  Chọn nhiều ngành. "Lọc theo hồ sơ" sẽ hiện tin thuộc bất kỳ ngành nào bạn chọn.
+                </span>
+                @if (problems()['desiredOccupations']?.[0]; as message) {
                   <span class="problem">{{ message }}</span>
                 }
-              </label>
+              </div>
 
               <div class="field wide" role="group" aria-labelledby="skills-label">
                 <span class="label" id="skills-label">Kỹ năng</span>
@@ -164,52 +152,6 @@
                   <span class="problem">{{ message }}</span>
                 }
               </div>
-
-              <div class="field wide" role="group" aria-labelledby="exp-label">
-                <span class="label" id="exp-label">Kinh nghiệm</span>
-                <div class="pair">
-                  <label class="unit">
-                    <input
-                      class="control"
-                      type="number"
-                      name="years"
-                      [ngModel]="years()"
-                      (ngModelChange)="years.set($event)"
-                      min="0"
-                      max="60"
-                      step="1"
-                      placeholder="0"
-                      aria-label="Số năm kinh nghiệm"
-                    />
-                    <span class="unit-text">năm</span>
-                  </label>
-                  <label class="unit">
-                    <input
-                      class="control"
-                      type="number"
-                      name="months"
-                      [ngModel]="months()"
-                      (ngModelChange)="months.set($event)"
-                      min="0"
-                      max="11"
-                      step="1"
-                      placeholder="0"
-                      aria-label="Số tháng kinh nghiệm"
-                    />
-                    <span class="unit-text">tháng</span>
-                  </label>
-                </div>
-                <span class="help">
-                  {{
-                    payload().experienceMonths === null
-                      ? 'Bỏ trống nếu bạn chưa có kinh nghiệm.'
-                      : experienceText() || 'Chưa có kinh nghiệm.'
-                  }}
-                </span>
-                @if (problems()['experienceMonths']?.[0]; as message) {
-                  <span class="problem">{{ message }}</span>
-                }
-              </div>
             </div>
           </section>
 
@@ -242,24 +184,37 @@
                 }
               </label>
 
-              <label class="field">
-                <span class="label">Quận / Huyện <em class="opt">Không bắt buộc</em></span>
-                <select
-                  class="control"
-                  name="district"
-                  [ngModel]="district()"
-                  (ngModelChange)="district.set($event)"
-                  [disabled]="!province()"
-                >
-                  <option value="">Tất cả quận / huyện</option>
-                  @for (name of districtOptions(); track name) {
-                    <option [value]="name">{{ name }}</option>
-                  }
-                </select>
-                @if (problems()['district']?.[0]; as message) {
-                  <span class="problem">{{ message }}</span>
+              @if (province()) {
+                @if (showDistrict()) {
+                  <div class="field">
+                    <div class="label-row">
+                      <label class="label" for="district-select">Quận / Huyện</label>
+                      <button type="button" class="link-btn" (click)="removeDistrict()">Bỏ</button>
+                    </div>
+                    <select
+                      id="district-select"
+                      class="control"
+                      name="district"
+                      [ngModel]="district()"
+                      (ngModelChange)="district.set($event)"
+                    >
+                      <option value="">Tất cả quận / huyện</option>
+                      @for (name of districtOptions(); track name) {
+                        <option [value]="name">{{ name }}</option>
+                      }
+                    </select>
+                    @if (problems()['district']?.[0]; as message) {
+                      <span class="problem">{{ message }}</span>
+                    }
+                  </div>
+                } @else {
+                  <div class="field add-district">
+                    <button type="button" class="link-btn" (click)="showDistrict.set(true)">
+                      <app-icon name="plus" [size]="14" /> Thêm quận / huyện
+                    </button>
+                  </div>
                 }
-              </label>
+              }
 
               <div class="field wide" role="group" aria-labelledby="shift-label">
                 <span class="label" id="shift-label">Ca làm mong muốn</span>
@@ -379,8 +334,18 @@
             <h2>Hồ sơ của bạn</h2>
             <dl>
               <div class="row">
-                <dt><app-icon name="briefcase" [size]="14" /> Nghề</dt>
-                <dd [class.empty]="!title().trim()">{{ title().trim() || 'Chưa nhập' }}</dd>
+                <dt><app-icon name="briefcase" [size]="14" /> Ngành nghề</dt>
+                <dd [class.empty]="!occupations().length">
+                  @if (occupations().length) {
+                    <span class="mini-tags">
+                      @for (label of occupations(); track label) {
+                        <span class="mini-tag">{{ label }}</span>
+                      }
+                    </span>
+                  } @else {
+                    Chưa chọn
+                  }
+                </dd>
               </div>
               <div class="row">
                 <dt><app-icon name="tag" [size]="14" /> Kỹ năng</dt>
@@ -397,16 +362,6 @@
                   } @else {
                     Chưa nhập
                   }
-                </dd>
-              </div>
-              <div class="row">
-                <dt><app-icon name="sliders" [size]="14" /> Kinh nghiệm</dt>
-                <dd [class.empty]="payload().experienceMonths === null">
-                  {{
-                    payload().experienceMonths === null
-                      ? 'Chưa nhập'
-                      : experienceText() || 'Chưa có kinh nghiệm'
-                  }}
                 </dd>
               </div>
               <div class="row">
@@ -427,8 +382,8 @@
           </div>
           <p class="privacy">
             <app-icon name="lock" [size]="14" />
-            Chỉ bạn nhìn thấy hồ sơ này. GomViec dùng nó để gợi ý việc làm, không chia sẻ cho nhà
-            tuyển dụng.
+            Chỉ bạn nhìn thấy hồ sơ này. GomViec dùng nó để lọc việc làm cho bạn, không chia sẻ cho
+            nhà tuyển dụng.
           </p>
         </aside>
       </div>

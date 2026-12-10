@@ -1,14 +1,22 @@
+using JobAggregator.BusinessLogic.Services.Scrapers;
 using JobAggregator.DataAccess.Data;
 using JobAggregator.DataAccess.Entities;
 using Microsoft.EntityFrameworkCore;
 
 namespace JobAggregator.Presentation.Auth;
 
+/// <summary>
+/// The job-search profile. Every active account can read and save it. It feeds the home page's "Lọc theo hồ sơ".
+/// Desired occupations are catalog labels (OccupationCatalog). They are stored in the existing DesiredJobTitle
+/// column, joined by "; ", so no migration is needed.
+/// </summary>
 internal static class UserProfileEndpoints
 {
-    internal sealed record ProfileInput(string? DesiredJobTitle, string? Skills, int? ExperienceMonths,
-        string? Province, string? District, string? PreferredShifts, long? SalaryMinVnd,
-        long? SalaryMaxVnd, string? SalaryPeriod);
+    private const int MaxOccupations = 10;
+    private const string OccupationSeparator = "; ";
+
+    internal sealed record ProfileInput(string[]? DesiredOccupations, string? Skills, string? Province,
+        string? District, string? PreferredShifts, long? SalaryMinVnd, long? SalaryMaxVnd, string? SalaryPeriod);
 
     public static void MapUserProfile(this WebApplication app)
     {
@@ -21,12 +29,8 @@ internal static class UserProfileEndpoints
     {
         var account = await ResolveAccountAsync(context, db, ct);
         if (account is null) return Results.Forbid();
-        return Results.Ok(new
-        {
-            // Every active account keeps a profile. Only job matching, not the profile itself, needs Pro.
-            canEdit = true,
-            profile = await db.UserProfiles.AsNoTracking().SingleOrDefaultAsync(row => row.AppUserId == account.Id, ct)
-        });
+        var row = await db.UserProfiles.AsNoTracking().SingleOrDefaultAsync(r => r.AppUserId == account.Id, ct);
+        return Results.Ok(Response(row));
     }
 
     private static async Task<IResult> SaveAsync(ProfileInput input, HttpContext context, AppDbContext db,
@@ -38,18 +42,19 @@ internal static class UserProfileEndpoints
 
         input = input with
         {
-            DesiredJobTitle = Trim(input.DesiredJobTitle), Skills = Trim(input.Skills),
-            Province = Trim(input.Province), District = Trim(input.District),
+            Skills = Trim(input.Skills), Province = Trim(input.Province), District = Trim(input.District),
             PreferredShifts = Trim(input.PreferredShifts), SalaryPeriod = Trim(input.SalaryPeriod)
         };
-        var errors = Validate(input);
+        var errors = Validate(input, out var occupations);
         if (errors.Count > 0) return Results.ValidationProblem(errors);
+        var occupationText = string.Join(OccupationSeparator, occupations);
 
+        // ExperienceMonths is no longer part of the profile, so it is cleared.
         await db.Database.ExecuteSqlInterpolatedAsync($"""
             INSERT INTO "UserProfiles"
                 ("AppUserId", "DesiredJobTitle", "Skills", "ExperienceMonths", "Province", "District",
                  "PreferredShifts", "SalaryMinVnd", "SalaryMaxVnd", "SalaryPeriod", "CreatedAt", "UpdatedAt")
-            VALUES ({account.Id}, {input.DesiredJobTitle}, {input.Skills}, {input.ExperienceMonths},
+            VALUES ({account.Id}, {occupationText}, {input.Skills}, {(int?)null},
                 {input.Province}, {input.District}, {input.PreferredShifts}, {input.SalaryMinVnd},
                 {input.SalaryMaxVnd}, {input.SalaryPeriod}, {now}, {now})
             ON CONFLICT ("AppUserId") DO UPDATE SET
@@ -59,9 +64,27 @@ internal static class UserProfileEndpoints
                 "SalaryMinVnd" = EXCLUDED."SalaryMinVnd", "SalaryMaxVnd" = EXCLUDED."SalaryMaxVnd",
                 "SalaryPeriod" = EXCLUDED."SalaryPeriod", "UpdatedAt" = EXCLUDED."UpdatedAt"
             """, ct);
-        var profile = await db.UserProfiles.AsNoTracking().SingleAsync(row => row.AppUserId == account.Id, ct);
-        return Results.Ok(new { canEdit = true, profile });
+        var row = await db.UserProfiles.AsNoTracking().SingleAsync(r => r.AppUserId == account.Id, ct);
+        return Results.Ok(Response(row));
     }
+
+    /// <summary>The profile plus the occupation labels the form can offer (the catch-all "Nghề nghiệp khác" is left out).</summary>
+    private static object Response(UserProfile? row) => new
+    {
+        canEdit = true,
+        occupationCatalog = OccupationCatalog.Names.Where(name => name != OccupationCatalog.Fallback).ToArray(),
+        profile = row is null ? null : new
+        {
+            desiredOccupations = SplitOccupations(row.DesiredJobTitle),
+            row.Skills, row.Province, row.District, row.PreferredShifts,
+            row.SalaryMinVnd, row.SalaryMaxVnd, row.SalaryPeriod
+        }
+    };
+
+    /// <summary>Catalog labels stored in the column. Free text saved before occupations became a list is dropped.</summary>
+    private static string[] SplitOccupations(string? stored) =>
+        (stored ?? "").Split(';', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
+            .Select(OccupationCatalog.Canonicalize).OfType<string>().Distinct().ToArray();
 
     private sealed record Account(Guid Id);
 
@@ -76,16 +99,20 @@ internal static class UserProfileEndpoints
 
     private static string? Trim(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
-    private static Dictionary<string, string[]> Validate(ProfileInput input)
+    private static Dictionary<string, string[]> Validate(ProfileInput input, out string[] occupations)
     {
         var errors = new Dictionary<string, string[]>();
-        if (input.DesiredJobTitle is null) errors["desiredJobTitle"] = ["Nhập nghề mong muốn."];
-        CheckLength("desiredJobTitle", input.DesiredJobTitle, 150);
+        var chosen = (input.DesiredOccupations ?? []).Where(label => !string.IsNullOrWhiteSpace(label)).ToArray();
+        var canonical = chosen.Select(OccupationCatalog.Canonicalize).ToArray();
+        if (canonical.Any(label => label is null))
+            errors["desiredOccupations"] = ["Có ngành nghề không hợp lệ."];
+        else if (canonical.Distinct().Count() > MaxOccupations)
+            errors["desiredOccupations"] = [$"Chọn tối đa {MaxOccupations} ngành."];
+        occupations = canonical.OfType<string>().Distinct().ToArray();
         CheckLength("skills", input.Skills, 500);
         CheckLength("province", input.Province, 100);
         CheckLength("district", input.District, 100);
         CheckLength("preferredShifts", input.PreferredShifts, 150);
-        if (input.ExperienceMonths < 0) errors["experienceMonths"] = ["Số tháng kinh nghiệm phải từ 0 trở lên."];
         if (input.SalaryMinVnd is < 0 or > 1_000_000_000) errors["salaryMinVnd"] = ["Nhập mức lương từ 0 đến 1 tỷ đồng."];
         if (input.SalaryMaxVnd is < 0 or > 1_000_000_000) errors["salaryMaxVnd"] = ["Nhập mức lương từ 0 đến 1 tỷ đồng."];
         if (input.SalaryMinVnd > input.SalaryMaxVnd) errors["salaryMaxVnd"] = ["Lương tối đa phải bằng hoặc lớn hơn lương tối thiểu."];

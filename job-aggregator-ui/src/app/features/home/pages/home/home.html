@@ -10,15 +10,30 @@
         }
       </p>
     </div>
-    @if (canScrape()) {
-      <a routerLink="/scrape" class="cta">
-        <app-icon name="searchSparkle" [size]="16" />
-        Cào tin mới
-      </a>
-    }
+    <div class="actions">
+      <button type="button" class="cta ghost" (click)="filterByMyProfile()">
+        <app-icon name="sliders" [size]="16" />
+        Lọc theo hồ sơ của tôi
+      </button>
+      @if (canScrape()) {
+        <a routerLink="/scrape" class="cta">
+          <app-icon name="searchSparkle" [size]="16" />
+          Cào tin mới
+        </a>
+      }
+    </div>
   </header>
 
   <div class="tabs" role="tablist" aria-label="Nguồn việc làm">
+    <button
+      type="button"
+      role="tab"
+      [attr.aria-selected]="source() === 'all'"
+      [class.active]="source() === 'all'"
+      (click)="setSource('all')"
+    >
+      Tất cả
+    </button>
     <button
       type="button"
       role="tab"
@@ -53,13 +68,14 @@
           </button>
         }
       </div>
-    } @else if (groups().length) {
+    } @else if (source() === 'facebook' && groups().length) {
       <app-select-filter
         label="Nhóm"
+        allLabel="Tất cả nhóm"
         [options]="groupOptions()"
         [searchable]="groups().length > 6"
         [selected]="groupId()"
-        (selectedChange)="$event && setGroup($event)"
+        (selectedChange)="setGroup($event)"
       />
     }
     @if (occupations().length) {
@@ -84,6 +100,56 @@
       [selected]="seniorityLevels()"
       (selectedChange)="setSeniorityLevels($event)"
     />
+    <app-filter-popover #profilePopover label="Lọc theo hồ sơ" [summary]="profileSummary()">
+      <div class="profile-filter">
+        @if (!profileLoaded()) {
+          <p class="pf-note">Đang tải hồ sơ…</p>
+        } @else if (!profileRows().length) {
+          <p class="pf-note">Hồ sơ của bạn còn trống nên chưa có gì để lọc.</p>
+          <a class="pf-link" routerLink="/profile">Điền hồ sơ</a>
+        } @else {
+          <p class="pf-note">Chọn những phần dùng để lọc:</p>
+          <ul class="pf-list">
+            @for (row of profileRows(); track row.param) {
+              <li>
+                <label class="pf-row" [class.disabled]="isProfileParamDisabled(row.param)">
+                  <input
+                    type="checkbox"
+                    [checked]="profileDraft().has(row.param)"
+                    [disabled]="isProfileParamDisabled(row.param)"
+                    (change)="toggleProfileParam(row.param)"
+                  />
+                  <span class="pf-text">
+                    <strong>{{ row.label }}</strong>
+                    <small>{{ row.value }}</small>
+                  </span>
+                </label>
+              </li>
+            }
+          </ul>
+          <div class="pf-actions">
+            <a class="pf-link" routerLink="/profile">Sửa hồ sơ</a>
+            @if (profileOn()) {
+              <button
+                type="button"
+                class="pf-btn"
+                (click)="clearProfileFilter(); profilePopover.close(true)"
+              >
+                Tắt lọc
+              </button>
+            }
+            <button
+              type="button"
+              class="pf-btn primary"
+              [disabled]="!profileDraft().size"
+              (click)="applyProfileFilter(); profilePopover.close(true)"
+            >
+              Áp dụng
+            </button>
+          </div>
+        }
+      </div>
+    </app-filter-popover>
     <label class="toggle">
       <input
         #expiredToggle
@@ -148,6 +214,12 @@
         @if (levelFilterOn()) {
           <p class="hint">
             Nhiều tin không ghi rõ kinh nghiệm hoặc cấp bậc nên không hiện khi lọc theo hai mục này.
+          </p>
+        }
+        @if (profileOn()) {
+          <p class="hint">
+            Thử bỏ bớt một mục trong "Lọc theo hồ sơ", ví dụ kỹ năng hoặc ngành nghề, để thấy nhiều
+            tin hơn.
           </p>
         }
         @if (canScrape()) {

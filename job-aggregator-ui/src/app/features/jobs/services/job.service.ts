@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, of } from 'rxjs';
+import { Observable } from 'rxjs';
 
 import { API_BASE_URL } from '../../../core/config/api.config';
 import {
@@ -19,13 +19,27 @@ import {
 } from '../models/job.model';
 
 /** Experience/seniority filters, only present when non-empty. */
+/** The optional filters a stored-job search can carry. A key is sent only when it has a value. */
 function levelFields(criteria: SearchCriteriaDto): {
   experienceLevels?: string[];
   seniorityLevels?: string[];
+  occupations?: string[];
+  skills?: string[];
+  shifts?: string[];
+  salaryMinVnd?: number;
+  salaryMaxVnd?: number;
+  salaryPeriod?: string;
 } {
+  const hasSalary = criteria.SalaryMinVnd !== undefined || criteria.SalaryMaxVnd !== undefined;
   return {
     ...(criteria.ExperienceLevels?.length ? { experienceLevels: criteria.ExperienceLevels } : {}),
     ...(criteria.SeniorityLevels?.length ? { seniorityLevels: criteria.SeniorityLevels } : {}),
+    ...(criteria.Occupations?.length ? { occupations: criteria.Occupations } : {}),
+    ...(criteria.Skills?.length ? { skills: criteria.Skills } : {}),
+    ...(criteria.Shifts?.length ? { shifts: criteria.Shifts } : {}),
+    ...(criteria.SalaryMinVnd !== undefined ? { salaryMinVnd: criteria.SalaryMinVnd } : {}),
+    ...(criteria.SalaryMaxVnd !== undefined ? { salaryMaxVnd: criteria.SalaryMaxVnd } : {}),
+    ...(hasSalary && criteria.SalaryPeriod ? { salaryPeriod: criteria.SalaryPeriod } : {}),
   };
 }
 
@@ -58,7 +72,7 @@ export class JobService {
 
   /** The most common occupation labels among a source's stored jobs, for the filter chips. */
   getTopOccupations(
-    source: 'vieclam24h' | 'facebook',
+    source: 'all' | 'vieclam24h' | 'facebook',
     includeExpired = false,
     take = 12,
   ): Observable<OccupationCount[]> {
@@ -104,7 +118,9 @@ export class JobService {
 
   // --- Unified / Legacy Endpoints (Tự động điều phối theo Source hoặc dùng legacy) ---
   searchJobs(criteria: SearchCriteriaDto): Observable<JobSearchResponse> {
-    const source = criteria.Sources?.[0]?.toLowerCase();
+    // Several sources (the "Tất cả" tab) only work on the shared route, which reads them together.
+    const source =
+      criteria.Sources?.length === 1 ? criteria.Sources[0].toLowerCase() : undefined;
     if (source === 'vieclam24h') {
       return this.searchVieclam24h({
         keyword: criteria.Keyword,
@@ -118,21 +134,12 @@ export class JobService {
       });
     }
     if (source === 'facebook') {
-      if (!criteria.FacebookGroupId) {
-        return of({
-          requestId: null,
-          jobs: [],
-          requestedCount: criteria.PageSize || 20,
-          missingCount: 0,
-          status: 'complete' as const,
-          page: criteria.Page || 1,
-          hasMore: false,
-          isScraping: false,
-        });
-      }
+      // No group picked = every group, which only the shared search route reads.
+      if (!criteria.FacebookGroupId) return this.http.post<JobSearchResponse>(`/search`, criteria);
       return this.searchFacebook({
         facebookGroupId: criteria.FacebookGroupId,
         keyword: criteria.Keyword,
+        location: criteria.Location,
         page: criteria.Page,
         pageSize: criteria.PageSize,
         occupation: criteria.Occupation,
@@ -165,7 +172,9 @@ export class JobService {
           facebookGroupUrl: criteria.FacebookGroupUrl,
           facebookSearchKeyword: criteria.FacebookSearchKeyword,
           maxJobs: criteria.MaxJobs,
-          ...(criteria.FacebookViewOption ? { facebookViewOption: criteria.FacebookViewOption } : {}),
+          ...(criteria.FacebookViewOption
+            ? { facebookViewOption: criteria.FacebookViewOption }
+            : {}),
           ...(criteria.FacebookFreshnessDays != null
             ? { facebookFreshnessDays: criteria.FacebookFreshnessDays }
             : {}),

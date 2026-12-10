@@ -2,18 +2,16 @@ import {
   ProfilePayload,
   compactVnd,
   completeness,
-  describeExperience,
   describeSalary,
   formatVnd,
+  hasProfileData,
   splitList,
-  toTotalMonths,
-  toYearsMonths,
 } from './profile-form';
+import { shiftCodes } from './shifts';
 
 const EMPTY: ProfilePayload = {
-  desiredJobTitle: '',
+  desiredOccupations: [],
   skills: '',
-  experienceMonths: null,
   province: '',
   district: '',
   preferredShifts: '',
@@ -41,29 +39,6 @@ describe('splitList', () => {
   });
 });
 
-describe('experience', () => {
-  it('converts between months and years plus months', () => {
-    expect(toTotalMonths(2, 3)).toBe(27);
-    expect(toTotalMonths(null, 8)).toBe(8);
-    expect(toTotalMonths(1, null)).toBe(12);
-    expect(toTotalMonths(null, null)).toBeNull();
-    expect(toYearsMonths(27)).toEqual({ years: 2, months: 3 });
-    expect(toYearsMonths(null)).toEqual({ years: null, months: null });
-  });
-
-  it('ignores negative numbers', () => {
-    expect(toTotalMonths(-3, 2)).toBe(2);
-  });
-
-  it('describes the total in words', () => {
-    expect(describeExperience(27)).toBe('2 năm 3 tháng');
-    expect(describeExperience(8)).toBe('8 tháng');
-    expect(describeExperience(36)).toBe('3 năm');
-    expect(describeExperience(0)).toBe('');
-    expect(describeExperience(null)).toBe('');
-  });
-});
-
 describe('salary', () => {
   it('writes an amount in full', () => {
     expect(formatVnd(8_000_000).replace(/\s/g, ' ')).toBe('8.000.000 ₫');
@@ -85,36 +60,44 @@ describe('salary', () => {
   });
 });
 
+describe('shiftCodes', () => {
+  it('maps stored labels to API codes and skips old free text', () => {
+    expect(shiftCodes(['Ca sáng', 'Cuối tuần', 'Giờ hành chính'])).toEqual(['morning', 'weekend']);
+    expect(shiftCodes(['Ca sáng', 'Ca sáng'])).toEqual(['morning']);
+    expect(shiftCodes([])).toEqual([]);
+  });
+});
+
+describe('hasProfileData', () => {
+  it('is false for an empty profile and true when anything is filled', () => {
+    expect(hasProfileData(EMPTY)).toBe(false);
+    expect(hasProfileData({ ...EMPTY, desiredOccupations: ['Marketing'] })).toBe(true);
+    expect(hasProfileData({ ...EMPTY, salaryMaxVnd: 10_000_000 })).toBe(true);
+    expect(hasProfileData({ ...EMPTY, district: 'Quận 1' })).toBe(false);
+  });
+});
+
 describe('completeness', () => {
   it('is empty for a new profile and lists everything missing', () => {
     const result = completeness(EMPTY);
     expect(result.percent).toBe(0);
-    expect(result.missing).toEqual([
-      'Nghề mong muốn',
-      'Kỹ năng',
-      'Kinh nghiệm',
-      'Ca làm',
-      'Khu vực',
-      'Mức lương',
-    ]);
+    expect(result.missing).toEqual(['Ngành nghề', 'Kỹ năng', 'Khu vực', 'Ca làm', 'Mức lương']);
   });
 
   it('adds up the filled parts', () => {
     const result = completeness({
       ...EMPTY,
-      desiredJobTitle: 'Pha chế',
+      desiredOccupations: ['Marketing', 'IT Phần mềm'],
       province: 'Hà Nội',
-      experienceMonths: 0,
     });
-    expect(result.percent).toBe(60);
+    expect(result.percent).toBe(55);
     expect(result.missing).toEqual(['Kỹ năng', 'Ca làm', 'Mức lương']);
   });
 
   it('reaches 100 when everything is set', () => {
     const result = completeness({
-      desiredJobTitle: 'Pha chế',
+      desiredOccupations: ['Marketing'],
       skills: 'Giao tiếp',
-      experienceMonths: 12,
       province: 'Hà Nội',
       district: '',
       preferredShifts: 'Ca sáng',
