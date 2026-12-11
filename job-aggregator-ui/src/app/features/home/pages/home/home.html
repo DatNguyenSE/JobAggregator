@@ -94,12 +94,24 @@
       [selected]="experienceLevels()"
       (selectedChange)="setExperienceLevels($event)"
     />
-    <app-range-filter
-      label="Cấp bậc"
-      [options]="seniorityOptions"
-      [selected]="seniorityLevels()"
-      (selectedChange)="setSeniorityLevels($event)"
+    <app-select-filter
+      label="Tỉnh / thành"
+      allLabel="Tất cả tỉnh / thành"
+      [options]="provinceOptions"
+      [searchable]="true"
+      [selected]="province()"
+      (selectedChange)="setProvince($event)"
     />
+    @if (province() && districtOptions().length) {
+      <app-select-filter
+        label="Quận / huyện"
+        allLabel="Tất cả quận / huyện"
+        [options]="districtOptions()"
+        [searchable]="districtOptions().length > 6"
+        [selected]="district()"
+        (selectedChange)="setDistrict($event)"
+      />
+    }
     <app-filter-popover #profilePopover label="Lọc theo hồ sơ" [summary]="profileSummary()">
       <div class="profile-filter">
         @if (!profileLoaded()) {
@@ -213,7 +225,7 @@
         }
         @if (levelFilterOn()) {
           <p class="hint">
-            Nhiều tin không ghi rõ kinh nghiệm hoặc cấp bậc nên không hiện khi lọc theo hai mục này.
+            Nhiều tin không ghi rõ kinh nghiệm nên không hiện khi lọc theo mục này.
           </p>
         }
         @if (profileOn()) {
