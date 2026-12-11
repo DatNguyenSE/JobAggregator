@@ -125,6 +125,18 @@ static class ProfileFilterChecks
         Check(In("An Giang", Job("Rạch Giá")), "Province: the new province includes the old one merged into it");
         Check(!In("Hà Nội", Job(null, "Đà Nẵng", "12 Hai Bà Trưng, Đà Nẵng")), "Province: a street name in another tagged province does not match");
         Check(!In("Kiên Giang", Job("Quận 1, TP.HCM")), "Province: another province does not match");
+        var tagged = Job("Rạch Giá, Kiên Giang", "Kiên Giang");
+        tagged.Locations.First().District = "Rạch Giá";
+        Check(In("Rạch Giá, Kiên Giang", tagged), "District: structured province and district match");
+        Check(In("Rạch Giá, Kiên Giang", Job("Trung tâm Rạch Giá")), "District: the district named in the text matches");
+        Check(In("Rạch Giá, Kiên Giang", Job(null, "Kiên Giang", "Phường An Hòa, TP. Rạch Giá, Tỉnh Kiên Giang")), "District: the district in the address matches");
+        Check(In("Rạch Giá, An Giang", Job(null, "An Giang", "Lê Hồng Phong, Rạch Giá, An Giang (Kiên Giang cũ)")),
+            "District: the district under the merged province matches");
+        Check(!In("Hà Tiên, Kiên Giang", Job("Trung tâm Rạch Giá")), "District: another district of the province does not match");
+        Check(!In("Rạch Giá, Kiên Giang", Job(null, "Đà Nẵng", "12 Rạch Giá, Đà Nẵng")), "District: the name in another province does not match");
+        Check(In("Quận 1, TP.HCM", Job("Quận 1, TP.HCM")), "District: Quận 1 matches itself");
+        Check(!In("Quận 1, TP.HCM", Job("Quận 10, TP.HCM")), "District: Quận 1 does not match Quận 10");
+        Check(!In("Quận 1, TP.HCM", Job("Số 1 Lê Lợi, TP.HCM")), "District: a house number is not Quận 1");
     }
 
     static void Catalog()
