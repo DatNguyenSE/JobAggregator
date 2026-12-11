@@ -135,7 +135,9 @@ export class JobService {
     }
     if (source === 'facebook') {
       // No group picked = every group, which only the shared search route reads.
-      if (!criteria.FacebookGroupId) return this.http.post<JobSearchResponse>(`/search`, criteria);
+      if (!criteria.FacebookGroupId) {
+        return this.http.post<JobSearchResponse>(`${this.apiUrl}/search`, criteria);
+      }
       return this.searchFacebook({
         facebookGroupId: criteria.FacebookGroupId,
         keyword: criteria.Keyword,
