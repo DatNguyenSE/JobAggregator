@@ -19,6 +19,7 @@ static class ProfileFilterChecks
         Shifts();
         Salary();
         Provinces();
+        Catalog();
         Translation();
         Console.WriteLine($"{checks} profile filter checks passed.");
         return Task.CompletedTask;
@@ -124,6 +125,20 @@ static class ProfileFilterChecks
         Check(In("An Giang", Job("Rạch Giá")), "Province: the new province includes the old one merged into it");
         Check(!In("Hà Nội", Job(null, "Đà Nẵng", "12 Hai Bà Trưng, Đà Nẵng")), "Province: a street name in another tagged province does not match");
         Check(!In("Kiên Giang", Job("Quận 1, TP.HCM")), "Province: another province does not match");
+    }
+
+    static void Catalog()
+    {
+        // The single location list (locations.json) behind the scraper ids, filters and group guesses.
+        var catalog = JobAggregator.DataAccess.Locations.LocationCatalog.Provinces;
+        Check(catalog.Count == 65 && catalog.Sum(p => p.Districts.Length) == 707, "Catalog: 65 provinces and 707 districts load");
+        Check(catalog.SelectMany(p => p.Districts).All(d => d.Path.EndsWith($"-d{d.Vieclam24hId}.html")), "Catalog: every district path ends with its id");
+        Check(JobAggregator.DataAccess.Locations.LocationCatalog.Vieclam24hProvinceIds["Sài Gòn"] == 122, "Catalog: aliases map to the Vieclam24h id");
+        Check(JobAggregator.DataAccess.Locations.LocationCatalog.Vieclam24hDistrictPaths["Rạch Giá"].Single() == "viec-lam-thanh-pho-rach-gia-kien-giang-d362.html",
+            "Catalog: district name gives its URL path");
+        Check(JobAggregator.BusinessLogic.Services.Scraping.GroupProvinceInference.Infer("Việc làm Vĩnh Long") == "Vĩnh Long",
+            "Catalog: the longer group alias wins (Vĩnh Long is not Nghệ An)");
+        Check(JobAggregator.BusinessLogic.Services.Scraping.GroupProvinceInference.Infer("Việc làm Vinh Nghệ An") == "Nghệ An", "Catalog: Vinh still means Nghệ An");
     }
 
     static void Translation()

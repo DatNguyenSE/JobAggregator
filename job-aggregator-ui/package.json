@@ -9,6 +9,7 @@
     "test": "ng test",
     "format": "prettier --write \"src/**/*.{ts,html,scss}\"",
     "format:check": "prettier --check \"src/**/*.{ts,html,scss}\"",
+    "gen:locations": "node scripts/gen-locations.mjs && prettier --write src/app/features/jobs/data/locations.ts",
     "lint": "eslint \"src/**/*.{ts,html}\" --max-warnings=0"
   },
   "prettier": {

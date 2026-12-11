@@ -1,4 +1,5 @@
 using JobAggregator.DataAccess.Entities;
+using JobAggregator.DataAccess.Locations;
 using System.Linq.Expressions;
 using System.Text.RegularExpressions;
 
@@ -6,15 +7,8 @@ namespace JobAggregator.DataAccess.Repositories;
 
 public static class JobSearchQuery
 {
-    // Gom các cách viết phổ biến của tỉnh/thành để input khớp dữ liệu nguồn.
-    public static string[] ProvinceAliases(string province)
-    {
-        var name = province.Trim().ToLowerInvariant();
-        if (new[] { "tp.hcm", "tp hcm", "hcm", "hồ chí minh", "tp hồ chí minh", "thành phố hồ chí minh", "ho chi minh" }.Contains(name))
-            return new[] { "tp.hcm", "tp hcm", "hcm", "hồ chí minh", "tp hồ chí minh", "thành phố hồ chí minh", "ho chi minh" };
-        return new[] { name, "tỉnh " + name, "thành phố " + name };
-    }
-
+    // Gom các cách viết phổ biến của tỉnh/thành để input khớp dữ liệu nguồn (xem LocationCatalog).
+    public static string[] ProvinceAliases(string province) => LocationCatalog.MatchNames(province);
     // occupation: an exact (already canonical) catalog label.
     // activeAt: hide jobs whose application deadline is before this instant.
     public static IQueryable<JobPost> Apply(IQueryable<JobPost> jobs, string keyword, string location,
@@ -43,9 +37,9 @@ public static class JobSearchQuery
                 // Province only. Match the structured province (and old provinces merged into it in 2025), or,
                 // when the post is not tagged with another province, any place name of the area in its address
                 // text: Facebook posts often say only "Rạch Giá" or "An Giang (Kiên Giang cũ)".
-                var areaNames = ProvinceAreas.Area(parts[0]).SelectMany(ProvinceAliases).Distinct().ToArray();
-                var others = ProvinceAreas.OtherProvinces(parts[0]);
-                var terms = ProvinceAreas.Terms(parts[0]);
+                var areaNames = LocationCatalog.Area(parts[0]).SelectMany(ProvinceAliases).Distinct().ToArray();
+                var others = LocationCatalog.OtherProvinces(parts[0]);
+                var terms = LocationCatalog.Terms(parts[0]);
                 jobs = jobs.Where(j => j.Locations.Any(l => areaNames.Contains((l.Province ?? "").ToLower())) ||
                     (!j.Locations.Any(l => others.Contains((l.Province ?? "").ToLower())) &&
                      (j.Locations.Any(l => terms.Any(t => ((l.Province ?? "") + " " + (l.District ?? "") + " " + (l.ExactAddress ?? "")).ToLower().Contains(t))) ||
