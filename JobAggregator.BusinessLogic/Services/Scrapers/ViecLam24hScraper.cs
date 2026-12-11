@@ -7,6 +7,7 @@ using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using System.Linq;
 using JobAggregator.BusinessLogic.DTOs;
+using JobAggregator.DataAccess.Locations;
 
 namespace JobAggregator.BusinessLogic.Services.Scrapers
 {
@@ -94,16 +95,16 @@ namespace JobAggregator.BusinessLogic.Services.Scrapers
 
             // Tìm province ID
             int provinceId = 0;
-            if (LocationIdLookup.ProvinceNameToId.TryGetValue(provincePart, out var pid))
+            if (LocationCatalog.Vieclam24hProvinceIds.TryGetValue(provincePart, out var pid))
                 provinceId = pid;
             else
             {
                 var cleanProvince = Regex.Replace(provincePart, @"^(?:Thành phố|Tỉnh|TP\.?)\s*", "", RegexOptions.IgnoreCase).Trim();
-                if (LocationIdLookup.ProvinceNameToId.TryGetValue(cleanProvince, out var cpid))
+                if (LocationCatalog.Vieclam24hProvinceIds.TryGetValue(cleanProvince, out var cpid))
                     provinceId = cpid;
                 else
                 {
-                    foreach (var kv in LocationIdLookup.ProvinceNameToId)
+                    foreach (var kv in LocationCatalog.Vieclam24hProvinceIds)
                     {
                         if (provincePart.Contains(kv.Key, System.StringComparison.OrdinalIgnoreCase) ||
                             kv.Key.Contains(provincePart, System.StringComparison.OrdinalIgnoreCase) ||
@@ -120,8 +121,8 @@ namespace JobAggregator.BusinessLogic.Services.Scrapers
                 var provinceSlug = GetProvinceSlug(provinceId);
                 var districtName = Regex.Replace(districtPart, @"^(?:Thành phố|Thị xã|Huyện|Quận)\s+", "", RegexOptions.IgnoreCase).Trim();
                 
-                var candidatePaths = LocationIdLookup.DistrictNameToUrlPath[districtPart]
-                    .Concat(LocationIdLookup.DistrictNameToUrlPath[districtName]);
+                var candidatePaths = LocationCatalog.Vieclam24hDistrictPaths[districtPart]
+                    .Concat(LocationCatalog.Vieclam24hDistrictPaths[districtName]);
 
                 if (!string.IsNullOrEmpty(provinceSlug))
                 {
@@ -150,7 +151,7 @@ namespace JobAggregator.BusinessLogic.Services.Scrapers
 
         private static string GetProvinceSlug(int provinceId)
         {
-            var kv = LocationIdLookup.ProvinceNameToId.FirstOrDefault(entry => entry.Value == provinceId);
+            var kv = LocationCatalog.Vieclam24hProvinceIds.FirstOrDefault(entry => entry.Value == provinceId);
             var name = kv.Key ?? "";
             if (string.IsNullOrEmpty(name)) return "";
             if (ProvinceSlugMap.TryGetValue(name, out var slug)) return slug;
@@ -276,11 +277,11 @@ namespace JobAggregator.BusinessLogic.Services.Scrapers
                                         
                                         if (place.TryGetProperty("province_id", out var provIdProp) && int.TryParse(provIdProp.ToString(), out int pId))
                                         {
-                                            if (LocationDictionary.Provinces.TryGetValue(pId, out var pName)) provName = pName;
+                                            if (LocationCatalog.ProvinceNameById.TryGetValue(pId, out var pName)) provName = pName;
                                         }
                                         if (place.TryGetProperty("district_id", out var distIdProp) && int.TryParse(distIdProp.ToString(), out int dId))
                                         {
-                                            if (LocationDictionary.Districts.TryGetValue(dId, out var dName)) distName = dName;
+                                            if (LocationCatalog.DistrictNameById.TryGetValue(dId, out var dName)) distName = dName;
                                         }
                                         if (place.TryGetProperty("address", out var placeAddr))
                                         {
