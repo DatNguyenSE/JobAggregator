@@ -28,153 +28,123 @@
       "districts": [
         {
           "name": "Ba Đình",
-          "vieclam24hId": 232,
-          "path": "viec-lam-quan-ba-dinh-ha-noi-d232.html"
+          "vieclam24hId": 232
         },
         {
           "name": "Ba Vì",
-          "vieclam24hId": 250,
-          "path": "viec-lam-huyen-ba-vi-ha-noi-d250.html"
+          "vieclam24hId": 250
         },
         {
           "name": "Bắc Từ Liêm",
-          "vieclam24hId": 246,
-          "path": "viec-lam-quan-bac-tu-liem-ha-noi-d246.html"
+          "vieclam24hId": 246
         },
         {
           "name": "Cầu Giấy",
-          "vieclam24hId": 236,
-          "path": "viec-lam-quan-cau-giay-ha-noi-d236.html"
+          "vieclam24hId": 236
         },
         {
           "name": "Chương Mỹ",
-          "vieclam24hId": 256,
-          "path": "viec-lam-huyen-chuong-my-ha-noi-d256.html"
+          "vieclam24hId": 256
         },
         {
           "name": "Đan Phượng",
-          "vieclam24hId": 252,
-          "path": "viec-lam-huyen-dan-phuong-ha-noi-d252.html"
+          "vieclam24hId": 252
         },
         {
           "name": "Đông Anh",
-          "vieclam24hId": 244,
-          "path": "viec-lam-huyen-dong-anh-ha-noi-d244.html"
+          "vieclam24hId": 244
         },
         {
           "name": "Đống Đa",
-          "vieclam24hId": 237,
-          "path": "viec-lam-quan-dong-da-ha-noi-d237.html"
+          "vieclam24hId": 237
         },
         {
           "name": "Gia Lâm",
-          "vieclam24hId": 245,
-          "path": "viec-lam-huyen-gia-lam-ha-noi-d245.html"
+          "vieclam24hId": 245
         },
         {
           "name": "Hà Đông",
-          "vieclam24hId": 241,
-          "path": "viec-lam-quan-ha-dong-ha-noi-d241.html"
+          "vieclam24hId": 241
         },
         {
           "name": "Hai Bà Trưng",
-          "vieclam24hId": 238,
-          "path": "viec-lam-quan-hai-ba-trung-ha-noi-d238.html"
+          "vieclam24hId": 238
         },
         {
           "name": "Hoài Đức",
-          "vieclam24hId": 253,
-          "path": "viec-lam-huyen-hoai-duc-ha-noi-d253.html"
+          "vieclam24hId": 253
         },
         {
           "name": "Hoàn Kiếm",
-          "vieclam24hId": 233,
-          "path": "viec-lam-quan-hoan-kiem-ha-noi-d233.html"
+          "vieclam24hId": 233
         },
         {
           "name": "Hoàng Mai",
-          "vieclam24hId": 239,
-          "path": "viec-lam-quan-hoang-mai-ha-noi-d239.html"
+          "vieclam24hId": 239
         },
         {
           "name": "Long Biên",
-          "vieclam24hId": 235,
-          "path": "viec-lam-quan-long-bien-ha-noi-d235.html"
+          "vieclam24hId": 235
         },
         {
           "name": "Mê Linh",
-          "vieclam24hId": 249,
-          "path": "viec-lam-huyen-me-linh-ha-noi-d249.html"
+          "vieclam24hId": 249
         },
         {
           "name": "Mỹ Đức",
-          "vieclam24hId": 261,
-          "path": "viec-lam-huyen-my-duc-ha-noi-d261.html"
+          "vieclam24hId": 261
         },
         {
           "name": "Nam Từ Liêm",
-          "vieclam24hId": 247,
-          "path": "viec-lam-quan-nam-tu-liem-ha-noi-d247.html"
+          "vieclam24hId": 247
         },
         {
           "name": "Phú Xuyên",
-          "vieclam24hId": 259,
-          "path": "viec-lam-huyen-phu-xuyen-ha-noi-d259.html"
+          "vieclam24hId": 259
         },
         {
           "name": "Phúc Thọ",
-          "vieclam24hId": 251,
-          "path": "viec-lam-huyen-phuc-tho-ha-noi-d251.html"
+          "vieclam24hId": 251
         },
         {
           "name": "Quốc Oai",
-          "vieclam24hId": 254,
-          "path": "viec-lam-huyen-quoc-oai-ha-noi-d254.html"
+          "vieclam24hId": 254
         },
         {
           "name": "Sóc Sơn",
-          "vieclam24hId": 243,
-          "path": "viec-lam-huyen-soc-son-ha-noi-d243.html"
+          "vieclam24hId": 243
         },
         {
           "name": "Sơn Tây",
-          "vieclam24hId": 242,
-          "path": "viec-lam-thi-xa-son-tay-ha-noi-d242.html"
+          "vieclam24hId": 242
         },
         {
           "name": "Tây Hồ",
-          "vieclam24hId": 234,
-          "path": "viec-lam-quan-tay-ho-ha-noi-d234.html"
+          "vieclam24hId": 234
         },
         {
           "name": "Thạch Thất",
-          "vieclam24hId": 255,
-          "path": "viec-lam-huyen-thach-that-ha-noi-d255.html"
+          "vieclam24hId": 255
         },
         {
           "name": "Thanh Oai",
-          "vieclam24hId": 257,
-          "path": "viec-lam-huyen-thanh-oai-ha-noi-d257.html"
+          "vieclam24hId": 257
         },
         {
           "name": "Thanh Trì",
-          "vieclam24hId": 248,
-          "path": "viec-lam-huyen-thanh-tri-ha-noi-d248.html"
+          "vieclam24hId": 248
         },
         {
           "name": "Thanh Xuân",
-          "vieclam24hId": 240,
-          "path": "viec-lam-quan-thanh-xuan-ha-noi-d240.html"
+          "vieclam24hId": 240
         },
         {
           "name": "Thường Tín",
-          "vieclam24hId": 258,
-          "path": "viec-lam-huyen-thuong-tin-ha-noi-d258.html"
+          "vieclam24hId": 258
         },
         {
           "name": "Ứng Hòa",
-          "vieclam24hId": 260,
-          "path": "viec-lam-huyen-ung-hoa-ha-noi-d260.html"
+          "vieclam24hId": 260
         }
       ]
     },
@@ -217,113 +187,91 @@
       "districts": [
         {
           "name": "Quận 1",
-          "vieclam24hId": 308,
-          "path": "viec-lam-quan-1-tp-hcm-d308.html"
+          "vieclam24hId": 308
         },
         {
           "name": "Quận 3",
-          "vieclam24hId": 318,
-          "path": "viec-lam-quan-3-tp-hcm-d318.html"
+          "vieclam24hId": 318
         },
         {
           "name": "Quận 4",
-          "vieclam24hId": 321,
-          "path": "viec-lam-quan-4-tp-hcm-d321.html"
+          "vieclam24hId": 321
         },
         {
           "name": "Quận 5",
-          "vieclam24hId": 322,
-          "path": "viec-lam-quan-5-tp-hcm-d322.html"
+          "vieclam24hId": 322
         },
         {
           "name": "Quận 6",
-          "vieclam24hId": 323,
-          "path": "viec-lam-quan-6-tp-hcm-d323.html"
+          "vieclam24hId": 323
         },
         {
           "name": "Quận 7",
-          "vieclam24hId": 326,
-          "path": "viec-lam-quan-7-tp-hcm-d326.html"
+          "vieclam24hId": 326
         },
         {
           "name": "Quận 8",
-          "vieclam24hId": 324,
-          "path": "viec-lam-quan-8-tp-hcm-d324.html"
+          "vieclam24hId": 324
         },
         {
           "name": "Quận 10",
-          "vieclam24hId": 319,
-          "path": "viec-lam-quan-10-tp-hcm-d319.html"
+          "vieclam24hId": 319
         },
         {
           "name": "Quận 11",
-          "vieclam24hId": 320,
-          "path": "viec-lam-quan-11-tp-hcm-d320.html"
+          "vieclam24hId": 320
         },
         {
           "name": "Quận 12",
-          "vieclam24hId": 309,
-          "path": "viec-lam-quan-12-tp-hcm-d309.html"
+          "vieclam24hId": 309
         },
         {
           "name": "Bình Chánh",
-          "vieclam24hId": 329,
-          "path": "viec-lam-huyen-binh-chanh-tp-hcm-d329.html"
+          "vieclam24hId": 329
         },
         {
           "name": "Bình Tân",
-          "vieclam24hId": 325,
-          "path": "viec-lam-quan-binh-tan-tp-hcm-d325.html"
+          "vieclam24hId": 325
         },
         {
           "name": "Bình Thạnh",
-          "vieclam24hId": 313,
-          "path": "viec-lam-quan-binh-thanh-tp-hcm-d313.html"
+          "vieclam24hId": 313
         },
         {
           "name": "Cần Giờ",
-          "vieclam24hId": 331,
-          "path": "viec-lam-huyen-can-gio-tp-hcm-d331.html"
+          "vieclam24hId": 331
         },
         {
           "name": "Củ Chi",
-          "vieclam24hId": 327,
-          "path": "viec-lam-huyen-cu-chi-tp-hcm-d327.html"
+          "vieclam24hId": 327
         },
         {
           "name": "Gò Vấp",
-          "vieclam24hId": 312,
-          "path": "viec-lam-quan-go-vap-tp-hcm-d312.html"
+          "vieclam24hId": 312
         },
         {
           "name": "Hóc Môn",
-          "vieclam24hId": 328,
-          "path": "viec-lam-huyen-hoc-mon-tp-hcm-d328.html"
+          "vieclam24hId": 328
         },
         {
           "name": "Nhà Bè",
-          "vieclam24hId": 330,
-          "path": "viec-lam-huyen-nha-be-tp-hcm-d330.html"
+          "vieclam24hId": 330
         },
         {
           "name": "Phú Nhuận",
-          "vieclam24hId": 316,
-          "path": "viec-lam-quan-phu-nhuan-tp-hcm-d316.html"
+          "vieclam24hId": 316
         },
         {
           "name": "Tân Bình",
-          "vieclam24hId": 314,
-          "path": "viec-lam-quan-tan-binh-tp-hcm-d314.html"
+          "vieclam24hId": 314
         },
         {
           "name": "Tân Phú",
-          "vieclam24hId": 315,
-          "path": "viec-lam-quan-tan-phu-tp-hcm-d315.html"
+          "vieclam24hId": 315
         },
         {
           "name": "Thủ Đức",
-          "vieclam24hId": 310,
-          "path": "viec-lam-quan-thu-duc-tp-hcm-d310.html"
+          "vieclam24hId": 310
         }
       ]
     },
@@ -338,58 +286,47 @@
       "districts": [
         {
           "name": "An Phú",
-          "vieclam24hId": 3,
-          "path": "viec-lam-huyen-an-phu-an-giang-d3.html"
+          "vieclam24hId": 3
         },
         {
           "name": "Châu Đốc",
-          "vieclam24hId": 2,
-          "path": "viec-lam-thi-xa-chau-doc-an-giang-d2.html"
+          "vieclam24hId": 2
         },
         {
           "name": "Châu Phú",
-          "vieclam24hId": 6,
-          "path": "viec-lam-huyen-chau-phu-an-giang-d6.html"
+          "vieclam24hId": 6
         },
         {
           "name": "Châu Thành",
-          "vieclam24hId": 9,
-          "path": "viec-lam-huyen-chau-thanh-an-giang-d9.html"
+          "vieclam24hId": 9
         },
         {
           "name": "Chợ Mới",
-          "vieclam24hId": 10,
-          "path": "viec-lam-huyen-cho-moi-an-giang-d10.html"
+          "vieclam24hId": 10
         },
         {
           "name": "Long Xuyên",
-          "vieclam24hId": 1,
-          "path": "viec-lam-thanh-pho-long-xuyen-an-giang-d1.html"
+          "vieclam24hId": 1
         },
         {
           "name": "Phú Tân",
-          "vieclam24hId": 5,
-          "path": "viec-lam-huyen-phu-tan-an-giang-d5.html"
+          "vieclam24hId": 5
         },
         {
           "name": "Tân Châu",
-          "vieclam24hId": 4,
-          "path": "viec-lam-huyen-tan-chau-an-giang-d4.html"
+          "vieclam24hId": 4
         },
         {
           "name": "Thoại Sơn",
-          "vieclam24hId": 11,
-          "path": "viec-lam-huyen-thoai-son-an-giang-d11.html"
+          "vieclam24hId": 11
         },
         {
           "name": "Tịnh Biên",
-          "vieclam24hId": 7,
-          "path": "viec-lam-huyen-tinh-bien-an-giang-d7.html"
+          "vieclam24hId": 7
         },
         {
           "name": "Tri Tôn",
-          "vieclam24hId": 8,
-          "path": "viec-lam-huyen-tri-ton-an-giang-d8.html"
+          "vieclam24hId": 8
         }
       ]
     },
@@ -405,43 +342,35 @@
       "districts": [
         {
           "name": "Bà Rịa",
-          "vieclam24hId": 13,
-          "path": "viec-lam-thanh-pho-ba-ria-ba-ria-vung-tau-d13.html"
+          "vieclam24hId": 13
         },
         {
           "name": "Châu Đức",
-          "vieclam24hId": 14,
-          "path": "viec-lam-huyen-chau-duc-ba-ria-vung-tau-d14.html"
+          "vieclam24hId": 14
         },
         {
           "name": "Côn Đảo",
-          "vieclam24hId": 19,
-          "path": "viec-lam-huyen-con-dao-ba-ria-vung-tau-d19.html"
+          "vieclam24hId": 19
         },
         {
           "name": "Đất Đỏ",
-          "vieclam24hId": 17,
-          "path": "viec-lam-huyen-dat-do-ba-ria-vung-tau-d17.html"
+          "vieclam24hId": 17
         },
         {
           "name": "Long Điền",
-          "vieclam24hId": 16,
-          "path": "viec-lam-huyen-long-dien-ba-ria-vung-tau-d16.html"
+          "vieclam24hId": 16
         },
         {
           "name": "Phú Mỹ",
-          "vieclam24hId": 18,
-          "path": "viec-lam-huyen-phu-my-ba-ria-vung-tau-d18.html"
+          "vieclam24hId": 18
         },
         {
           "name": "Vũng Tàu",
-          "vieclam24hId": 12,
-          "path": "viec-lam-thanh-pho-vung-tau-ba-ria-vung-tau-d12.html"
+          "vieclam24hId": 12
         },
         {
           "name": "Xuyên Mộc",
-          "vieclam24hId": 15,
-          "path": "viec-lam-huyen-xuyen-moc-ba-ria-vung-tau-d15.html"
+          "vieclam24hId": 15
         }
       ]
     },
@@ -455,53 +384,43 @@
       "districts": [
         {
           "name": "Bắc Giang",
-          "vieclam24hId": 20,
-          "path": "viec-lam-thanh-pho-bac-giang-bac-giang-d20.html"
+          "vieclam24hId": 20
         },
         {
           "name": "Hiệp Hòa",
-          "vieclam24hId": 29,
-          "path": "viec-lam-huyen-hiep-hoa-bac-giang-d29.html"
+          "vieclam24hId": 29
         },
         {
           "name": "Lạng Giang",
-          "vieclam24hId": 23,
-          "path": "viec-lam-huyen-lang-giang-bac-giang-d23.html"
+          "vieclam24hId": 23
         },
         {
           "name": "Lục Nam",
-          "vieclam24hId": 24,
-          "path": "viec-lam-huyen-luc-nam-bac-giang-d24.html"
+          "vieclam24hId": 24
         },
         {
           "name": "Lục Ngạn",
-          "vieclam24hId": 25,
-          "path": "viec-lam-huyen-luc-ngan-bac-giang-d25.html"
+          "vieclam24hId": 25
         },
         {
           "name": "Sơn Động",
-          "vieclam24hId": 26,
-          "path": "viec-lam-huyen-son-dong-bac-giang-d26.html"
+          "vieclam24hId": 26
         },
         {
           "name": "Tân Yên",
-          "vieclam24hId": 22,
-          "path": "viec-lam-huyen-tan-yen-bac-giang-d22.html"
+          "vieclam24hId": 22
         },
         {
           "name": "Việt Yên",
-          "vieclam24hId": 28,
-          "path": "viec-lam-huyen-viet-yen-bac-giang-d28.html"
+          "vieclam24hId": 28
         },
         {
           "name": "Yên Dũng",
-          "vieclam24hId": 27,
-          "path": "viec-lam-huyen-yen-dung-bac-giang-d27.html"
+          "vieclam24hId": 27
         },
         {
           "name": "Yên Thế",
-          "vieclam24hId": 21,
-          "path": "viec-lam-huyen-yen-the-bac-giang-d21.html"
+          "vieclam24hId": 21
         }
       ]
     },
@@ -515,43 +434,35 @@
       "districts": [
         {
           "name": "Ba Bể",
-          "vieclam24hId": 32,
-          "path": "viec-lam-huyen-ba-be-bac-kan-d32.html"
+          "vieclam24hId": 32
         },
         {
           "name": "Bắc Kạn",
-          "vieclam24hId": 30,
-          "path": "viec-lam-thi-xa-bac-kan-bac-kan-d30.html"
+          "vieclam24hId": 30
         },
         {
           "name": "Bạch Thông",
-          "vieclam24hId": 34,
-          "path": "viec-lam-huyen-bach-thong-bac-kan-d34.html"
+          "vieclam24hId": 34
         },
         {
           "name": "Chợ Đồn",
-          "vieclam24hId": 35,
-          "path": "viec-lam-huyen-cho-don-bac-kan-d35.html"
+          "vieclam24hId": 35
         },
         {
           "name": "Chợ Mới",
-          "vieclam24hId": 36,
-          "path": "viec-lam-huyen-cho-moi-bac-kan-d36.html"
+          "vieclam24hId": 36
         },
         {
           "name": "Na Rì",
-          "vieclam24hId": 37,
-          "path": "viec-lam-huyen-na-ri-bac-kan-d37.html"
+          "vieclam24hId": 37
         },
         {
           "name": "Ngân Sơn",
-          "vieclam24hId": 33,
-          "path": "viec-lam-huyen-ngan-son-bac-kan-d33.html"
+          "vieclam24hId": 33
         },
         {
           "name": "Pác Nặm",
-          "vieclam24hId": 31,
-          "path": "viec-lam-huyen-pac-nam-bac-kan-d31.html"
+          "vieclam24hId": 31
         }
       ]
     },
@@ -565,38 +476,31 @@
       "districts": [
         {
           "name": "Bạc Liêu",
-          "vieclam24hId": 38,
-          "path": "viec-lam-thanh-pho-bac-lieu-bac-lieu-d38.html"
+          "vieclam24hId": 38
         },
         {
           "name": "Đông Hải",
-          "vieclam24hId": 43,
-          "path": "viec-lam-huyen-dong-hai-bac-lieu-d43.html"
+          "vieclam24hId": 43
         },
         {
           "name": "Giá Rai",
-          "vieclam24hId": 42,
-          "path": "viec-lam-huyen-gia-rai-bac-lieu-d42.html"
+          "vieclam24hId": 42
         },
         {
           "name": "Hòa Bình",
-          "vieclam24hId": 44,
-          "path": "viec-lam-huyen-hoa-binh-bac-lieu-d44.html"
+          "vieclam24hId": 44
         },
         {
           "name": "Hồng Dân",
-          "vieclam24hId": 39,
-          "path": "viec-lam-huyen-hong-dan-bac-lieu-d39.html"
+          "vieclam24hId": 39
         },
         {
           "name": "Phước Long",
-          "vieclam24hId": 40,
-          "path": "viec-lam-huyen-phuoc-long-bac-lieu-d40.html"
+          "vieclam24hId": 40
         },
         {
           "name": "Vĩnh Lợi",
-          "vieclam24hId": 41,
-          "path": "viec-lam-huyen-vinh-loi-bac-lieu-d41.html"
+          "vieclam24hId": 41
         }
       ]
     },
@@ -609,43 +513,35 @@
       "districts": [
         {
           "name": "Bắc Ninh",
-          "vieclam24hId": 45,
-          "path": "viec-lam-thanh-pho-bac-ninh-bac-ninh-d45.html"
+          "vieclam24hId": 45
         },
         {
           "name": "Gia Bình",
-          "vieclam24hId": 51,
-          "path": "viec-lam-huyen-gia-binh-bac-ninh-d51.html"
+          "vieclam24hId": 51
         },
         {
           "name": "Lương Tài",
-          "vieclam24hId": 52,
-          "path": "viec-lam-huyen-luong-tai-bac-ninh-d52.html"
+          "vieclam24hId": 52
         },
         {
           "name": "Quế Võ",
-          "vieclam24hId": 48,
-          "path": "viec-lam-huyen-que-vo-bac-ninh-d48.html"
+          "vieclam24hId": 48
         },
         {
           "name": "Thuận Thành",
-          "vieclam24hId": 50,
-          "path": "viec-lam-huyen-thuan-thanh-bac-ninh-d50.html"
+          "vieclam24hId": 50
         },
         {
           "name": "Tiên Du",
-          "vieclam24hId": 49,
-          "path": "viec-lam-huyen-tien-du-bac-ninh-d49.html"
+          "vieclam24hId": 49
         },
         {
           "name": "Từ Sơn",
-          "vieclam24hId": 46,
-          "path": "viec-lam-thi-xa-tu-son-bac-ninh-d46.html"
+          "vieclam24hId": 46
         },
         {
           "name": "Yên Phong",
-          "vieclam24hId": 47,
-          "path": "viec-lam-huyen-yen-phong-bac-ninh-d47.html"
+          "vieclam24hId": 47
         }
       ]
     },
@@ -659,43 +555,35 @@
       "districts": [
         {
           "name": "Ba Tri",
-          "vieclam24hId": 59,
-          "path": "viec-lam-huyen-ba-tri-ben-tre-d59.html"
+          "vieclam24hId": 59
         },
         {
           "name": "Bến Tre",
-          "vieclam24hId": 53,
-          "path": "viec-lam-thanh-pho-ben-tre-ben-tre-d53.html"
+          "vieclam24hId": 53
         },
         {
           "name": "Bình Đại",
-          "vieclam24hId": 58,
-          "path": "viec-lam-huyen-binh-dai-ben-tre-d58.html"
+          "vieclam24hId": 58
         },
         {
           "name": "Châu Thành",
-          "vieclam24hId": 54,
-          "path": "viec-lam-huyen-chau-thanh-ben-tre-d54.html"
+          "vieclam24hId": 54
         },
         {
           "name": "Chợ Lách",
-          "vieclam24hId": 55,
-          "path": "viec-lam-huyen-cho-lach-ben-tre-d55.html"
+          "vieclam24hId": 55
         },
         {
           "name": "Giồng Trôm",
-          "vieclam24hId": 57,
-          "path": "viec-lam-huyen-giong-trom-ben-tre-d57.html"
+          "vieclam24hId": 57
         },
         {
           "name": "Mỏ Cày",
-          "vieclam24hId": 56,
-          "path": "viec-lam-huyen-mo-cay-ben-tre-d56.html"
+          "vieclam24hId": 56
         },
         {
           "name": "Thạnh Phú",
-          "vieclam24hId": 60,
-          "path": "viec-lam-huyen-thanh-phu-ben-tre-d60.html"
+          "vieclam24hId": 60
         }
       ]
     },
@@ -714,48 +602,39 @@
       "districts": [
         {
           "name": "Bắc Tân Uyên",
-          "vieclam24hId": 100000002,
-          "path": "viec-lam-huyen-bac-tan-uyen-binh-duong-d100000002.html"
+          "vieclam24hId": 100000002
         },
         {
           "name": "Bàu Bàng",
-          "vieclam24hId": 100000000,
-          "path": "viec-lam-huyen-bau-bang-binh-duong-d100000000.html"
+          "vieclam24hId": 100000000
         },
         {
           "name": "Bến Cát",
-          "vieclam24hId": 74,
-          "path": "viec-lam-huyen-ben-cat-binh-duong-d74.html"
+          "vieclam24hId": 74
         },
         {
           "name": "Dầu Tiếng",
-          "vieclam24hId": 73,
-          "path": "viec-lam-huyen-dau-tieng-binh-duong-d73.html"
+          "vieclam24hId": 73
         },
         {
           "name": "Dĩ An",
-          "vieclam24hId": 77,
-          "path": "viec-lam-thi-xa-di-an-binh-duong-d77.html"
+          "vieclam24hId": 77
         },
         {
           "name": "Phú Giáo",
-          "vieclam24hId": 75,
-          "path": "viec-lam-huyen-phu-giao-binh-duong-d75.html"
+          "vieclam24hId": 75
         },
         {
           "name": "Tân Uyên",
-          "vieclam24hId": 76,
-          "path": "viec-lam-huyen-tan-uyen-binh-duong-d76.html"
+          "vieclam24hId": 76
         },
         {
           "name": "Thủ Dầu Một",
-          "vieclam24hId": 72,
-          "path": "viec-lam-thanh-pho-thu-dau-mot-binh-duong-d72.html"
+          "vieclam24hId": 72
         },
         {
           "name": "Thuận An",
-          "vieclam24hId": 78,
-          "path": "viec-lam-thi-xa-thuan-an-binh-duong-d78.html"
+          "vieclam24hId": 78
         }
       ]
     },
@@ -770,58 +649,47 @@
       "districts": [
         {
           "name": "Bình Long",
-          "vieclam24hId": 81,
-          "path": "viec-lam-thi-xa-binh-long-binh-phuoc-d81.html"
+          "vieclam24hId": 81
         },
         {
           "name": "Bù Đăng",
-          "vieclam24hId": 87,
-          "path": "viec-lam-huyen-bu-dang-binh-phuoc-d87.html"
+          "vieclam24hId": 87
         },
         {
           "name": "Bù Đốp",
-          "vieclam24hId": 84,
-          "path": "viec-lam-huyen-bu-dop-binh-phuoc-d84.html"
+          "vieclam24hId": 84
         },
         {
           "name": "Bù Gia Mập",
-          "vieclam24hId": 82,
-          "path": "viec-lam-huyen-bu-gia-map-binh-phuoc-d82.html"
+          "vieclam24hId": 82
         },
         {
           "name": "Chơn Thành",
-          "vieclam24hId": 88,
-          "path": "viec-lam-huyen-chon-thanh-binh-phuoc-d88.html"
+          "vieclam24hId": 88
         },
         {
           "name": "Đồng Phú",
-          "vieclam24hId": 86,
-          "path": "viec-lam-huyen-dong-phu-binh-phuoc-d86.html"
+          "vieclam24hId": 86
         },
         {
           "name": "Đồng Xoài",
-          "vieclam24hId": 79,
-          "path": "viec-lam-thi-xa-dong-xoai-binh-phuoc-d79.html"
+          "vieclam24hId": 79
         },
         {
           "name": "Hớn Quản",
-          "vieclam24hId": 85,
-          "path": "viec-lam-huyen-hon-quan-binh-phuoc-d85.html"
+          "vieclam24hId": 85
         },
         {
           "name": "Lộc Ninh",
-          "vieclam24hId": 83,
-          "path": "viec-lam-huyen-loc-ninh-binh-phuoc-d83.html"
+          "vieclam24hId": 83
         },
         {
           "name": "Phú Riềng",
-          "vieclam24hId": 100000001,
-          "path": "viec-lam-huyen-phu-rieng-binh-phuoc-d100000001.html"
+          "vieclam24hId": 100000001
         },
         {
           "name": "Phước Long",
-          "vieclam24hId": 80,
-          "path": "viec-lam-thi-xa-phuoc-long-binh-phuoc-d80.html"
+          "vieclam24hId": 80
         }
       ]
     },
@@ -837,53 +705,43 @@
       "districts": [
         {
           "name": "Bắc Bình",
-          "vieclam24hId": 92,
-          "path": "viec-lam-huyen-bac-binh-binh-thuan-d92.html"
+          "vieclam24hId": 92
         },
         {
           "name": "Đức Linh",
-          "vieclam24hId": 96,
-          "path": "viec-lam-huyen-duc-linh-binh-thuan-d96.html"
+          "vieclam24hId": 96
         },
         {
           "name": "Hàm Tân",
-          "vieclam24hId": 97,
-          "path": "viec-lam-huyen-ham-tan-binh-thuan-d97.html"
+          "vieclam24hId": 97
         },
         {
           "name": "Hàm Thuận Bắc",
-          "vieclam24hId": 93,
-          "path": "viec-lam-huyen-ham-thuan-bac-binh-thuan-d93.html"
+          "vieclam24hId": 93
         },
         {
           "name": "Hàm Thuận Nam",
-          "vieclam24hId": 94,
-          "path": "viec-lam-huyen-ham-thuan-nam-binh-thuan-d94.html"
+          "vieclam24hId": 94
         },
         {
           "name": "La Gi",
-          "vieclam24hId": 90,
-          "path": "viec-lam-thi-xa-la-gi-binh-thuan-d90.html"
+          "vieclam24hId": 90
         },
         {
           "name": "Phan Thiết",
-          "vieclam24hId": 89,
-          "path": "viec-lam-thanh-pho-phan-thiet-binh-thuan-d89.html"
+          "vieclam24hId": 89
         },
         {
           "name": "Phú Quý",
-          "vieclam24hId": 98,
-          "path": "viec-lam-huyen-phu-qui-binh-thuan-d98.html"
+          "vieclam24hId": 98
         },
         {
           "name": "Tánh Linh",
-          "vieclam24hId": 95,
-          "path": "viec-lam-huyen-tanh-linh-binh-thuan-d95.html"
+          "vieclam24hId": 95
         },
         {
           "name": "Tuy Phong",
-          "vieclam24hId": 91,
-          "path": "viec-lam-huyen-tuy-phong-binh-thuan-d91.html"
+          "vieclam24hId": 91
         }
       ]
     },
@@ -898,58 +756,47 @@
       "districts": [
         {
           "name": "An Lão",
-          "vieclam24hId": 62,
-          "path": "viec-lam-huyen-an-lao-binh-dinh-d62.html"
+          "vieclam24hId": 62
         },
         {
           "name": "An Nhơn",
-          "vieclam24hId": 69,
-          "path": "viec-lam-thi-xa-an-nhon-binh-dinh-d69.html"
+          "vieclam24hId": 69
         },
         {
           "name": "Hoài Ân",
-          "vieclam24hId": 64,
-          "path": "viec-lam-huyen-hoai-an-binh-dinh-d64.html"
+          "vieclam24hId": 64
         },
         {
           "name": "Hoài Nhơn",
-          "vieclam24hId": 63,
-          "path": "viec-lam-huyen-hoai-nhon-binh-dinh-d63.html"
+          "vieclam24hId": 63
         },
         {
           "name": "Phù Cát",
-          "vieclam24hId": 68,
-          "path": "viec-lam-huyen-phu-cat-binh-dinh-d68.html"
+          "vieclam24hId": 68
         },
         {
           "name": "Phù Mỹ",
-          "vieclam24hId": 65,
-          "path": "viec-lam-huyen-phu-my-binh-dinh-d65.html"
+          "vieclam24hId": 65
         },
         {
           "name": "Quy Nhơn",
-          "vieclam24hId": 61,
-          "path": "viec-lam-thanh-pho-quy-nhon-binh-dinh-d61.html"
+          "vieclam24hId": 61
         },
         {
           "name": "Tây Sơn",
-          "vieclam24hId": 67,
-          "path": "viec-lam-huyen-tay-son-binh-dinh-d67.html"
+          "vieclam24hId": 67
         },
         {
           "name": "Tuy Phước",
-          "vieclam24hId": 70,
-          "path": "viec-lam-huyen-tuy-phuoc-binh-dinh-d70.html"
+          "vieclam24hId": 70
         },
         {
           "name": "Vân Canh",
-          "vieclam24hId": 71,
-          "path": "viec-lam-huyen-van-canh-binh-dinh-d71.html"
+          "vieclam24hId": 71
         },
         {
           "name": "Vĩnh Thạnh",
-          "vieclam24hId": 66,
-          "path": "viec-lam-huyen-vinh-thanh-binh-dinh-d66.html"
+          "vieclam24hId": 66
         }
       ]
     },
@@ -962,48 +809,39 @@
       "districts": [
         {
           "name": "Cà Mau",
-          "vieclam24hId": 99,
-          "path": "viec-lam-thanh-pho-ca-mau-ca-mau-d99.html"
+          "vieclam24hId": 99
         },
         {
           "name": "Cái Nước",
-          "vieclam24hId": 103,
-          "path": "viec-lam-huyen-cai-nuoc-ca-mau-d103.html"
+          "vieclam24hId": 103
         },
         {
           "name": "Đầm Dơi",
-          "vieclam24hId": 104,
-          "path": "viec-lam-huyen-dam-doi-ca-mau-d104.html"
+          "vieclam24hId": 104
         },
         {
           "name": "Năm Căn",
-          "vieclam24hId": 105,
-          "path": "viec-lam-huyen-nam-can-ca-mau-d105.html"
+          "vieclam24hId": 105
         },
         {
           "name": "Ngọc Hiển",
-          "vieclam24hId": 107,
-          "path": "viec-lam-huyen-ngoc-hien-ca-mau-d107.html"
+          "vieclam24hId": 107
         },
         {
           "name": "Phú Tân",
-          "vieclam24hId": 106,
-          "path": "viec-lam-huyen-phu-tan-ca-mau-d106.html"
+          "vieclam24hId": 106
         },
         {
           "name": "Thới Bình",
-          "vieclam24hId": 101,
-          "path": "viec-lam-huyen-thoi-binh-ca-mau-d101.html"
+          "vieclam24hId": 101
         },
         {
           "name": "Trần Văn Thời",
-          "vieclam24hId": 102,
-          "path": "viec-lam-huyen-tran-van-thoi-ca-mau-d102.html"
+          "vieclam24hId": 102
         },
         {
           "name": "U Minh",
-          "vieclam24hId": 100,
-          "path": "viec-lam-huyen-u-minh-ca-mau-d100.html"
+          "vieclam24hId": 100
         }
       ]
     },
@@ -1017,48 +855,39 @@
       "districts": [
         {
           "name": "Bình Thủy",
-          "vieclam24hId": 110,
-          "path": "viec-lam-quan-binh-thuy-can-tho-d110.html"
+          "vieclam24hId": 110
         },
         {
           "name": "Cái Răng",
-          "vieclam24hId": 111,
-          "path": "viec-lam-quan-cai-rang-can-tho-d111.html"
+          "vieclam24hId": 111
         },
         {
           "name": "Cờ Đỏ",
-          "vieclam24hId": 114,
-          "path": "viec-lam-huyen-co-do-can-tho-d114.html"
+          "vieclam24hId": 114
         },
         {
           "name": "Ninh Kiều",
-          "vieclam24hId": 108,
-          "path": "viec-lam-quan-ninh-kieu-can-tho-d108.html"
+          "vieclam24hId": 108
         },
         {
           "name": "Ô Môn",
-          "vieclam24hId": 109,
-          "path": "viec-lam-quan-o-mon-can-tho-d109.html"
+          "vieclam24hId": 109
         },
         {
           "name": "Phong Điền",
-          "vieclam24hId": 115,
-          "path": "viec-lam-huyen-phong-dien-can-tho-d115.html"
+          "vieclam24hId": 115
         },
         {
           "name": "Thới Lai",
-          "vieclam24hId": 116,
-          "path": "viec-lam-huyen-thoi-lai-can-tho-d116.html"
+          "vieclam24hId": 116
         },
         {
           "name": "Thốt Nốt",
-          "vieclam24hId": 112,
-          "path": "viec-lam-quan-thot-not-can-tho-d112.html"
+          "vieclam24hId": 112
         },
         {
           "name": "Vĩnh Thạnh",
-          "vieclam24hId": 113,
-          "path": "viec-lam-huyen-vinh-thanh-can-tho-d113.html"
+          "vieclam24hId": 113
         }
       ]
     },
@@ -1071,68 +900,55 @@
       "districts": [
         {
           "name": "Bảo Lạc",
-          "vieclam24hId": 119,
-          "path": "viec-lam-huyen-bao-lac-cao-bang-d119.html"
+          "vieclam24hId": 119
         },
         {
           "name": "Bảo Lâm",
-          "vieclam24hId": 118,
-          "path": "viec-lam-huyen-bao-lam-cao-bang-d118.html"
+          "vieclam24hId": 118
         },
         {
           "name": "Cao Bằng",
-          "vieclam24hId": 117,
-          "path": "viec-lam-thi-xa-cao-bang-cao-bang-d117.html"
+          "vieclam24hId": 117
         },
         {
           "name": "Hạ Lang",
-          "vieclam24hId": 124,
-          "path": "viec-lam-huyen-ha-lang-cao-bang-d124.html"
+          "vieclam24hId": 124
         },
         {
           "name": "Hà Quảng",
-          "vieclam24hId": 121,
-          "path": "viec-lam-huyen-ha-quang-cao-bang-d121.html"
+          "vieclam24hId": 121
         },
         {
           "name": "Hòa An",
-          "vieclam24hId": 127,
-          "path": "viec-lam-huyen-hoa-an-cao-bang-d127.html"
+          "vieclam24hId": 127
         },
         {
           "name": "Nguyên Bình",
-          "vieclam24hId": 128,
-          "path": "viec-lam-huyen-nguyen-binh-cao-bang-d128.html"
+          "vieclam24hId": 128
         },
         {
           "name": "Phục Hòa",
-          "vieclam24hId": 126,
-          "path": "viec-lam-huyen-phuc-hoa-cao-bang-d126.html"
+          "vieclam24hId": 126
         },
         {
           "name": "Quảng Uyên",
-          "vieclam24hId": 125,
-          "path": "viec-lam-huyen-quang-uyen-cao-bang-d125.html"
+          "vieclam24hId": 125
         },
         {
           "name": "Thạch An",
-          "vieclam24hId": 129,
-          "path": "viec-lam-huyen-thach-an-cao-bang-d129.html"
+          "vieclam24hId": 129
         },
         {
           "name": "Thông Nông",
-          "vieclam24hId": 120,
-          "path": "viec-lam-huyen-thong-nong-cao-bang-d120.html"
+          "vieclam24hId": 120
         },
         {
           "name": "Trà Lĩnh",
-          "vieclam24hId": 122,
-          "path": "viec-lam-huyen-tra-linh-cao-bang-d122.html"
+          "vieclam24hId": 122
         },
         {
           "name": "Trùng Khánh",
-          "vieclam24hId": 123,
-          "path": "viec-lam-huyen-trung-khanh-cao-bang-d123.html"
+          "vieclam24hId": 123
         }
       ]
     },
@@ -1146,88 +962,71 @@
       "districts": [
         {
           "name": "An Khê",
-          "vieclam24hId": 199,
-          "path": "viec-lam-thi-xa-an-khe-gia-lai-d199.html"
+          "vieclam24hId": 199
         },
         {
           "name": "Ayun Pa",
-          "vieclam24hId": 200,
-          "path": "viec-lam-thi-xa-ayun-pa-gia-lai-d200.html"
+          "vieclam24hId": 200
         },
         {
           "name": "Chư Păh",
-          "vieclam24hId": 203,
-          "path": "viec-lam-huyen-chu-pah-gia-lai-d203.html"
+          "vieclam24hId": 203
         },
         {
           "name": "Chư Prông",
-          "vieclam24hId": 208,
-          "path": "viec-lam-huyen-chu-prong-gia-lai-d208.html"
+          "vieclam24hId": 208
         },
         {
           "name": "Chư Pưh",
-          "vieclam24hId": 214,
-          "path": "viec-lam-huyen-chu-puh-gia-lai-d214.html"
+          "vieclam24hId": 214
         },
         {
           "name": "Chư Sê",
-          "vieclam24hId": 209,
-          "path": "viec-lam-huyen-chu-se-gia-lai-d209.html"
+          "vieclam24hId": 209
         },
         {
           "name": "Đak Đoa",
-          "vieclam24hId": 202,
-          "path": "viec-lam-huyen-dak-doa-gia-lai-d202.html"
+          "vieclam24hId": 202
         },
         {
           "name": "Đak Pơ",
-          "vieclam24hId": 210,
-          "path": "viec-lam-huyen-dak-po-gia-lai-d210.html"
+          "vieclam24hId": 210
         },
         {
           "name": "Đức Cơ",
-          "vieclam24hId": 207,
-          "path": "viec-lam-huyen-duc-co-gia-lai-d207.html"
+          "vieclam24hId": 207
         },
         {
           "name": "Ia Grai",
-          "vieclam24hId": 204,
-          "path": "viec-lam-huyen-ia-grai-gia-lai-d204.html"
+          "vieclam24hId": 204
         },
         {
           "name": "Ia Pa",
-          "vieclam24hId": 211,
-          "path": "viec-lam-huyen-ia-pa-gia-lai-d211.html"
+          "vieclam24hId": 211
         },
         {
           "name": "Kbang",
-          "vieclam24hId": 201,
-          "path": "viec-lam-huyen-kbang-gia-lai-d201.html"
+          "vieclam24hId": 201
         },
         {
           "name": "Kông Chro",
-          "vieclam24hId": 206,
-          "path": "viec-lam-huyen-kong-chro-gia-lai-d206.html"
+          "vieclam24hId": 206
         },
         {
           "name": "Krông Pa",
-          "vieclam24hId": 212,
-          "path": "viec-lam-huyen-krong-pa-gia-lai-d212.html"
+          "vieclam24hId": 212
         },
         {
           "name": "Mang Yang",
-          "vieclam24hId": 205,
-          "path": "viec-lam-huyen-mang-yang-gia-lai-d205.html"
+          "vieclam24hId": 205
         },
         {
           "name": "Phú Thiện",
-          "vieclam24hId": 213,
-          "path": "viec-lam-huyen-phu-thien-gia-lai-d213.html"
+          "vieclam24hId": 213
         },
         {
           "name": "Pleiku",
-          "vieclam24hId": 198,
-          "path": "viec-lam-thanh-pho-pleiku-gia-lai-d198.html"
+          "vieclam24hId": 198
         }
       ]
     },
@@ -1241,58 +1040,47 @@
       "districts": [
         {
           "name": "Bắc Mê",
-          "vieclam24hId": 221,
-          "path": "viec-lam-huyen-bac-me-ha-giang-d221.html"
+          "vieclam24hId": 221
         },
         {
           "name": "Bắc Quang",
-          "vieclam24hId": 224,
-          "path": "viec-lam-huyen-bac-quang-ha-giang-d224.html"
+          "vieclam24hId": 224
         },
         {
           "name": "Đồng Văn",
-          "vieclam24hId": 216,
-          "path": "viec-lam-huyen-dong-van-ha-giang-d216.html"
+          "vieclam24hId": 216
         },
         {
           "name": "Hà Giang",
-          "vieclam24hId": 215,
-          "path": "viec-lam-thi-xa-ha-giang-ha-giang-d215.html"
+          "vieclam24hId": 215
         },
         {
           "name": "Hoàng Su Phì",
-          "vieclam24hId": 222,
-          "path": "viec-lam-huyen-hoang-su-phi-ha-giang-d222.html"
+          "vieclam24hId": 222
         },
         {
           "name": "Mèo Vạc",
-          "vieclam24hId": 217,
-          "path": "viec-lam-huyen-meo-vac-ha-giang-d217.html"
+          "vieclam24hId": 217
         },
         {
           "name": "Quản Bạ",
-          "vieclam24hId": 219,
-          "path": "viec-lam-huyen-quan-ba-ha-giang-d219.html"
+          "vieclam24hId": 219
         },
         {
           "name": "Quang Bình",
-          "vieclam24hId": 225,
-          "path": "viec-lam-huyen-quang-binh-ha-giang-d225.html"
+          "vieclam24hId": 225
         },
         {
           "name": "Vị Xuyên",
-          "vieclam24hId": 220,
-          "path": "viec-lam-huyen-vi-xuyen-ha-giang-d220.html"
+          "vieclam24hId": 220
         },
         {
           "name": "Xín Mần",
-          "vieclam24hId": 223,
-          "path": "viec-lam-huyen-xin-man-ha-giang-d223.html"
+          "vieclam24hId": 223
         },
         {
           "name": "Yên Minh",
-          "vieclam24hId": 218,
-          "path": "viec-lam-huyen-yen-minh-ha-giang-d218.html"
+          "vieclam24hId": 218
         }
       ]
     },
@@ -1306,33 +1094,27 @@
       "districts": [
         {
           "name": "Bình Lục",
-          "vieclam24hId": 230,
-          "path": "viec-lam-huyen-binh-luc-ha-nam-d230.html"
+          "vieclam24hId": 230
         },
         {
           "name": "Duy Tiên",
-          "vieclam24hId": 227,
-          "path": "viec-lam-huyen-duy-tien-ha-nam-d227.html"
+          "vieclam24hId": 227
         },
         {
           "name": "Kim Bảng",
-          "vieclam24hId": 228,
-          "path": "viec-lam-huyen-kim-bang-ha-nam-d228.html"
+          "vieclam24hId": 228
         },
         {
           "name": "Lý Nhân",
-          "vieclam24hId": 231,
-          "path": "viec-lam-huyen-ly-nhan-ha-nam-d231.html"
+          "vieclam24hId": 231
         },
         {
           "name": "Phủ Lý",
-          "vieclam24hId": 226,
-          "path": "viec-lam-thanh-pho-phu-ly-ha-nam-d226.html"
+          "vieclam24hId": 226
         },
         {
           "name": "Thanh Liêm",
-          "vieclam24hId": 229,
-          "path": "viec-lam-huyen-thanh-liem-ha-nam-d229.html"
+          "vieclam24hId": 229
         }
       ]
     },
@@ -1345,63 +1127,51 @@
       "districts": [
         {
           "name": "Cẩm Xuyên",
-          "vieclam24hId": 271,
-          "path": "viec-lam-huyen-cam-xuyen-ha-tinh-d271.html"
+          "vieclam24hId": 271
         },
         {
           "name": "Can Lộc",
-          "vieclam24hId": 268,
-          "path": "viec-lam-huyen-can-loc-ha-tinh-d268.html"
+          "vieclam24hId": 268
         },
         {
           "name": "Đức Thọ",
-          "vieclam24hId": 265,
-          "path": "viec-lam-huyen-duc-tho-ha-tinh-d265.html"
+          "vieclam24hId": 265
         },
         {
           "name": "Hà Tĩnh",
-          "vieclam24hId": 262,
-          "path": "viec-lam-thanh-pho-ha-tinh-ha-tinh-d262.html"
+          "vieclam24hId": 262
         },
         {
           "name": "Hồng Lĩnh",
-          "vieclam24hId": 263,
-          "path": "viec-lam-thi-xa-hong-linh-ha-tinh-d263.html"
+          "vieclam24hId": 263
         },
         {
           "name": "Hương Khê",
-          "vieclam24hId": 269,
-          "path": "viec-lam-huyen-huong-khe-ha-tinh-d269.html"
+          "vieclam24hId": 269
         },
         {
           "name": "Hương Sơn",
-          "vieclam24hId": 264,
-          "path": "viec-lam-huyen-huong-son-ha-tinh-d264.html"
+          "vieclam24hId": 264
         },
         {
           "name": "Kỳ Anh",
-          "vieclam24hId": 272,
-          "path": "viec-lam-huyen-ky-anh-ha-tinh-d272.html"
+          "vieclam24hId": 272
         },
         {
           "name": "Lộc Hà",
-          "vieclam24hId": 273,
-          "path": "viec-lam-huyen-loc-ha-ha-tinh-d273.html"
+          "vieclam24hId": 273
         },
         {
           "name": "Nghi Xuân",
-          "vieclam24hId": 267,
-          "path": "viec-lam-huyen-nghi-xuan-ha-tinh-d267.html"
+          "vieclam24hId": 267
         },
         {
           "name": "Thạch Hà",
-          "vieclam24hId": 270,
-          "path": "viec-lam-huyen-thach-ha-ha-tinh-d270.html"
+          "vieclam24hId": 270
         },
         {
           "name": "Vũ Quang",
-          "vieclam24hId": 266,
-          "path": "viec-lam-huyen-vu-quang-ha-tinh-d266.html"
+          "vieclam24hId": 266
         }
       ]
     },
@@ -1415,63 +1185,51 @@
       "districts": [
         {
           "name": "Bình Giang",
-          "vieclam24hId": 281,
-          "path": "viec-lam-huyen-binh-giang-hai-duong-d281.html"
+          "vieclam24hId": 281
         },
         {
           "name": "Cẩm Giàng",
-          "vieclam24hId": 280,
-          "path": "viec-lam-huyen-cam-giang-hai-duong-d280.html"
+          "vieclam24hId": 280
         },
         {
           "name": "Chí Linh",
-          "vieclam24hId": 275,
-          "path": "viec-lam-thi-xa-chi-linh-hai-duong-d275.html"
+          "vieclam24hId": 275
         },
         {
           "name": "Gia Lộc",
-          "vieclam24hId": 282,
-          "path": "viec-lam-huyen-gia-loc-hai-duong-d282.html"
+          "vieclam24hId": 282
         },
         {
           "name": "Hải Dương",
-          "vieclam24hId": 274,
-          "path": "viec-lam-thanh-pho-hai-duong-hai-duong-d274.html"
+          "vieclam24hId": 274
         },
         {
           "name": "Kim Thành",
-          "vieclam24hId": 278,
-          "path": "viec-lam-huyen-kim-thanh-hai-duong-d278.html"
+          "vieclam24hId": 278
         },
         {
           "name": "Kinh Môn",
-          "vieclam24hId": 277,
-          "path": "viec-lam-huyen-kinh-mon-hai-duong-d277.html"
+          "vieclam24hId": 277
         },
         {
           "name": "Nam Sách",
-          "vieclam24hId": 276,
-          "path": "viec-lam-huyen-nam-sach-hai-duong-d276.html"
+          "vieclam24hId": 276
         },
         {
           "name": "Ninh Giang",
-          "vieclam24hId": 284,
-          "path": "viec-lam-huyen-ninh-giang-hai-duong-d284.html"
+          "vieclam24hId": 284
         },
         {
           "name": "Thanh Hà",
-          "vieclam24hId": 279,
-          "path": "viec-lam-huyen-thanh-ha-hai-duong-d279.html"
+          "vieclam24hId": 279
         },
         {
           "name": "Thanh Miện",
-          "vieclam24hId": 285,
-          "path": "viec-lam-huyen-thanh-mien-hai-duong-d285.html"
+          "vieclam24hId": 285
         },
         {
           "name": "Tứ Kỳ",
-          "vieclam24hId": 283,
-          "path": "viec-lam-huyen-tu-ky-hai-duong-d283.html"
+          "vieclam24hId": 283
         }
       ]
     },
@@ -1485,78 +1243,63 @@
       "districts": [
         {
           "name": "An Dương",
-          "vieclam24hId": 294,
-          "path": "viec-lam-huyen-an-duong-hai-phong-d294.html"
+          "vieclam24hId": 294
         },
         {
           "name": "An Lão",
-          "vieclam24hId": 295,
-          "path": "viec-lam-huyen-an-lao-hai-phong-d295.html"
+          "vieclam24hId": 295
         },
         {
           "name": "Bạch Long Vĩ",
-          "vieclam24hId": 300,
-          "path": "viec-lam-huyen-bach-long-vi-hai-phong-d300.html"
+          "vieclam24hId": 300
         },
         {
           "name": "Cát Hải",
-          "vieclam24hId": 299,
-          "path": "viec-lam-huyen-cat-hai-hai-phong-d299.html"
+          "vieclam24hId": 299
         },
         {
           "name": "Dương Kinh",
-          "vieclam24hId": 292,
-          "path": "viec-lam-quan-kinh-duong-hai-phong-d292.html"
+          "vieclam24hId": 292
         },
         {
           "name": "Đồ Sơn",
-          "vieclam24hId": 291,
-          "path": "viec-lam-quan-do-son-hai-phong-d291.html"
+          "vieclam24hId": 291
         },
         {
           "name": "Hải An",
-          "vieclam24hId": 289,
-          "path": "viec-lam-quan-hai-an-hai-phong-d289.html"
+          "vieclam24hId": 289
         },
         {
           "name": "Hồng Bàng",
-          "vieclam24hId": 286,
-          "path": "viec-lam-quan-hong-bang-hai-phong-d286.html"
+          "vieclam24hId": 286
         },
         {
           "name": "Kiến An",
-          "vieclam24hId": 290,
-          "path": "viec-lam-quan-kien-an-hai-phong-d290.html"
+          "vieclam24hId": 290
         },
         {
           "name": "Kiến Thụy",
-          "vieclam24hId": 296,
-          "path": "viec-lam-huyen-kien-thuy-hai-phong-d296.html"
+          "vieclam24hId": 296
         },
         {
           "name": "Lê Chân",
-          "vieclam24hId": 288,
-          "path": "viec-lam-quan-le-chan-hai-phong-d288.html"
+          "vieclam24hId": 288
         },
         {
           "name": "Ngô Quyền",
-          "vieclam24hId": 287,
-          "path": "viec-lam-quan-ngo-quyen-hai-phong-d287.html"
+          "vieclam24hId": 287
         },
         {
           "name": "Thủy Nguyên",
-          "vieclam24hId": 293,
-          "path": "viec-lam-huyen-thuy-nguyen-hai-phong-d293.html"
+          "vieclam24hId": 293
         },
         {
           "name": "Tiên Lãng",
-          "vieclam24hId": 297,
-          "path": "viec-lam-huyen-tien-lang-hai-phong-d297.html"
+          "vieclam24hId": 297
         },
         {
           "name": "Vĩnh Bảo",
-          "vieclam24hId": 298,
-          "path": "viec-lam-huyen-vinh-bao-hai-phong-d298.html"
+          "vieclam24hId": 298
         }
       ]
     },
@@ -1570,38 +1313,31 @@
       "districts": [
         {
           "name": "Châu Thành",
-          "vieclam24hId": 304,
-          "path": "viec-lam-huyen-chau-thanh-hau-giang-d304.html"
+          "vieclam24hId": 304
         },
         {
           "name": "Châu Thành A",
-          "vieclam24hId": 303,
-          "path": "viec-lam-huyen-chau-thanh-a-hau-giang-d303.html"
+          "vieclam24hId": 303
         },
         {
           "name": "Long Mỹ",
-          "vieclam24hId": 307,
-          "path": "viec-lam-huyen-long-my-hau-giang-d307.html"
+          "vieclam24hId": 307
         },
         {
           "name": "Ngã Bảy",
-          "vieclam24hId": 302,
-          "path": "viec-lam-thi-xa-nga-bay-hau-giang-d302.html"
+          "vieclam24hId": 302
         },
         {
           "name": "Phụng Hiệp",
-          "vieclam24hId": 305,
-          "path": "viec-lam-huyen-phung-hiep-hau-giang-d305.html"
+          "vieclam24hId": 305
         },
         {
           "name": "Vị Thanh",
-          "vieclam24hId": 301,
-          "path": "viec-lam-thanh-pho-vi-thanh-hau-giang-d301.html"
+          "vieclam24hId": 301
         },
         {
           "name": "Vị Thủy",
-          "vieclam24hId": 306,
-          "path": "viec-lam-huyen-vi-thuy-hau-giang-d306.html"
+          "vieclam24hId": 306
         }
       ]
     },
@@ -1615,58 +1351,47 @@
       "districts": [
         {
           "name": "Cao Phong",
-          "vieclam24hId": 337,
-          "path": "viec-lam-huyen-cao-phong-hoa-binh-d337.html"
+          "vieclam24hId": 337
         },
         {
           "name": "Đà Bắc",
-          "vieclam24hId": 333,
-          "path": "viec-lam-huyen-da-bac-hoa-binh-d333.html"
+          "vieclam24hId": 333
         },
         {
           "name": "Hòa Bình",
-          "vieclam24hId": 332,
-          "path": "viec-lam-thanh-pho-hoa-binh-hoa-binh-d332.html"
+          "vieclam24hId": 332
         },
         {
           "name": "Kim Bôi",
-          "vieclam24hId": 336,
-          "path": "viec-lam-huyen-kim-boi-hoa-binh-d336.html"
+          "vieclam24hId": 336
         },
         {
           "name": "Kỳ Sơn",
-          "vieclam24hId": 334,
-          "path": "viec-lam-huyen-ky-son-hoa-binh-d334.html"
+          "vieclam24hId": 334
         },
         {
           "name": "Lạc Sơn",
-          "vieclam24hId": 340,
-          "path": "viec-lam-huyen-lac-son-hoa-binh-d340.html"
+          "vieclam24hId": 340
         },
         {
           "name": "Lạc Thủy",
-          "vieclam24hId": 342,
-          "path": "viec-lam-huyen-lac-thuy-hoa-binh-d342.html"
+          "vieclam24hId": 342
         },
         {
           "name": "Lương Sơn",
-          "vieclam24hId": 335,
-          "path": "viec-lam-huyen-luong-son-hoa-binh-d335.html"
+          "vieclam24hId": 335
         },
         {
           "name": "Mai Châu",
-          "vieclam24hId": 339,
-          "path": "viec-lam-huyen-mai-chau-hoa-binh-d339.html"
+          "vieclam24hId": 339
         },
         {
           "name": "Tân Lạc",
-          "vieclam24hId": 338,
-          "path": "viec-lam-huyen-tan-lac-hoa-binh-d338.html"
+          "vieclam24hId": 338
         },
         {
           "name": "Yên Thủy",
-          "vieclam24hId": 341,
-          "path": "viec-lam-huyen-yen-thuy-hoa-binh-d341.html"
+          "vieclam24hId": 341
         }
       ]
     },
@@ -1679,53 +1404,43 @@
       "districts": [
         {
           "name": "Ân Thi",
-          "vieclam24hId": 348,
-          "path": "viec-lam-huyen-an-thi-hung-yen-d348.html"
+          "vieclam24hId": 348
         },
         {
           "name": "Hưng Yên",
-          "vieclam24hId": 343,
-          "path": "viec-lam-thanh-pho-hung-yen-hung-yen-d343.html"
+          "vieclam24hId": 343
         },
         {
           "name": "Khoái Châu",
-          "vieclam24hId": 349,
-          "path": "viec-lam-huyen-khoai-chau-hung-yen-d349.html"
+          "vieclam24hId": 349
         },
         {
           "name": "Kim Động",
-          "vieclam24hId": 350,
-          "path": "viec-lam-huyen-kim-dong-hung-yen-d350.html"
+          "vieclam24hId": 350
         },
         {
           "name": "Mỹ Hào",
-          "vieclam24hId": 347,
-          "path": "viec-lam-huyen-my-hao-hung-yen-d347.html"
+          "vieclam24hId": 347
         },
         {
           "name": "Phù Cừ",
-          "vieclam24hId": 352,
-          "path": "viec-lam-huyen-phu-cu-hung-yen-d352.html"
+          "vieclam24hId": 352
         },
         {
           "name": "Tiên Lữ",
-          "vieclam24hId": 351,
-          "path": "viec-lam-huyen-tien-lu-hung-yen-d351.html"
+          "vieclam24hId": 351
         },
         {
           "name": "Văn Giang",
-          "vieclam24hId": 345,
-          "path": "viec-lam-huyen-van-giang-hung-yen-d345.html"
+          "vieclam24hId": 345
         },
         {
           "name": "Văn Lâm",
-          "vieclam24hId": 344,
-          "path": "viec-lam-huyen-van-lam-hung-yen-d344.html"
+          "vieclam24hId": 344
         },
         {
           "name": "Yên Mỹ",
-          "vieclam24hId": 346,
-          "path": "viec-lam-huyen-yen-my-hung-yen-d346.html"
+          "vieclam24hId": 346
         }
       ]
     },
@@ -1740,48 +1455,39 @@
       "districts": [
         {
           "name": "Cam Lâm",
-          "vieclam24hId": 355,
-          "path": "viec-lam-huyen-cam-lam-khanh-hoa-d355.html"
+          "vieclam24hId": 355
         },
         {
           "name": "Cam Ranh",
-          "vieclam24hId": 354,
-          "path": "viec-lam-thanh-pho-cam-ranh-khanh-hoa-d354.html"
+          "vieclam24hId": 354
         },
         {
           "name": "Diên Khánh",
-          "vieclam24hId": 359,
-          "path": "viec-lam-huyen-dien-khanh-khanh-hoa-d359.html"
+          "vieclam24hId": 359
         },
         {
           "name": "Khánh Sơn",
-          "vieclam24hId": 360,
-          "path": "viec-lam-huyen-khanh-son-khanh-hoa-d360.html"
+          "vieclam24hId": 360
         },
         {
           "name": "Khánh Vĩnh",
-          "vieclam24hId": 358,
-          "path": "viec-lam-huyen-khanh-vinh-khanh-hoa-d358.html"
+          "vieclam24hId": 358
         },
         {
           "name": "Nha Trang",
-          "vieclam24hId": 353,
-          "path": "viec-lam-thanh-pho-nha-trang-khanh-hoa-d353.html"
+          "vieclam24hId": 353
         },
         {
           "name": "Ninh Hòa",
-          "vieclam24hId": 357,
-          "path": "viec-lam-huyen-ninh-hoa-khanh-hoa-d357.html"
+          "vieclam24hId": 357
         },
         {
           "name": "Trường Sa",
-          "vieclam24hId": 361,
-          "path": "viec-lam-huyen-truong-sa-khanh-hoa-d361.html"
+          "vieclam24hId": 361
         },
         {
           "name": "Vạn Ninh",
-          "vieclam24hId": 356,
-          "path": "viec-lam-huyen-van-ninh-khanh-hoa-d356.html"
+          "vieclam24hId": 356
         }
       ]
     },
@@ -1797,78 +1503,63 @@
       "districts": [
         {
           "name": "An Biên",
-          "vieclam24hId": 370,
-          "path": "viec-lam-huyen-an-bien-kien-giang-d370.html"
+          "vieclam24hId": 370
         },
         {
           "name": "An Minh",
-          "vieclam24hId": 371,
-          "path": "viec-lam-huyen-an-minh-kien-giang-d371.html"
+          "vieclam24hId": 371
         },
         {
           "name": "Châu Thành",
-          "vieclam24hId": 367,
-          "path": "viec-lam-huyen-chau-thanh-kien-giang-d367.html"
+          "vieclam24hId": 367
         },
         {
           "name": "Giang Thành",
-          "vieclam24hId": 376,
-          "path": "viec-lam-huyen-giang-thanh-kien-giang-d376.html"
+          "vieclam24hId": 376
         },
         {
           "name": "Giồng Riềng",
-          "vieclam24hId": 368,
-          "path": "viec-lam-huyen-giong-gieng-kien-giang-d368.html"
+          "vieclam24hId": 368
         },
         {
           "name": "Gò Quao",
-          "vieclam24hId": 369,
-          "path": "viec-lam-huyen-go-quao-kien-giang-d369.html"
+          "vieclam24hId": 369
         },
         {
           "name": "Hà Tiên",
-          "vieclam24hId": 363,
-          "path": "viec-lam-thi-xa-ha-tien-kien-giang-d363.html"
+          "vieclam24hId": 363
         },
         {
           "name": "Hòn Đất",
-          "vieclam24hId": 365,
-          "path": "viec-lam-huyen-hon-dat-kien-giang-d365.html"
+          "vieclam24hId": 365
         },
         {
           "name": "Kiên Hải",
-          "vieclam24hId": 374,
-          "path": "viec-lam-huyen-kien-hai-kien-giang-d374.html"
+          "vieclam24hId": 374
         },
         {
           "name": "Kiên Lương",
-          "vieclam24hId": 364,
-          "path": "viec-lam-huyen-kien-luong-kien-giang-d364.html"
+          "vieclam24hId": 364
         },
         {
           "name": "Phú Quốc",
-          "vieclam24hId": 373,
-          "path": "viec-lam-huyen-phu-quoc-kien-giang-d373.html"
+          "vieclam24hId": 373
         },
         {
           "name": "Rạch Giá",
-          "vieclam24hId": 362,
-          "path": "viec-lam-thanh-pho-rach-gia-kien-giang-d362.html"
+          "vieclam24hId": 362
         },
         {
           "name": "Tân Hiệp",
-          "vieclam24hId": 366,
-          "path": "viec-lam-huyen-tan-hiep-kien-giang-d366.html"
+          "vieclam24hId": 366
         },
         {
           "name": "U Minh Thượng",
-          "vieclam24hId": 375,
-          "path": "viec-lam-huyen-u-minh-thuong-kien-giang-d375.html"
+          "vieclam24hId": 375
         },
         {
           "name": "Vĩnh Thuận",
-          "vieclam24hId": 372,
-          "path": "viec-lam-huyen-vinh-thuan-kien-giang-d372.html"
+          "vieclam24hId": 372
         }
       ]
     },
@@ -1883,48 +1574,39 @@
       "districts": [
         {
           "name": "Đak Glêi",
-          "vieclam24hId": 378,
-          "path": "viec-lam-huyen-dak-glei-kon-tum-d378.html"
+          "vieclam24hId": 378
         },
         {
           "name": "Đak Hà",
-          "vieclam24hId": 383,
-          "path": "viec-lam-huyen-dak-ha-kon-tum-d383.html"
+          "vieclam24hId": 383
         },
         {
           "name": "Đak Tô",
-          "vieclam24hId": 380,
-          "path": "viec-lam-huyen-dak-to-kon-tum-d380.html"
+          "vieclam24hId": 380
         },
         {
           "name": "Kon Plông",
-          "vieclam24hId": 381,
-          "path": "viec-lam-huyen-kon-plong-kon-tum-d381.html"
+          "vieclam24hId": 381
         },
         {
           "name": "Kon Rẫy",
-          "vieclam24hId": 382,
-          "path": "viec-lam-huyen-kon-ray-kon-tum-d382.html"
+          "vieclam24hId": 382
         },
         {
           "name": "Kon Tum",
-          "vieclam24hId": 377,
-          "path": "viec-lam-thanh-pho-kon-tum-kon-tum-d377.html"
+          "vieclam24hId": 377
         },
         {
           "name": "Ngọc Hồi",
-          "vieclam24hId": 379,
-          "path": "viec-lam-huyen-ngoc-hoi-kon-tum-d379.html"
+          "vieclam24hId": 379
         },
         {
           "name": "Sa Thầy",
-          "vieclam24hId": 384,
-          "path": "viec-lam-huyen-sa-thay-kon-tum-d384.html"
+          "vieclam24hId": 384
         },
         {
           "name": "Tu Mơ Rông",
-          "vieclam24hId": 385,
-          "path": "viec-lam-huyen-tu-mo-rong-kon-tum-d385.html"
+          "vieclam24hId": 385
         }
       ]
     },
@@ -1937,38 +1619,31 @@
       "districts": [
         {
           "name": "Lai Châu",
-          "vieclam24hId": 386,
-          "path": "viec-lam-thi-xa-lai-chau-lai-chau-d386.html"
+          "vieclam24hId": 386
         },
         {
           "name": "Mường Tè",
-          "vieclam24hId": 388,
-          "path": "viec-lam-huyen-muong-te-lai-chau-d388.html"
+          "vieclam24hId": 388
         },
         {
           "name": "Phong Thổ",
-          "vieclam24hId": 390,
-          "path": "viec-lam-huyen-phong-tho-lai-chau-d390.html"
+          "vieclam24hId": 390
         },
         {
           "name": "Sìn Hồ",
-          "vieclam24hId": 389,
-          "path": "viec-lam-huyen-sin-ho-lai-chau-d389.html"
+          "vieclam24hId": 389
         },
         {
           "name": "Tam Đường",
-          "vieclam24hId": 387,
-          "path": "viec-lam-huyen-tam-duong-lai-chau-d387.html"
+          "vieclam24hId": 387
         },
         {
           "name": "Tân Uyên",
-          "vieclam24hId": 392,
-          "path": "viec-lam-huyen-tan-uyen-lai-chau-d392.html"
+          "vieclam24hId": 392
         },
         {
           "name": "Than Uyên",
-          "vieclam24hId": 391,
-          "path": "viec-lam-huyen-than-uyen-lai-chau-d391.html"
+          "vieclam24hId": 391
         }
       ]
     },
@@ -1984,63 +1659,51 @@
       "districts": [
         {
           "name": "Bảo Lâm",
-          "vieclam24hId": 401,
-          "path": "viec-lam-huyen-bao-lam-lam-dong-d401.html"
+          "vieclam24hId": 401
         },
         {
           "name": "Bảo Lộc",
-          "vieclam24hId": 394,
-          "path": "viec-lam-thanh-pho-bao-loc-lam-dong-d394.html"
+          "vieclam24hId": 394
         },
         {
           "name": "Cát Tiên",
-          "vieclam24hId": 404,
-          "path": "viec-lam-huyen-cat-tien-lam-dong-d404.html"
+          "vieclam24hId": 404
         },
         {
           "name": "Di Linh",
-          "vieclam24hId": 400,
-          "path": "viec-lam-huyen-di-linh-lam-dong-d400.html"
+          "vieclam24hId": 400
         },
         {
           "name": "Đạ Huoai",
-          "vieclam24hId": 402,
-          "path": "viec-lam-huyen-da-huoai-lam-dong-d402.html"
+          "vieclam24hId": 402
         },
         {
           "name": "Đà Lạt",
-          "vieclam24hId": 393,
-          "path": "viec-lam-thanh-pho-da-lat-lam-dong-d393.html"
+          "vieclam24hId": 393
         },
         {
           "name": "Đạ Tẻh",
-          "vieclam24hId": 403,
-          "path": "viec-lam-huyen-da-teh-lam-dong-d403.html"
+          "vieclam24hId": 403
         },
         {
           "name": "Đam Rông",
-          "vieclam24hId": 395,
-          "path": "viec-lam-huyen-dam-rong-lam-dong-d395.html"
+          "vieclam24hId": 395
         },
         {
           "name": "Đơn Dương",
-          "vieclam24hId": 398,
-          "path": "viec-lam-huyen-don-duong-lam-dong-d398.html"
+          "vieclam24hId": 398
         },
         {
           "name": "Đức Trọng",
-          "vieclam24hId": 399,
-          "path": "viec-lam-huyen-duc-trong-lam-dong-d399.html"
+          "vieclam24hId": 399
         },
         {
           "name": "Lạc Dương",
-          "vieclam24hId": 396,
-          "path": "viec-lam-huyen-lac-duong-lam-dong-d396.html"
+          "vieclam24hId": 396
         },
         {
           "name": "Lâm Hà",
-          "vieclam24hId": 397,
-          "path": "viec-lam-huyen-lam-ha-lam-dong-d397.html"
+          "vieclam24hId": 397
         }
       ]
     },
@@ -2053,58 +1716,47 @@
       "districts": [
         {
           "name": "Bắc Sơn",
-          "vieclam24hId": 411,
-          "path": "viec-lam-huyen-bac-son-lang-son-d411.html"
+          "vieclam24hId": 411
         },
         {
           "name": "Bình Gia",
-          "vieclam24hId": 407,
-          "path": "viec-lam-huyen-binh-gia-lang-son-d407.html"
+          "vieclam24hId": 407
         },
         {
           "name": "Cao Lộc",
-          "vieclam24hId": 409,
-          "path": "viec-lam-huyen-cao-loc-lang-son-d409.html"
+          "vieclam24hId": 409
         },
         {
           "name": "Chi Lăng",
-          "vieclam24hId": 413,
-          "path": "viec-lam-huyen-chi-lang-lang-son-d413.html"
+          "vieclam24hId": 413
         },
         {
           "name": "Đình Lập",
-          "vieclam24hId": 415,
-          "path": "viec-lam-huyen-dinh-lap-lang-son-d415.html"
+          "vieclam24hId": 415
         },
         {
           "name": "Hữu Lũng",
-          "vieclam24hId": 412,
-          "path": "viec-lam-huyen-huu-lung-lang-son-d412.html"
+          "vieclam24hId": 412
         },
         {
           "name": "Lạng Sơn",
-          "vieclam24hId": 405,
-          "path": "viec-lam-thanh-pho-lang-son-lang-son-d405.html"
+          "vieclam24hId": 405
         },
         {
           "name": "Lộc Bình",
-          "vieclam24hId": 414,
-          "path": "viec-lam-huyen-loc-binh-lang-son-d414.html"
+          "vieclam24hId": 414
         },
         {
           "name": "Tràng Định",
-          "vieclam24hId": 406,
-          "path": "viec-lam-huyen-trang-dinh-lang-son-d406.html"
+          "vieclam24hId": 406
         },
         {
           "name": "Văn Lãng",
-          "vieclam24hId": 408,
-          "path": "viec-lam-huyen-van-lang-lang-son-d408.html"
+          "vieclam24hId": 408
         },
         {
           "name": "Văn Quan",
-          "vieclam24hId": 410,
-          "path": "viec-lam-huyen-van-quan-lang-son-d410.html"
+          "vieclam24hId": 410
         }
       ]
     },
@@ -2119,48 +1771,39 @@
       "districts": [
         {
           "name": "Bắc Hà",
-          "vieclam24hId": 420,
-          "path": "viec-lam-huyen-bac-ha-lao-cai-d420.html"
+          "vieclam24hId": 420
         },
         {
           "name": "Bảo Thắng",
-          "vieclam24hId": 421,
-          "path": "viec-lam-huyen-bao-thang-lao-cai-d421.html"
+          "vieclam24hId": 421
         },
         {
           "name": "Bảo Yên",
-          "vieclam24hId": 422,
-          "path": "viec-lam-huyen-bao-yen-lao-cai-d422.html"
+          "vieclam24hId": 422
         },
         {
           "name": "Bát Xát",
-          "vieclam24hId": 417,
-          "path": "viec-lam-huyen-bat-xat-lao-cai-d417.html"
+          "vieclam24hId": 417
         },
         {
           "name": "Lào Cai",
-          "vieclam24hId": 416,
-          "path": "viec-lam-thanh-pho-lao-cai-lao-cai-d416.html"
+          "vieclam24hId": 416
         },
         {
           "name": "Mường Khương",
-          "vieclam24hId": 418,
-          "path": "viec-lam-huyen-muong-khuong-lao-cai-d418.html"
+          "vieclam24hId": 418
         },
         {
           "name": "Sa Pa",
-          "vieclam24hId": 423,
-          "path": "viec-lam-huyen-sa-pa-lao-cai-d423.html"
+          "vieclam24hId": 423
         },
         {
           "name": "Si Ma Cai",
-          "vieclam24hId": 419,
-          "path": "viec-lam-huyen-si-ma-cai-lao-cai-d419.html"
+          "vieclam24hId": 419
         },
         {
           "name": "Văn Bàn",
-          "vieclam24hId": 424,
-          "path": "viec-lam-huyen-van-ban-lao-cai-d424.html"
+          "vieclam24hId": 424
         }
       ]
     },
@@ -2174,73 +1817,59 @@
       "districts": [
         {
           "name": "Bến Lức",
-          "vieclam24hId": 433,
-          "path": "viec-lam-huyen-ben-luc-long-an-d433.html"
+          "vieclam24hId": 433
         },
         {
           "name": "Cần Đước",
-          "vieclam24hId": 436,
-          "path": "viec-lam-huyen-can-duoc-long-an-d436.html"
+          "vieclam24hId": 436
         },
         {
           "name": "Cần Giuộc",
-          "vieclam24hId": 437,
-          "path": "viec-lam-huyen-can-giuoc-long-an-d437.html"
+          "vieclam24hId": 437
         },
         {
           "name": "Châu Thành",
-          "vieclam24hId": 438,
-          "path": "viec-lam-huyen-chau-thanh-long-an-d438.html"
+          "vieclam24hId": 438
         },
         {
           "name": "Đức Hòa",
-          "vieclam24hId": 432,
-          "path": "viec-lam-huyen-duc-hoa-long-an-d432.html"
+          "vieclam24hId": 432
         },
         {
           "name": "Đức Huệ",
-          "vieclam24hId": 431,
-          "path": "viec-lam-huyen-duc-hue-long-an-d431.html"
+          "vieclam24hId": 431
         },
         {
           "name": "Mộc Hóa",
-          "vieclam24hId": 428,
-          "path": "viec-lam-huyen-moc-hoa-long-an-d428.html"
+          "vieclam24hId": 428
         },
         {
           "name": "Tân An",
-          "vieclam24hId": 425,
-          "path": "viec-lam-thanh-pho-tan-an-long-an-d425.html"
+          "vieclam24hId": 425
         },
         {
           "name": "Tân Hưng",
-          "vieclam24hId": 426,
-          "path": "viec-lam-huyen-tan-hung-long-an-d426.html"
+          "vieclam24hId": 426
         },
         {
           "name": "Tân Thạnh",
-          "vieclam24hId": 429,
-          "path": "viec-lam-huyen-tan-thanh-long-an-d429.html"
+          "vieclam24hId": 429
         },
         {
           "name": "Tân Trụ",
-          "vieclam24hId": 435,
-          "path": "viec-lam-huyen-tan-tru-long-an-d435.html"
+          "vieclam24hId": 435
         },
         {
           "name": "Thạnh Hóa",
-          "vieclam24hId": 430,
-          "path": "viec-lam-huyen-thanh-hoa-long-an-d430.html"
+          "vieclam24hId": 430
         },
         {
           "name": "Thủ Thừa",
-          "vieclam24hId": 434,
-          "path": "viec-lam-huyen-thu-thua-long-an-d434.html"
+          "vieclam24hId": 434
         },
         {
           "name": "Vĩnh Hưng",
-          "vieclam24hId": 427,
-          "path": "viec-lam-huyen-vinh-hung-long-an-d427.html"
+          "vieclam24hId": 427
         }
       ]
     },
@@ -2254,53 +1883,43 @@
       "districts": [
         {
           "name": "Giao Thủy",
-          "vieclam24hId": 447,
-          "path": "viec-lam-huyen-giao-thuy-nam-dinh-d447.html"
+          "vieclam24hId": 447
         },
         {
           "name": "Hải Hậu",
-          "vieclam24hId": 448,
-          "path": "viec-lam-huyen-hai-hau-nam-dinh-d448.html"
+          "vieclam24hId": 448
         },
         {
           "name": "Mỹ Lộc",
-          "vieclam24hId": 440,
-          "path": "viec-lam-huyen-my-loc-nam-dinh-d440.html"
+          "vieclam24hId": 440
         },
         {
           "name": "Nam Định",
-          "vieclam24hId": 439,
-          "path": "viec-lam-thanh-pho-nam-dinh-nam-dinh-d439.html"
+          "vieclam24hId": 439
         },
         {
           "name": "Nam Trực",
-          "vieclam24hId": 444,
-          "path": "viec-lam-huyen-nam-truc-nam-dinh-d444.html"
+          "vieclam24hId": 444
         },
         {
           "name": "Nghĩa Hưng",
-          "vieclam24hId": 443,
-          "path": "viec-lam-huyen-nghia-hung-nam-dinh-d443.html"
+          "vieclam24hId": 443
         },
         {
           "name": "Trực Ninh",
-          "vieclam24hId": 445,
-          "path": "viec-lam-huyen-truc-ninh-nam-dinh-d445.html"
+          "vieclam24hId": 445
         },
         {
           "name": "Vụ Bản",
-          "vieclam24hId": 441,
-          "path": "viec-lam-huyen-vu-ban-nam-dinh-d441.html"
+          "vieclam24hId": 441
         },
         {
           "name": "Xuân Trường",
-          "vieclam24hId": 446,
-          "path": "viec-lam-huyen-xuan-truong-nam-dinh-d446.html"
+          "vieclam24hId": 446
         },
         {
           "name": "Ý Yên",
-          "vieclam24hId": 442,
-          "path": "viec-lam-huyen-y-yen-nam-dinh-d442.html"
+          "vieclam24hId": 442
         }
       ]
     },
@@ -2314,103 +1933,83 @@
       "districts": [
         {
           "name": "Anh Sơn",
-          "vieclam24hId": 461,
-          "path": "viec-lam-huyen-anh-son-nghe-an-d461.html"
+          "vieclam24hId": 461
         },
         {
           "name": "Con Cuông",
-          "vieclam24hId": 459,
-          "path": "viec-lam-huyen-con-cuong-nghe-an-d459.html"
+          "vieclam24hId": 459
         },
         {
           "name": "Cửa Lò",
-          "vieclam24hId": 450,
-          "path": "viec-lam-thi-xa-cua-lo-nghe-an-d450.html"
+          "vieclam24hId": 450
         },
         {
           "name": "Diễn Châu",
-          "vieclam24hId": 462,
-          "path": "viec-lam-huyen-dien-chau-nghe-an-d462.html"
+          "vieclam24hId": 462
         },
         {
           "name": "Đô Lương",
-          "vieclam24hId": 464,
-          "path": "viec-lam-huyen-do-luong-nghe-an-d464.html"
+          "vieclam24hId": 464
         },
         {
           "name": "Hưng Nguyên",
-          "vieclam24hId": 468,
-          "path": "viec-lam-huyen-hung-nguyen-nghe-an-d468.html"
+          "vieclam24hId": 468
         },
         {
           "name": "Kỳ Sơn",
-          "vieclam24hId": 454,
-          "path": "viec-lam-huyen-ky-son-nghe-an-d454.html"
+          "vieclam24hId": 454
         },
         {
           "name": "Nam Đàn",
-          "vieclam24hId": 467,
-          "path": "viec-lam-huyen-nam-dan-nghe-an-d467.html"
+          "vieclam24hId": 467
         },
         {
           "name": "Nghi Lộc",
-          "vieclam24hId": 466,
-          "path": "viec-lam-huyen-nghi-loc-nghe-an-d466.html"
+          "vieclam24hId": 466
         },
         {
           "name": "Nghĩa Đàn",
-          "vieclam24hId": 456,
-          "path": "viec-lam-huyen-nghia-dan-nghe-an-d456.html"
+          "vieclam24hId": 456
         },
         {
           "name": "Quế Phong",
-          "vieclam24hId": 452,
-          "path": "viec-lam-huyen-que-phong-nghe-an-d452.html"
+          "vieclam24hId": 452
         },
         {
           "name": "Quỳ Châu",
-          "vieclam24hId": 453,
-          "path": "viec-lam-huyen-quy-chau-nghe-an-d453.html"
+          "vieclam24hId": 453
         },
         {
           "name": "Quỳ Hợp",
-          "vieclam24hId": 457,
-          "path": "viec-lam-huyen-quy-hop-nghe-an-d457.html"
+          "vieclam24hId": 457
         },
         {
           "name": "Quỳnh Lưu",
-          "vieclam24hId": 458,
-          "path": "viec-lam-huyen-quynh-luu-nghe-an-d458.html"
+          "vieclam24hId": 458
         },
         {
           "name": "Tân Kỳ",
-          "vieclam24hId": 460,
-          "path": "viec-lam-huyen-tan-ky-nghe-an-d460.html"
+          "vieclam24hId": 460
         },
         {
           "name": "Thái Hòa",
-          "vieclam24hId": 451,
-          "path": "viec-lam-thi-xa-thai-hoa-nghe-an-d451.html"
+          "vieclam24hId": 451
         },
         {
           "name": "Thanh Chương",
-          "vieclam24hId": 465,
-          "path": "viec-lam-huyen-thanh-chuong-nghe-an-d465.html"
+          "vieclam24hId": 465
         },
         {
           "name": "Tương Dương",
-          "vieclam24hId": 455,
-          "path": "viec-lam-huyen-tuong-duong-nghe-an-d455.html"
+          "vieclam24hId": 455
         },
         {
           "name": "Vinh",
-          "vieclam24hId": 449,
-          "path": "viec-lam-thanh-pho-vinh-nghe-an-d449.html"
+          "vieclam24hId": 449
         },
         {
           "name": "Yên Thành",
-          "vieclam24hId": 463,
-          "path": "viec-lam-huyen-yen-thanh-nghe-an-d463.html"
+          "vieclam24hId": 463
         }
       ]
     },
@@ -2423,43 +2022,35 @@
       "districts": [
         {
           "name": "Gia Viễn",
-          "vieclam24hId": 472,
-          "path": "viec-lam-huyen-gia-vien-ninh-binh-d472.html"
+          "vieclam24hId": 472
         },
         {
           "name": "Hoa Lư",
-          "vieclam24hId": 473,
-          "path": "viec-lam-huyen-hoa-lu-ninh-binh-d473.html"
+          "vieclam24hId": 473
         },
         {
           "name": "Kim Sơn",
-          "vieclam24hId": 475,
-          "path": "viec-lam-huyen-kim-son-ninh-binh-d475.html"
+          "vieclam24hId": 475
         },
         {
           "name": "Nho Quan",
-          "vieclam24hId": 471,
-          "path": "viec-lam-huyen-nho-quan-ninh-binh-d471.html"
+          "vieclam24hId": 471
         },
         {
           "name": "Ninh Bình",
-          "vieclam24hId": 469,
-          "path": "viec-lam-thanh-pho-ninh-binh-ninh-binh-d469.html"
+          "vieclam24hId": 469
         },
         {
           "name": "Tam Điệp",
-          "vieclam24hId": 470,
-          "path": "viec-lam-thi-xa-tam-diep-ninh-binh-d470.html"
+          "vieclam24hId": 470
         },
         {
           "name": "Yên Khánh",
-          "vieclam24hId": 474,
-          "path": "viec-lam-huyen-yen-khanh-ninh-binh-d474.html"
+          "vieclam24hId": 474
         },
         {
           "name": "Yên Mô",
-          "vieclam24hId": 476,
-          "path": "viec-lam-huyen-yen-mo-ninh-binh-d476.html"
+          "vieclam24hId": 476
         }
       ]
     },
@@ -2474,38 +2065,31 @@
       "districts": [
         {
           "name": "Bác Ái",
-          "vieclam24hId": 478,
-          "path": "viec-lam-huyen-bac-ai-ninh-thuan-d478.html"
+          "vieclam24hId": 478
         },
         {
           "name": "Ninh Hải",
-          "vieclam24hId": 480,
-          "path": "viec-lam-huyen-ninh-hai-ninh-thuan-d480.html"
+          "vieclam24hId": 480
         },
         {
           "name": "Ninh Phước",
-          "vieclam24hId": 481,
-          "path": "viec-lam-huyen-ninh-phuoc-ninh-thuan-d481.html"
+          "vieclam24hId": 481
         },
         {
           "name": "Ninh Sơn",
-          "vieclam24hId": 479,
-          "path": "viec-lam-huyen-ninh-son-ninh-thuan-d479.html"
+          "vieclam24hId": 479
         },
         {
           "name": "Phan Rang",
-          "vieclam24hId": 477,
-          "path": "viec-lam-thanh-pho-phan-rang-ninh-thuan-d477.html"
+          "vieclam24hId": 477
         },
         {
           "name": "Thuận Bắc",
-          "vieclam24hId": 482,
-          "path": "viec-lam-huyen-thuan-bac-ninh-thuan-d482.html"
+          "vieclam24hId": 482
         },
         {
           "name": "Thuận Nam",
-          "vieclam24hId": 483,
-          "path": "viec-lam-huyen-thuan-nam-ninh-thuan-d483.html"
+          "vieclam24hId": 483
         }
       ]
     },
@@ -2524,68 +2108,55 @@
       "districts": [
         {
           "name": "Cẩm Khê",
-          "vieclam24hId": 491,
-          "path": "viec-lam-huyen-cam-khe-phu-tho-d491.html"
+          "vieclam24hId": 491
         },
         {
           "name": "Đoan Hùng",
-          "vieclam24hId": 486,
-          "path": "viec-lam-huyen-doan-hung-phu-tho-d486.html"
+          "vieclam24hId": 486
         },
         {
           "name": "Hạ Hòa",
-          "vieclam24hId": 487,
-          "path": "viec-lam-huyen-ha-hoa-phu-tho-d487.html"
+          "vieclam24hId": 487
         },
         {
           "name": "Lâm Thao",
-          "vieclam24hId": 493,
-          "path": "viec-lam-huyen-lam-thao-phu-tho-d493.html"
+          "vieclam24hId": 493
         },
         {
           "name": "Phù Ninh",
-          "vieclam24hId": 489,
-          "path": "viec-lam-huyen-phu-ninh-phu-tho-d489.html"
+          "vieclam24hId": 489
         },
         {
           "name": "Phú Thọ",
-          "vieclam24hId": 485,
-          "path": "viec-lam-thi-xa-phu-tho-phu-tho-d485.html"
+          "vieclam24hId": 485
         },
         {
           "name": "Tam Nông",
-          "vieclam24hId": 492,
-          "path": "viec-lam-huyen-tam-nong-phu-tho-d492.html"
+          "vieclam24hId": 492
         },
         {
           "name": "Tân Sơn",
-          "vieclam24hId": 496,
-          "path": "viec-lam-huyen-tan-son-phu-tho-d496.html"
+          "vieclam24hId": 496
         },
         {
           "name": "Thanh Ba",
-          "vieclam24hId": 488,
-          "path": "viec-lam-huyen-thanh-ba-phu-tho-d488.html"
+          "vieclam24hId": 488
         },
         {
           "name": "Thanh Sơn",
-          "vieclam24hId": 494,
-          "path": "viec-lam-huyen-thanh-son-phu-tho-d494.html"
+          "vieclam24hId": 494
         },
         {
           "name": "Thanh Thủy",
-          "vieclam24hId": 495,
-          "path": "viec-lam-huyen-thanh-thuy-phu-tho-d495.html"
+          "vieclam24hId": 495
         },
         {
           "name": "Việt Trì",
-          "vieclam24hId": 484,
-          "path": "viec-lam-thanh-pho-viet-tri-phu-tho-d484.html"
+          "vieclam24hId": 484
         },
         {
           "name": "Yên Lập",
-          "vieclam24hId": 490,
-          "path": "viec-lam-huyen-yen-lap-phu-tho-d490.html"
+          "vieclam24hId": 490
         }
       ]
     },
@@ -2600,48 +2171,39 @@
       "districts": [
         {
           "name": "Đông Hòa",
-          "vieclam24hId": 505,
-          "path": "viec-lam-huyen-dong-hoa-phu-yen-d505.html"
+          "vieclam24hId": 505
         },
         {
           "name": "Đồng Xuân",
-          "vieclam24hId": 499,
-          "path": "viec-lam-huyen-dong-xuan-phu-yen-d499.html"
+          "vieclam24hId": 499
         },
         {
           "name": "Phú Hòa",
-          "vieclam24hId": 504,
-          "path": "viec-lam-huyen-phu-hoa-phu-yen-d504.html"
+          "vieclam24hId": 504
         },
         {
           "name": "Sơn Hòa",
-          "vieclam24hId": 501,
-          "path": "viec-lam-huyen-son-hoa-phu-yen-d501.html"
+          "vieclam24hId": 501
         },
         {
           "name": "Sông Cầu",
-          "vieclam24hId": 498,
-          "path": "viec-lam-thi-xa-song-cau-phu-yen-d498.html"
+          "vieclam24hId": 498
         },
         {
           "name": "Sông Hinh",
-          "vieclam24hId": 502,
-          "path": "viec-lam-huyen-song-hinh-phu-yen-d502.html"
+          "vieclam24hId": 502
         },
         {
           "name": "Tây Hòa",
-          "vieclam24hId": 503,
-          "path": "viec-lam-huyen-tay-hoa-phu-yen-d503.html"
+          "vieclam24hId": 503
         },
         {
           "name": "Tuy An",
-          "vieclam24hId": 500,
-          "path": "viec-lam-huyen-tuy-an-phu-yen-d500.html"
+          "vieclam24hId": 500
         },
         {
           "name": "Tuy Hòa",
-          "vieclam24hId": 497,
-          "path": "viec-lam-thanh-pho-tuy-hoa-phu-yen-d497.html"
+          "vieclam24hId": 497
         }
       ]
     },
@@ -2656,43 +2218,35 @@
       "districts": [
         {
           "name": "Ba Đồn",
-          "vieclam24hId": 100000003,
-          "path": "viec-lam-huyen-ba-don-quang-binh-d100000003.html"
+          "vieclam24hId": 100000003
         },
         {
           "name": "Bố Trạch",
-          "vieclam24hId": 510,
-          "path": "viec-lam-huyen-bo-trach-quang-binh-d510.html"
+          "vieclam24hId": 510
         },
         {
           "name": "Đồng Hới",
-          "vieclam24hId": 506,
-          "path": "viec-lam-thanh-pho-dong-hoi-quang-binh-d506.html"
+          "vieclam24hId": 506
         },
         {
           "name": "Lệ Thủy",
-          "vieclam24hId": 512,
-          "path": "viec-lam-huyen-le-thuy-quang-binh-d512.html"
+          "vieclam24hId": 512
         },
         {
           "name": "Minh Hóa",
-          "vieclam24hId": 507,
-          "path": "viec-lam-huyen-minh-hoa-quang-binh-d507.html"
+          "vieclam24hId": 507
         },
         {
           "name": "Quảng Ninh",
-          "vieclam24hId": 511,
-          "path": "viec-lam-huyen-quang-ninh-quang-binh-d511.html"
+          "vieclam24hId": 511
         },
         {
           "name": "Quảng Trạch",
-          "vieclam24hId": 509,
-          "path": "viec-lam-huyen-quang-trach-quang-binh-d509.html"
+          "vieclam24hId": 509
         },
         {
           "name": "Tuyên Hóa",
-          "vieclam24hId": 508,
-          "path": "viec-lam-huyen-tuyen-hoa-quang-binh-d508.html"
+          "vieclam24hId": 508
         }
       ]
     },
@@ -2708,93 +2262,75 @@
       "districts": [
         {
           "name": "Bắc Trà My",
-          "vieclam24hId": 526,
-          "path": "viec-lam-huyen-bac-tra-my-quang-nam-d526.html"
+          "vieclam24hId": 526
         },
         {
           "name": "Duy Xuyên",
-          "vieclam24hId": 519,
-          "path": "viec-lam-huyen-duy-xuyen-quang-nam-d519.html"
+          "vieclam24hId": 519
         },
         {
           "name": "Đại Lộc",
-          "vieclam24hId": 517,
-          "path": "viec-lam-huyen-dai-loc-quang-nam-d517.html"
+          "vieclam24hId": 517
         },
         {
           "name": "Điện Bàn",
-          "vieclam24hId": 518,
-          "path": "viec-lam-huyen-dien-ban-quang-nam-d518.html"
+          "vieclam24hId": 518
         },
         {
           "name": "Đông Giang",
-          "vieclam24hId": 516,
-          "path": "viec-lam-huyen-dong-giang-quang-nam-d516.html"
+          "vieclam24hId": 516
         },
         {
           "name": "Hiệp Đức",
-          "vieclam24hId": 523,
-          "path": "viec-lam-huyen-hiep-duc-quang-nam-d523.html"
+          "vieclam24hId": 523
         },
         {
           "name": "Hội An",
-          "vieclam24hId": 514,
-          "path": "viec-lam-thanh-pho-hoi-an-quang-nam-d514.html"
+          "vieclam24hId": 514
         },
         {
           "name": "Nam Giang",
-          "vieclam24hId": 521,
-          "path": "viec-lam-huyen-nam-giang-quang-nam-d521.html"
+          "vieclam24hId": 521
         },
         {
           "name": "Nam Trà My",
-          "vieclam24hId": 527,
-          "path": "viec-lam-huyen-nam-tra-my-quang-nam-d527.html"
+          "vieclam24hId": 527
         },
         {
           "name": "Nông Sơn",
-          "vieclam24hId": 530,
-          "path": "viec-lam-huyen-nong-son-quang-nam-d530.html"
+          "vieclam24hId": 530
         },
         {
           "name": "Núi Thành",
-          "vieclam24hId": 528,
-          "path": "viec-lam-huyen-nui-thanh-quang-nam-d528.html"
+          "vieclam24hId": 528
         },
         {
           "name": "Phú Ninh",
-          "vieclam24hId": 529,
-          "path": "viec-lam-huyen-phu-ninh-quang-nam-d529.html"
+          "vieclam24hId": 529
         },
         {
           "name": "Phước Sơn",
-          "vieclam24hId": 522,
-          "path": "viec-lam-huyen-phuoc-son-quang-nam-d522.html"
+          "vieclam24hId": 522
         },
         {
           "name": "Quế Sơn",
-          "vieclam24hId": 520,
-          "path": "viec-lam-huyen-que-son-quang-nam-d520.html"
+          "vieclam24hId": 520
         },
         {
           "name": "Tam Kỳ",
-          "vieclam24hId": 513,
-          "path": "viec-lam-thanh-pho-tam-ky-quang-nam-d513.html"
+          "vieclam24hId": 513
         },
         {
           "name": "Tây Giang",
-          "vieclam24hId": 515,
-          "path": "viec-lam-huyen-tay-giang-quang-nam-d515.html"
+          "vieclam24hId": 515
         },
         {
           "name": "Thăng Bình",
-          "vieclam24hId": 524,
-          "path": "viec-lam-huyen-thang-binh-quang-nam-d524.html"
+          "vieclam24hId": 524
         },
         {
           "name": "Tiên Phước",
-          "vieclam24hId": 525,
-          "path": "viec-lam-huyen-tien-phuoc-quang-nam-d525.html"
+          "vieclam24hId": 525
         }
       ]
     },
@@ -2807,73 +2343,59 @@
       "districts": [
         {
           "name": "Ba Tơ",
-          "vieclam24hId": 543,
-          "path": "viec-lam-huyen-ba-to-quang-ngai-d543.html"
+          "vieclam24hId": 543
         },
         {
           "name": "Bình Sơn",
-          "vieclam24hId": 532,
-          "path": "viec-lam-huyen-binh-son-quang-ngai-d532.html"
+          "vieclam24hId": 532
         },
         {
           "name": "Đức Phổ",
-          "vieclam24hId": 542,
-          "path": "viec-lam-huyen-duc-pho-quang-ngai-d542.html"
+          "vieclam24hId": 542
         },
         {
           "name": "Lý Sơn",
-          "vieclam24hId": 544,
-          "path": "viec-lam-huyen-ly-son-quang-ngai-d544.html"
+          "vieclam24hId": 544
         },
         {
           "name": "Minh Long",
-          "vieclam24hId": 539,
-          "path": "viec-lam-huyen-minh-long-quang-ngai-d539.html"
+          "vieclam24hId": 539
         },
         {
           "name": "Mộ Đức",
-          "vieclam24hId": 541,
-          "path": "viec-lam-huyen-mo-duc-quang-ngai-d541.html"
+          "vieclam24hId": 541
         },
         {
           "name": "Nghĩa Hành",
-          "vieclam24hId": 540,
-          "path": "viec-lam-huyen-nghia-hanh-quang-ngai-d540.html"
+          "vieclam24hId": 540
         },
         {
           "name": "Quảng Ngãi",
-          "vieclam24hId": 531,
-          "path": "viec-lam-thanh-pho-quang-ngai-quang-ngai-d531.html"
+          "vieclam24hId": 531
         },
         {
           "name": "Sơn Hà",
-          "vieclam24hId": 537,
-          "path": "viec-lam-huyen-son-ha-quang-ngai-d537.html"
+          "vieclam24hId": 537
         },
         {
           "name": "Sơn Tây",
-          "vieclam24hId": 538,
-          "path": "viec-lam-huyen-son-tay-quang-ngai-d538.html"
+          "vieclam24hId": 538
         },
         {
           "name": "Sơn Tịnh",
-          "vieclam24hId": 535,
-          "path": "viec-lam-huyen-son-tinh-quang-ngai-d535.html"
+          "vieclam24hId": 535
         },
         {
           "name": "Tây Trà",
-          "vieclam24hId": 534,
-          "path": "viec-lam-huyen-tay-tra-quang-ngai-d534.html"
+          "vieclam24hId": 534
         },
         {
           "name": "Trà Bồng",
-          "vieclam24hId": 533,
-          "path": "viec-lam-huyen-tra-bong-quang-ngai-d533.html"
+          "vieclam24hId": 533
         },
         {
           "name": "Tư Nghĩa",
-          "vieclam24hId": 536,
-          "path": "viec-lam-huyen-tu-nghia-quang-ngai-d536.html"
+          "vieclam24hId": 536
         }
       ]
     },
@@ -2888,78 +2410,63 @@
       "districts": [
         {
           "name": "Ba Chẽ",
-          "vieclam24hId": 553,
-          "path": "viec-lam-huyen-ba-che-quang-ninh-d553.html"
+          "vieclam24hId": 553
         },
         {
           "name": "Bình Liêu",
-          "vieclam24hId": 549,
-          "path": "viec-lam-huyen-binh-lieu-quang-ninh-d549.html"
+          "vieclam24hId": 549
         },
         {
           "name": "Cẩm Phả",
-          "vieclam24hId": 547,
-          "path": "viec-lam-thanh-pho-cam-pha-quang-ninh-d547.html"
+          "vieclam24hId": 547
         },
         {
           "name": "Cô Tô",
-          "vieclam24hId": 558,
-          "path": "viec-lam-huyen-co-to-quang-ninh-d558.html"
+          "vieclam24hId": 558
         },
         {
           "name": "Đầm Hà",
-          "vieclam24hId": 551,
-          "path": "viec-lam-huyen-dam-ha-quang-ninh-d551.html"
+          "vieclam24hId": 551
         },
         {
           "name": "Đông Triều",
-          "vieclam24hId": 556,
-          "path": "viec-lam-huyen-dong-trieu-quang-ninh-d556.html"
+          "vieclam24hId": 556
         },
         {
           "name": "Hạ Long",
-          "vieclam24hId": 545,
-          "path": "viec-lam-thanh-pho-ha-long-quang-ninh-d545.html"
+          "vieclam24hId": 545
         },
         {
           "name": "Hải Hà",
-          "vieclam24hId": 552,
-          "path": "viec-lam-huyen-hai-ha-quang-ninh-d552.html"
+          "vieclam24hId": 552
         },
         {
           "name": "Hoành Bồ",
-          "vieclam24hId": 555,
-          "path": "viec-lam-huyen-hoanh-bo-quang-ninh-d555.html"
+          "vieclam24hId": 555
         },
         {
           "name": "Móng Cái",
-          "vieclam24hId": 546,
-          "path": "viec-lam-thanh-pho-mong-cai-quang-ninh-d546.html"
+          "vieclam24hId": 546
         },
         {
           "name": "Quảng Yên",
-          "vieclam24hId": 559,
-          "path": "viec-lam-thi-xa-quang-yen-quang-ninh-d559.html"
+          "vieclam24hId": 559
         },
         {
           "name": "Tiên Yên",
-          "vieclam24hId": 550,
-          "path": "viec-lam-huyen-tien-yen-quang-ninh-d550.html"
+          "vieclam24hId": 550
         },
         {
           "name": "Uông Bí",
-          "vieclam24hId": 548,
-          "path": "viec-lam-thanh-pho-uong-bi-quang-ninh-d548.html"
+          "vieclam24hId": 548
         },
         {
           "name": "Vân Đồn",
-          "vieclam24hId": 554,
-          "path": "viec-lam-huyen-van-don-quang-ninh-d554.html"
+          "vieclam24hId": 554
         },
         {
           "name": "Yên Hưng",
-          "vieclam24hId": 557,
-          "path": "viec-lam-huyen-yen-hung-quang-ninh-d557.html"
+          "vieclam24hId": 557
         }
       ]
     },
@@ -2972,53 +2479,43 @@
       "districts": [
         {
           "name": "Cam Lộ",
-          "vieclam24hId": 566,
-          "path": "viec-lam-huyen-cam-lo-quang-tri-d566.html"
+          "vieclam24hId": 566
         },
         {
           "name": "Cồn Cỏ",
-          "vieclam24hId": 569,
-          "path": "viec-lam-huyen-con-co-quang-tri-d569.html"
+          "vieclam24hId": 569
         },
         {
           "name": "Đakrông",
-          "vieclam24hId": 565,
-          "path": "viec-lam-huyen-dakrong-quang-tri-d565.html"
+          "vieclam24hId": 565
         },
         {
           "name": "Đông Hà",
-          "vieclam24hId": 560,
-          "path": "viec-lam-thanh-pho-dong-ha-quang-tri-d560.html"
+          "vieclam24hId": 560
         },
         {
           "name": "Gio Linh",
-          "vieclam24hId": 564,
-          "path": "viec-lam-huyen-gio-linh-quang-tri-d564.html"
+          "vieclam24hId": 564
         },
         {
           "name": "Hải Lăng",
-          "vieclam24hId": 568,
-          "path": "viec-lam-huyen-hai-lang-quang-tri-d568.html"
+          "vieclam24hId": 568
         },
         {
           "name": "Hướng Hóa",
-          "vieclam24hId": 563,
-          "path": "viec-lam-huyen-huong-hoa-quang-tri-d563.html"
+          "vieclam24hId": 563
         },
         {
           "name": "Quảng Trị",
-          "vieclam24hId": 561,
-          "path": "viec-lam-thi-xa-quang-tri-quang-tri-d561.html"
+          "vieclam24hId": 561
         },
         {
           "name": "Triệu Phong",
-          "vieclam24hId": 567,
-          "path": "viec-lam-huyen-trieu-phong-quang-tri-d567.html"
+          "vieclam24hId": 567
         },
         {
           "name": "Vĩnh Linh",
-          "vieclam24hId": 562,
-          "path": "viec-lam-huyen-vinh-linh-quang-tri-d562.html"
+          "vieclam24hId": 562
         }
       ]
     },
@@ -3032,58 +2529,47 @@
       "districts": [
         {
           "name": "Châu Thành",
-          "vieclam24hId": 571,
-          "path": "viec-lam-huyen-chau-thanh-soc-trang-d571.html"
+          "vieclam24hId": 571
         },
         {
           "name": "Cù Lao Dung",
-          "vieclam24hId": 574,
-          "path": "viec-lam-huyen-cu-lao-dung-soc-trang-d574.html"
+          "vieclam24hId": 574
         },
         {
           "name": "Kế Sách",
-          "vieclam24hId": 572,
-          "path": "viec-lam-huyen-ke-sach-soc-trang-d572.html"
+          "vieclam24hId": 572
         },
         {
           "name": "Long Phú",
-          "vieclam24hId": 575,
-          "path": "viec-lam-huyen-long-phu-soc-trang-d575.html"
+          "vieclam24hId": 575
         },
         {
           "name": "Mỹ Tú",
-          "vieclam24hId": 573,
-          "path": "viec-lam-huyen-my-tu-soc-trang-d573.html"
+          "vieclam24hId": 573
         },
         {
           "name": "Mỹ Xuyên",
-          "vieclam24hId": 576,
-          "path": "viec-lam-huyen-my-xuyen-soc-trang-d576.html"
+          "vieclam24hId": 576
         },
         {
           "name": "Ngã Năm",
-          "vieclam24hId": 577,
-          "path": "viec-lam-huyen-nga-nam-soc-trang-d577.html"
+          "vieclam24hId": 577
         },
         {
           "name": "Sóc Trăng",
-          "vieclam24hId": 570,
-          "path": "viec-lam-thanh-pho-soc-trang-soc-trang-d570.html"
+          "vieclam24hId": 570
         },
         {
           "name": "Thạnh Trị",
-          "vieclam24hId": 578,
-          "path": "viec-lam-huyen-thanh-tri-soc-trang-d578.html"
+          "vieclam24hId": 578
         },
         {
           "name": "Trần Đề",
-          "vieclam24hId": 580,
-          "path": "viec-lam-huyen-tran-de-soc-trang-d580.html"
+          "vieclam24hId": 580
         },
         {
           "name": "Vĩnh Châu",
-          "vieclam24hId": 579,
-          "path": "viec-lam-thi-xa-vinh-chau-soc-trang-d579.html"
+          "vieclam24hId": 579
         }
       ]
     },
@@ -3096,58 +2582,47 @@
       "districts": [
         {
           "name": "Bắc Yên",
-          "vieclam24hId": 585,
-          "path": "viec-lam-huyen-bac-yen-son-la-d585.html"
+          "vieclam24hId": 585
         },
         {
           "name": "Mai Sơn",
-          "vieclam24hId": 589,
-          "path": "viec-lam-huyen-mai-son-son-la-d589.html"
+          "vieclam24hId": 589
         },
         {
           "name": "Mộc Châu",
-          "vieclam24hId": 587,
-          "path": "viec-lam-huyen-moc-chau-son-la-d587.html"
+          "vieclam24hId": 587
         },
         {
           "name": "Mường La",
-          "vieclam24hId": 584,
-          "path": "viec-lam-huyen-muong-la-son-la-d584.html"
+          "vieclam24hId": 584
         },
         {
           "name": "Phù Yên",
-          "vieclam24hId": 586,
-          "path": "viec-lam-huyen-phu-yen-son-la-d586.html"
+          "vieclam24hId": 586
         },
         {
           "name": "Quỳnh Nhai",
-          "vieclam24hId": 582,
-          "path": "viec-lam-huyen-quynh-nhai-son-la-d582.html"
+          "vieclam24hId": 582
         },
         {
           "name": "Sơn La",
-          "vieclam24hId": 581,
-          "path": "viec-lam-thanh-pho-son-la-son-la-d581.html"
+          "vieclam24hId": 581
         },
         {
           "name": "Sông Mã",
-          "vieclam24hId": 590,
-          "path": "viec-lam-huyen-song-ma-son-la-d590.html"
+          "vieclam24hId": 590
         },
         {
           "name": "Sốp Cộp",
-          "vieclam24hId": 591,
-          "path": "viec-lam-huyen-sop-cop-son-la-d591.html"
+          "vieclam24hId": 591
         },
         {
           "name": "Thuận Châu",
-          "vieclam24hId": 583,
-          "path": "viec-lam-huyen-thuan-chau-son-la-d583.html"
+          "vieclam24hId": 583
         },
         {
           "name": "Yên Châu",
-          "vieclam24hId": 588,
-          "path": "viec-lam-huyen-yen-chau-son-la-d588.html"
+          "vieclam24hId": 588
         }
       ]
     },
@@ -3160,48 +2635,39 @@
       "districts": [
         {
           "name": "Bến Cầu",
-          "vieclam24hId": 599,
-          "path": "viec-lam-huyen-ben-cau-tay-ninh-d599.html"
+          "vieclam24hId": 599
         },
         {
           "name": "Châu Thành",
-          "vieclam24hId": 596,
-          "path": "viec-lam-huyen-chau-thanh-tay-ninh-d596.html"
+          "vieclam24hId": 596
         },
         {
           "name": "Dương Minh Châu",
-          "vieclam24hId": 595,
-          "path": "viec-lam-huyen-duong-minh-chau-tay-ninh-d595.html"
+          "vieclam24hId": 595
         },
         {
           "name": "Gò Dầu",
-          "vieclam24hId": 598,
-          "path": "viec-lam-huyen-go-dau-tay-ninh-d598.html"
+          "vieclam24hId": 598
         },
         {
           "name": "Hòa Thành",
-          "vieclam24hId": 597,
-          "path": "viec-lam-huyen-hoa-thanh-tay-ninh-d597.html"
+          "vieclam24hId": 597
         },
         {
           "name": "Tân Biên",
-          "vieclam24hId": 593,
-          "path": "viec-lam-huyen-tan-bien-tay-ninh-d593.html"
+          "vieclam24hId": 593
         },
         {
           "name": "Tân Châu",
-          "vieclam24hId": 594,
-          "path": "viec-lam-huyen-tan-chau-tay-ninh-d594.html"
+          "vieclam24hId": 594
         },
         {
           "name": "Tây Ninh",
-          "vieclam24hId": 592,
-          "path": "viec-lam-thi-xa-tay-ninh-tay-ninh-d592.html"
+          "vieclam24hId": 592
         },
         {
           "name": "Trảng Bàng",
-          "vieclam24hId": 600,
-          "path": "viec-lam-huyen-trang-bang-tay-ninh-d600.html"
+          "vieclam24hId": 600
         }
       ]
     },
@@ -3215,43 +2681,35 @@
       "districts": [
         {
           "name": "Đông Hưng",
-          "vieclam24hId": 604,
-          "path": "viec-lam-huyen-dong-hung-thai-binh-d604.html"
+          "vieclam24hId": 604
         },
         {
           "name": "Hưng Hà",
-          "vieclam24hId": 603,
-          "path": "viec-lam-huyen-hung-ha-thai-binh-d603.html"
+          "vieclam24hId": 603
         },
         {
           "name": "Kiến Xương",
-          "vieclam24hId": 607,
-          "path": "viec-lam-huyen-kien-xuong-thai-binh-d607.html"
+          "vieclam24hId": 607
         },
         {
           "name": "Quỳnh Phụ",
-          "vieclam24hId": 602,
-          "path": "viec-lam-huyen-quynh-phu-thai-binh-d602.html"
+          "vieclam24hId": 602
         },
         {
           "name": "Thái Bình",
-          "vieclam24hId": 601,
-          "path": "viec-lam-thanh-pho-thai-binh-thai-binh-d601.html"
+          "vieclam24hId": 601
         },
         {
           "name": "Thái Thụy",
-          "vieclam24hId": 605,
-          "path": "viec-lam-huyen-thai-thuy-thai-binh-d605.html"
+          "vieclam24hId": 605
         },
         {
           "name": "Tiền Hải",
-          "vieclam24hId": 606,
-          "path": "viec-lam-huyen-tien-hai-thai-binh-d606.html"
+          "vieclam24hId": 606
         },
         {
           "name": "Vũ Thư",
-          "vieclam24hId": 608,
-          "path": "viec-lam-huyen-vu-thu-thai-binh-d608.html"
+          "vieclam24hId": 608
         }
       ]
     },
@@ -3264,48 +2722,39 @@
       "districts": [
         {
           "name": "Đại Từ",
-          "vieclam24hId": 615,
-          "path": "viec-lam-huyen-dai-tu-thai-nguyen-d615.html"
+          "vieclam24hId": 615
         },
         {
           "name": "Định Hóa",
-          "vieclam24hId": 611,
-          "path": "viec-lam-huyen-dinh-hoa-thai-nguyen-d611.html"
+          "vieclam24hId": 611
         },
         {
           "name": "Đồng Hỷ",
-          "vieclam24hId": 613,
-          "path": "viec-lam-huyen-dong-hy-thai-nguyen-d613.html"
+          "vieclam24hId": 613
         },
         {
           "name": "Phổ Yên",
-          "vieclam24hId": 616,
-          "path": "viec-lam-huyen-pho-yen-thai-nguyen-d616.html"
+          "vieclam24hId": 616
         },
         {
           "name": "Phú Bình",
-          "vieclam24hId": 617,
-          "path": "viec-lam-huyen-phu-binh-thai-nguyen-d617.html"
+          "vieclam24hId": 617
         },
         {
           "name": "Phú Lương",
-          "vieclam24hId": 612,
-          "path": "viec-lam-huyen-phu-luong-thai-nguyen-d612.html"
+          "vieclam24hId": 612
         },
         {
           "name": "Sông Công",
-          "vieclam24hId": 610,
-          "path": "viec-lam-thi-xa-song-cong-thai-nguyen-d610.html"
+          "vieclam24hId": 610
         },
         {
           "name": "Thái Nguyên",
-          "vieclam24hId": 609,
-          "path": "viec-lam-thanh-pho-thai-nguyen-thai-nguyen-d609.html"
+          "vieclam24hId": 609
         },
         {
           "name": "Võ Nhai",
-          "vieclam24hId": 614,
-          "path": "viec-lam-huyen-vo-nhai-thai-nguyen-d614.html"
+          "vieclam24hId": 614
         }
       ]
     },
@@ -3318,138 +2767,111 @@
       "districts": [
         {
           "name": "Bá Thước",
-          "vieclam24hId": 623,
-          "path": "viec-lam-huyen-ba-thuoc-thanh-hoa-d623.html"
+          "vieclam24hId": 623
         },
         {
           "name": "Bỉm Sơn",
-          "vieclam24hId": 619,
-          "path": "viec-lam-thi-xa-bim-son-thanh-hoa-d619.html"
+          "vieclam24hId": 619
         },
         {
           "name": "Cẩm Thủy",
-          "vieclam24hId": 627,
-          "path": "viec-lam-huyen-cam-thuy-thanh-hoa-d627.html"
+          "vieclam24hId": 627
         },
         {
           "name": "Đông Sơn",
-          "vieclam24hId": 642,
-          "path": "viec-lam-huyen-dong-son-thanh-hoa-d642.html"
+          "vieclam24hId": 642
         },
         {
           "name": "Hà Trung",
-          "vieclam24hId": 629,
-          "path": "viec-lam-huyen-ha-trung-thanh-hoa-d629.html"
+          "vieclam24hId": 629
         },
         {
           "name": "Hậu Lộc",
-          "vieclam24hId": 637,
-          "path": "viec-lam-huyen-hau-loc-thanh-hoa-d637.html"
+          "vieclam24hId": 637
         },
         {
           "name": "Hoằng Hóa",
-          "vieclam24hId": 636,
-          "path": "viec-lam-huyen-hoang-hoa-thanh-hoa-d636.html"
+          "vieclam24hId": 636
         },
         {
           "name": "Lang Chánh",
-          "vieclam24hId": 625,
-          "path": "viec-lam-huyen-lang-chanh-thanh-hoa-d625.html"
+          "vieclam24hId": 625
         },
         {
           "name": "Mường Lát",
-          "vieclam24hId": 621,
-          "path": "viec-lam-huyen-muong-lat-thanh-hoa-d621.html"
+          "vieclam24hId": 621
         },
         {
           "name": "Nga Sơn",
-          "vieclam24hId": 638,
-          "path": "viec-lam-huyen-nga-son-thanh-hoa-d638.html"
+          "vieclam24hId": 638
         },
         {
           "name": "Ngọc Lặc",
-          "vieclam24hId": 626,
-          "path": "viec-lam-huyen-ngoc-lac-thanh-hoa-d626.html"
+          "vieclam24hId": 626
         },
         {
           "name": "Như Thanh",
-          "vieclam24hId": 640,
-          "path": "viec-lam-huyen-nhu-thanh-thanh-hoa-d640.html"
+          "vieclam24hId": 640
         },
         {
           "name": "Như Xuân",
-          "vieclam24hId": 639,
-          "path": "viec-lam-huyen-nhu-xuan-thanh-hoa-d639.html"
+          "vieclam24hId": 639
         },
         {
           "name": "Nông Cống",
-          "vieclam24hId": 641,
-          "path": "viec-lam-huyen-nong-cong-thanh-hoa-d641.html"
+          "vieclam24hId": 641
         },
         {
           "name": "Quan Hóa",
-          "vieclam24hId": 622,
-          "path": "viec-lam-huyen-quan-hoa-thanh-hoa-d622.html"
+          "vieclam24hId": 622
         },
         {
           "name": "Quan Sơn",
-          "vieclam24hId": 624,
-          "path": "viec-lam-huyen-quan-son-thanh-hoa-d624.html"
+          "vieclam24hId": 624
         },
         {
           "name": "Quảng Xương",
-          "vieclam24hId": 643,
-          "path": "viec-lam-huyen-quang-xuong-thanh-hoa-d643.html"
+          "vieclam24hId": 643
         },
         {
           "name": "Sầm Sơn",
-          "vieclam24hId": 620,
-          "path": "viec-lam-thi-xa-sam-son-thanh-hoa-d620.html"
+          "vieclam24hId": 620
         },
         {
           "name": "Thạch Thành",
-          "vieclam24hId": 628,
-          "path": "viec-lam-huyen-thach-thanh-thanh-hoa-d628.html"
+          "vieclam24hId": 628
         },
         {
           "name": "Thanh Hóa",
-          "vieclam24hId": 618,
-          "path": "viec-lam-thanh-pho-thanh-hoa-thanh-hoa-d618.html"
+          "vieclam24hId": 618
         },
         {
           "name": "Thiệu Hóa",
-          "vieclam24hId": 635,
-          "path": "viec-lam-huyen-thieu-hoa-thanh-hoa-d635.html"
+          "vieclam24hId": 635
         },
         {
           "name": "Thọ Xuân",
-          "vieclam24hId": 632,
-          "path": "viec-lam-huyen-tho-xuan-thanh-hoa-d632.html"
+          "vieclam24hId": 632
         },
         {
           "name": "Thường Xuân",
-          "vieclam24hId": 633,
-          "path": "viec-lam-huyen-thuong-xuan-thanh-hoa-d633.html"
+          "vieclam24hId": 633
         },
         {
           "name": "Tĩnh Gia",
-          "vieclam24hId": 644,
-          "path": "viec-lam-huyen-tinh-gia-thanh-hoa-d644.html"
+          "vieclam24hId": 644
         },
         {
           "name": "Triệu Sơn",
-          "vieclam24hId": 634,
-          "path": "viec-lam-huyen-trieu-son-thanh-hoa-d634.html"
+          "vieclam24hId": 634
         },
         {
           "name": "Vĩnh Lộc",
-          "vieclam24hId": 630,
-          "path": "viec-lam-huyen-vinh-loc-thanh-hoa-d630.html"
+          "vieclam24hId": 630
         },
         {
           "name": "Yên Định",
-          "vieclam24hId": 631,
-          "path": "viec-lam-huyen-yen-dinh-thanh-hoa-d631.html"
+          "vieclam24hId": 631
         }
       ]
     },
@@ -3467,48 +2889,39 @@
       "districts": [
         {
           "name": "A Lưới",
-          "vieclam24hId": 651,
-          "path": "viec-lam-huyen-a-luoi-thua-thien-hue-d651.html"
+          "vieclam24hId": 651
         },
         {
           "name": "Huế",
-          "vieclam24hId": 645,
-          "path": "viec-lam-thanh-pho-hue-thua-thien-hue-d645.html"
+          "vieclam24hId": 645
         },
         {
           "name": "Hương Thủy",
-          "vieclam24hId": 649,
-          "path": "viec-lam-thi-xa-huong-thuy-thua-thien-hue-d649.html"
+          "vieclam24hId": 649
         },
         {
           "name": "Hương Trà",
-          "vieclam24hId": 650,
-          "path": "viec-lam-thi-xa-huong-tra-thua-thien-hue-d650.html"
+          "vieclam24hId": 650
         },
         {
           "name": "Nam Đông",
-          "vieclam24hId": 653,
-          "path": "viec-lam-huyen-nam-dong-thua-thien-hue-d653.html"
+          "vieclam24hId": 653
         },
         {
           "name": "Phong Điền",
-          "vieclam24hId": 646,
-          "path": "viec-lam-huyen-phong-dien-thua-thien-hue-d646.html"
+          "vieclam24hId": 646
         },
         {
           "name": "Phú Lộc",
-          "vieclam24hId": 652,
-          "path": "viec-lam-huyen-phu-loc-thua-thien-hue-d652.html"
+          "vieclam24hId": 652
         },
         {
           "name": "Phú Vang",
-          "vieclam24hId": 648,
-          "path": "viec-lam-huyen-phu-vang-thua-thien-hue-d648.html"
+          "vieclam24hId": 648
         },
         {
           "name": "Quảng Điền",
-          "vieclam24hId": 647,
-          "path": "viec-lam-huyen-quang-dien-thua-thien-hue-d647.html"
+          "vieclam24hId": 647
         }
       ]
     },
@@ -3523,53 +2936,43 @@
       "districts": [
         {
           "name": "Cái Bè",
-          "vieclam24hId": 657,
-          "path": "viec-lam-huyen-cai-be-tien-giang-d657.html"
+          "vieclam24hId": 657
         },
         {
           "name": "Cai Lậy",
-          "vieclam24hId": 658,
-          "path": "viec-lam-huyen-cai-lay-tien-giang-d658.html"
+          "vieclam24hId": 658
         },
         {
           "name": "Châu Thành",
-          "vieclam24hId": 659,
-          "path": "viec-lam-huyen-chau-thanh-tien-giang-d659.html"
+          "vieclam24hId": 659
         },
         {
           "name": "Chợ Gạo",
-          "vieclam24hId": 660,
-          "path": "viec-lam-huyen-cho-gao-tien-giang-d660.html"
+          "vieclam24hId": 660
         },
         {
           "name": "Gò Công",
-          "vieclam24hId": 655,
-          "path": "viec-lam-thi-xa-go-cong-tien-giang-d655.html"
+          "vieclam24hId": 655
         },
         {
           "name": "Gò Công Đông",
-          "vieclam24hId": 662,
-          "path": "viec-lam-huyen-go-cong-dong-tien-giang-d662.html"
+          "vieclam24hId": 662
         },
         {
           "name": "Gò Công Tây",
-          "vieclam24hId": 661,
-          "path": "viec-lam-huyen-go-cong-tay-tien-giang-d661.html"
+          "vieclam24hId": 661
         },
         {
           "name": "Mỹ Tho",
-          "vieclam24hId": 654,
-          "path": "viec-lam-thanh-pho-my-tho-tien-giang-d654.html"
+          "vieclam24hId": 654
         },
         {
           "name": "Tân Phú Đông",
-          "vieclam24hId": 663,
-          "path": "viec-lam-huyen-tan-phu-dong-tien-giang-d663.html"
+          "vieclam24hId": 663
         },
         {
           "name": "Tân Phước",
-          "vieclam24hId": 656,
-          "path": "viec-lam-huyen-tan-phuoc-tien-giang-d656.html"
+          "vieclam24hId": 656
         }
       ]
     },
@@ -3588,43 +2991,35 @@
       "districts": [
         {
           "name": "Càng Long",
-          "vieclam24hId": 665,
-          "path": "viec-lam-huyen-cang-long-tra-vinh-d665.html"
+          "vieclam24hId": 665
         },
         {
           "name": "Cầu Kè",
-          "vieclam24hId": 666,
-          "path": "viec-lam-huyen-cau-ke-tra-vinh-d666.html"
+          "vieclam24hId": 666
         },
         {
           "name": "Cầu Ngang",
-          "vieclam24hId": 669,
-          "path": "viec-lam-huyen-cau-ngang-tra-vinh-d669.html"
+          "vieclam24hId": 669
         },
         {
           "name": "Châu Thành",
-          "vieclam24hId": 668,
-          "path": "viec-lam-huyen-chau-thanh-tra-vinh-d668.html"
+          "vieclam24hId": 668
         },
         {
           "name": "Duyên Hải",
-          "vieclam24hId": 671,
-          "path": "viec-lam-huyen-duyen-hai-tra-vinh-d671.html"
+          "vieclam24hId": 671
         },
         {
           "name": "Tiểu Cần",
-          "vieclam24hId": 667,
-          "path": "viec-lam-huyen-tieu-can-tra-vinh-d667.html"
+          "vieclam24hId": 667
         },
         {
           "name": "Trà Cú",
-          "vieclam24hId": 670,
-          "path": "viec-lam-huyen-tra-cu-tra-vinh-d670.html"
+          "vieclam24hId": 670
         },
         {
           "name": "Trà Vinh",
-          "vieclam24hId": 664,
-          "path": "viec-lam-thanh-pho-tra-vinh-tra-vinh-d664.html"
+          "vieclam24hId": 664
         }
       ]
     },
@@ -3637,38 +3032,31 @@
       "districts": [
         {
           "name": "Chiêm Hóa",
-          "vieclam24hId": 674,
-          "path": "viec-lam-huyen-chiem-hoa-tuyen-quang-d674.html"
+          "vieclam24hId": 674
         },
         {
           "name": "Hàm Yên",
-          "vieclam24hId": 675,
-          "path": "viec-lam-huyen-ham-yen-tuyen-quang-d675.html"
+          "vieclam24hId": 675
         },
         {
           "name": "Lâm Bình",
-          "vieclam24hId": 678,
-          "path": "viec-lam-huyen-lam-binh-tuyen-quang-d678.html"
+          "vieclam24hId": 678
         },
         {
           "name": "Nà Hang",
-          "vieclam24hId": 673,
-          "path": "viec-lam-huyen-na-hang-tuyen-quang-d673.html"
+          "vieclam24hId": 673
         },
         {
           "name": "Sơn Dương",
-          "vieclam24hId": 677,
-          "path": "viec-lam-huyen-son-duong-tuyen-quang-d677.html"
+          "vieclam24hId": 677
         },
         {
           "name": "Tuyên Quang",
-          "vieclam24hId": 672,
-          "path": "viec-lam-thi-xa-tuyen-quang-tuyen-quang-d672.html"
+          "vieclam24hId": 672
         },
         {
           "name": "Yên Sơn",
-          "vieclam24hId": 676,
-          "path": "viec-lam-huyen-yen-son-tuyen-quang-d676.html"
+          "vieclam24hId": 676
         }
       ]
     },
@@ -3681,43 +3069,35 @@
       "districts": [
         {
           "name": "Bình Minh",
-          "vieclam24hId": 684,
-          "path": "viec-lam-huyen-binh-minh-vinh-long-d684.html"
+          "vieclam24hId": 684
         },
         {
           "name": "Bình Tân",
-          "vieclam24hId": 686,
-          "path": "viec-lam-huyen-binh-tan-vinh-long-d686.html"
+          "vieclam24hId": 686
         },
         {
           "name": "Long Hồ",
-          "vieclam24hId": 680,
-          "path": "viec-lam-huyen-long-ho-vinh-long-d680.html"
+          "vieclam24hId": 680
         },
         {
           "name": "Mang Thít",
-          "vieclam24hId": 681,
-          "path": "viec-lam-huyen-mang-thit-vinh-long-d681.html"
+          "vieclam24hId": 681
         },
         {
           "name": "Tam Bình",
-          "vieclam24hId": 683,
-          "path": "viec-lam-huyen-tam-binh-vinh-long-d683.html"
+          "vieclam24hId": 683
         },
         {
           "name": "Trà Ôn",
-          "vieclam24hId": 685,
-          "path": "viec-lam-huyen-tra-on-vinh-long-d685.html"
+          "vieclam24hId": 685
         },
         {
           "name": "Vĩnh Long",
-          "vieclam24hId": 679,
-          "path": "viec-lam-thanh-pho-vinh-long-vinh-long-d679.html"
+          "vieclam24hId": 679
         },
         {
           "name": "Vũng Liêm",
-          "vieclam24hId": 682,
-          "path": "viec-lam-huyen-vung-liem-vinh-long-d682.html"
+          "vieclam24hId": 682
         }
       ]
     },
@@ -3732,53 +3112,43 @@
       "districts": [
         {
           "name": "Bình Xuyên",
-          "vieclam24hId": 692,
-          "path": "viec-lam-huyen-binh-xuyen-vinh-phuc-d692.html"
+          "vieclam24hId": 692
         },
         {
           "name": "Lập Thạch",
-          "vieclam24hId": 689,
-          "path": "viec-lam-huyen-lap-thach-vinh-phuc-d689.html"
+          "vieclam24hId": 689
         },
         {
           "name": "Mê Linh",
-          "vieclam24hId": 696,
-          "path": "viec-lam-huyen-me-linh-vinh-phuc-d696.html"
+          "vieclam24hId": 696
         },
         {
           "name": "Phúc Yên",
-          "vieclam24hId": 688,
-          "path": "viec-lam-thi-xa-phuc-yen-vinh-phuc-d688.html"
+          "vieclam24hId": 688
         },
         {
           "name": "Sông Lô",
-          "vieclam24hId": 695,
-          "path": "viec-lam-huyen-song-lo-vinh-phuc-d695.html"
+          "vieclam24hId": 695
         },
         {
           "name": "Tam Dương",
-          "vieclam24hId": 690,
-          "path": "viec-lam-huyen-tam-duong-vinh-phuc-d690.html"
+          "vieclam24hId": 690
         },
         {
           "name": "Tam Đảo",
-          "vieclam24hId": 691,
-          "path": "viec-lam-huyen-tam-dao-vinh-phuc-d691.html"
+          "vieclam24hId": 691
         },
         {
           "name": "Vĩnh Tường",
-          "vieclam24hId": 694,
-          "path": "viec-lam-huyen-vinh-tuong-vinh-phuc-d694.html"
+          "vieclam24hId": 694
         },
         {
           "name": "Vĩnh Yên",
-          "vieclam24hId": 687,
-          "path": "viec-lam-thanh-pho-vinh-yen-vinh-phuc-d687.html"
+          "vieclam24hId": 687
         },
         {
           "name": "Yên Lạc",
-          "vieclam24hId": 693,
-          "path": "viec-lam-huyen-yen-lac-vinh-phuc-d693.html"
+          "vieclam24hId": 693
         }
       ]
     },
@@ -3792,48 +3162,39 @@
       "districts": [
         {
           "name": "Lục Yên",
-          "vieclam24hId": 699,
-          "path": "viec-lam-huyen-luc-yen-yen-bai-d699.html"
+          "vieclam24hId": 699
         },
         {
           "name": "Mù Cang Chải",
-          "vieclam24hId": 701,
-          "path": "viec-lam-huyen-mu-cang-chai-yen-bai-d701.html"
+          "vieclam24hId": 701
         },
         {
           "name": "Nghĩa Lộ",
-          "vieclam24hId": 698,
-          "path": "viec-lam-thi-xa-nghia-lo-yen-bai-d698.html"
+          "vieclam24hId": 698
         },
         {
           "name": "Trạm Tấu",
-          "vieclam24hId": 703,
-          "path": "viec-lam-huyen-tram-tau-yen-bai-d703.html"
+          "vieclam24hId": 703
         },
         {
           "name": "Trấn Yên",
-          "vieclam24hId": 702,
-          "path": "viec-lam-huyen-tran-yen-yen-bai-d702.html"
+          "vieclam24hId": 702
         },
         {
           "name": "Văn Chấn",
-          "vieclam24hId": 704,
-          "path": "viec-lam-huyen-van-chan-yen-bai-d704.html"
+          "vieclam24hId": 704
         },
         {
           "name": "Văn Yên",
-          "vieclam24hId": 700,
-          "path": "viec-lam-huyen-van-yen-yen-bai-d700.html"
+          "vieclam24hId": 700
         },
         {
           "name": "Yên Bái",
-          "vieclam24hId": 697,
-          "path": "viec-lam-thanh-pho-yen-bai-yen-bai-d697.html"
+          "vieclam24hId": 697
         },
         {
           "name": "Yên Bình",
-          "vieclam24hId": 705,
-          "path": "viec-lam-huyen-yen-binh-yen-bai-d705.html"
+          "vieclam24hId": 705
         }
       ]
     },
@@ -3852,43 +3213,35 @@
       "districts": [
         {
           "name": "Cẩm Lệ",
-          "vieclam24hId": 135,
-          "path": "viec-lam-quan-cam-le-da-nang-d135.html"
+          "vieclam24hId": 135
         },
         {
           "name": "Hải Châu",
-          "vieclam24hId": 132,
-          "path": "viec-lam-quan-hai-chau-da-nang-d132.html"
+          "vieclam24hId": 132
         },
         {
           "name": "Hòa Vang",
-          "vieclam24hId": 136,
-          "path": "viec-lam-huyen-hoa-vang-da-nang-d136.html"
+          "vieclam24hId": 136
         },
         {
           "name": "Hoàng Sa",
-          "vieclam24hId": 137,
-          "path": "viec-lam-huyen-hoang-sa-da-nang-d137.html"
+          "vieclam24hId": 137
         },
         {
           "name": "Liên Chiểu",
-          "vieclam24hId": 130,
-          "path": "viec-lam-quan-lien-chieu-da-nang-d130.html"
+          "vieclam24hId": 130
         },
         {
           "name": "Ngũ Hành Sơn",
-          "vieclam24hId": 134,
-          "path": "viec-lam-quan-ngu-hanh-son-da-nang-d134.html"
+          "vieclam24hId": 134
         },
         {
           "name": "Sơn Trà",
-          "vieclam24hId": 133,
-          "path": "viec-lam-quan-son-tra-da-nang-d133.html"
+          "vieclam24hId": 133
         },
         {
           "name": "Thanh Khê",
-          "vieclam24hId": 131,
-          "path": "viec-lam-quan-thanh-khe-da-nang-d131.html"
+          "vieclam24hId": 131
         }
       ]
     },
@@ -3903,103 +3256,83 @@
       "districts": [
         {
           "name": "Buôn Ðôn",
-          "vieclam24hId": 142,
-          "path": "viec-lam-huyen-buon-don-dak-lak-d142.html"
+          "vieclam24hId": 142
         },
         {
           "name": "Buôn Hồ",
-          "vieclam24hId": 139,
-          "path": "viec-lam-thi-xa-buon-ho-dak-lak-d139.html"
+          "vieclam24hId": 139
         },
         {
           "name": "Buôn Ma Thuột",
-          "vieclam24hId": 138,
-          "path": "viec-lam-thanh-pho-buon-ma-thuot-dak-lak-d138.html"
+          "vieclam24hId": 138
         },
         {
           "name": "Cư Jút",
-          "vieclam24hId": 156,
-          "path": "viec-lam-huyen-cu-jut-dak-lak-d156.html"
+          "vieclam24hId": 156
         },
         {
           "name": "Cư Kuin",
-          "vieclam24hId": 152,
-          "path": "viec-lam-huyen-cu-kuin-dak-lak-d152.html"
+          "vieclam24hId": 152
         },
         {
           "name": "Cư M\u0027gar",
-          "vieclam24hId": 143,
-          "path": "viec-lam-huyen-cu-m-gar-dak-lak-d143.html"
+          "vieclam24hId": 143
         },
         {
           "name": "Đak Mil",
-          "vieclam24hId": 155,
-          "path": "viec-lam-huyen-dak-mil-dak-lak-d155.html"
+          "vieclam24hId": 155
         },
         {
           "name": "Đak Nông",
-          "vieclam24hId": 154,
-          "path": "viec-lam-huyen-dak-nong-dak-lak-d154.html"
+          "vieclam24hId": 154
         },
         {
           "name": "Đắk R\u0027lấp",
-          "vieclam24hId": 165,
-          "path": "viec-lam-huyen-dak-rlap-dak-lak-d165.html"
+          "vieclam24hId": 165
         },
         {
           "name": "Ea H\u0027leo",
-          "vieclam24hId": 140,
-          "path": "viec-lam-huyen-ea-h-leo-dak-lak-d140.html"
+          "vieclam24hId": 140
         },
         {
           "name": "Ea Kar",
-          "vieclam24hId": 146,
-          "path": "viec-lam-huyen-ea-kar-dak-lak-d146.html"
+          "vieclam24hId": 146
         },
         {
           "name": "Ea Súp",
-          "vieclam24hId": 141,
-          "path": "viec-lam-huyen-ea-sup-dak-lak-d141.html"
+          "vieclam24hId": 141
         },
         {
           "name": "Krông Ana",
-          "vieclam24hId": 150,
-          "path": "viec-lam-huyen-krong-a-na-dak-lak-d150.html"
+          "vieclam24hId": 150
         },
         {
           "name": "Krông Bông",
-          "vieclam24hId": 148,
-          "path": "viec-lam-huyen-krong-bong-dak-lak-d148.html"
+          "vieclam24hId": 148
         },
         {
           "name": "Krông Buk",
-          "vieclam24hId": 144,
-          "path": "viec-lam-huyen-krong-buk-dak-lak-d144.html"
+          "vieclam24hId": 144
         },
         {
           "name": "Krông Năng",
-          "vieclam24hId": 145,
-          "path": "viec-lam-huyen-krong-nang-dak-lak-d145.html"
+          "vieclam24hId": 145
         },
         {
           "name": "Krông Nô",
-          "vieclam24hId": 153,
-          "path": "viec-lam-huyen-krong-no-dak-lak-d153.html"
+          "vieclam24hId": 153
         },
         {
           "name": "Krông Pắc",
-          "vieclam24hId": 149,
-          "path": "viec-lam-huyen-krong-pac-dak-lak-d149.html"
+          "vieclam24hId": 149
         },
         {
           "name": "Lak",
-          "vieclam24hId": 151,
-          "path": "viec-lam-huyen-lak-dak-lak-d151.html"
+          "vieclam24hId": 151
         },
         {
           "name": "M\u0027Drăk",
-          "vieclam24hId": 147,
-          "path": "viec-lam-huyen-m-drak-dak-lak-d147.html"
+          "vieclam24hId": 147
         }
       ]
     },
@@ -4014,43 +3347,35 @@
       "districts": [
         {
           "name": "Cư Jút",
-          "vieclam24hId": 159,
-          "path": "viec-lam-huyen-cu-jut-dak-nong-d159.html"
+          "vieclam24hId": 159
         },
         {
           "name": "Dak Rlấp",
-          "vieclam24hId": 163,
-          "path": "viec-lam-huyen-dak-r-lap-dak-nong-d163.html"
+          "vieclam24hId": 163
         },
         {
           "name": "Đắk Glong",
-          "vieclam24hId": 158,
-          "path": "viec-lam-huyen-dak-glong-dak-nong-d158.html"
+          "vieclam24hId": 158
         },
         {
           "name": "Đắk Mil",
-          "vieclam24hId": 160,
-          "path": "viec-lam-huyen-dak-mil-dak-nong-d160.html"
+          "vieclam24hId": 160
         },
         {
           "name": "Đắk Song",
-          "vieclam24hId": 162,
-          "path": "viec-lam-huyen-dak-song-dak-nong-d162.html"
+          "vieclam24hId": 162
         },
         {
           "name": "Gia Nghĩa",
-          "vieclam24hId": 157,
-          "path": "viec-lam-thi-xa-gia-nghia-dak-nong-d157.html"
+          "vieclam24hId": 157
         },
         {
           "name": "Krông Nô",
-          "vieclam24hId": 161,
-          "path": "viec-lam-huyen-krong-no-dak-nong-d161.html"
+          "vieclam24hId": 161
         },
         {
           "name": "Tuy Đức",
-          "vieclam24hId": 164,
-          "path": "viec-lam-huyen-tuy-duc-dak-nong-d164.html"
+          "vieclam24hId": 164
         }
       ]
     },
@@ -4063,48 +3388,39 @@
       "districts": [
         {
           "name": "Điện Biên",
-          "vieclam24hId": 171,
-          "path": "viec-lam-huyen-dien-bien-dien-bien-d171.html"
+          "vieclam24hId": 171
         },
         {
           "name": "Điện Biên Đông",
-          "vieclam24hId": 172,
-          "path": "viec-lam-huyen-dien-bien-dong-dien-bien-d172.html"
+          "vieclam24hId": 172
         },
         {
           "name": "Mường Ảng",
-          "vieclam24hId": 173,
-          "path": "viec-lam-huyen-muong-ang-dien-bien-d173.html"
+          "vieclam24hId": 173
         },
         {
           "name": "Mường Chà",
-          "vieclam24hId": 168,
-          "path": "viec-lam-huyen-muong-cha-dien-bien-d168.html"
+          "vieclam24hId": 168
         },
         {
           "name": "Mường Lay",
-          "vieclam24hId": 166,
-          "path": "viec-lam-thi-xa-muong-lay-dien-bien-d166.html"
+          "vieclam24hId": 166
         },
         {
           "name": "Mường Nhé",
-          "vieclam24hId": 167,
-          "path": "viec-lam-huyen-muong-nhe-dien-bien-d167.html"
+          "vieclam24hId": 167
         },
         {
           "name": "Nậm Pồ",
-          "vieclam24hId": 174,
-          "path": "viec-lam-huyen-nam-po-dien-bien-d174.html"
+          "vieclam24hId": 174
         },
         {
           "name": "Tủa Chùa",
-          "vieclam24hId": 169,
-          "path": "viec-lam-huyen-tua-chua-dien-bien-d169.html"
+          "vieclam24hId": 169
         },
         {
           "name": "Tuần Giáo",
-          "vieclam24hId": 170,
-          "path": "viec-lam-huyen-tuan-giao-dien-bien-d170.html"
+          "vieclam24hId": 170
         }
       ]
     },
@@ -4120,58 +3436,47 @@
       "districts": [
         {
           "name": "Biên Hòa",
-          "vieclam24hId": 175,
-          "path": "viec-lam-thanh-pho-bien-hoa-dong-nai-d175.html"
+          "vieclam24hId": 175
         },
         {
           "name": "Cẩm Mỹ",
-          "vieclam24hId": 182,
-          "path": "viec-lam-huyen-cam-my-dong-nai-d182.html"
+          "vieclam24hId": 182
         },
         {
           "name": "Định Quán",
-          "vieclam24hId": 179,
-          "path": "viec-lam-huyen-dinh-quan-dong-nai-d179.html"
+          "vieclam24hId": 179
         },
         {
           "name": "Long Khánh",
-          "vieclam24hId": 176,
-          "path": "viec-lam-thi-xa-long-khanh-dong-nai-d176.html"
+          "vieclam24hId": 176
         },
         {
           "name": "Long Thành",
-          "vieclam24hId": 183,
-          "path": "viec-lam-huyen-long-thanh-dong-nai-d183.html"
+          "vieclam24hId": 183
         },
         {
           "name": "Nhơn Trạch",
-          "vieclam24hId": 185,
-          "path": "viec-lam-huyen-nhon-trach-dong-nai-d185.html"
+          "vieclam24hId": 185
         },
         {
           "name": "Tân Phú",
-          "vieclam24hId": 177,
-          "path": "viec-lam-huyen-tan-phu-dong-nai-d177.html"
+          "vieclam24hId": 177
         },
         {
           "name": "Thống Nhất",
-          "vieclam24hId": 181,
-          "path": "viec-lam-huyen-thong-nhat-dong-nai-d181.html"
+          "vieclam24hId": 181
         },
         {
           "name": "Trảng Bom",
-          "vieclam24hId": 180,
-          "path": "viec-lam-huyen-trang-bom-dong-nai-d180.html"
+          "vieclam24hId": 180
         },
         {
           "name": "Vĩnh Cửu",
-          "vieclam24hId": 178,
-          "path": "viec-lam-huyen-vinh-cuu-dong-nai-d178.html"
+          "vieclam24hId": 178
         },
         {
           "name": "Xuân Lộc",
-          "vieclam24hId": 184,
-          "path": "viec-lam-huyen-xuan-loc-dong-nai-d184.html"
+          "vieclam24hId": 184
         }
       ]
     },
@@ -4186,63 +3491,51 @@
       "districts": [
         {
           "name": "Cao Lãnh",
-          "vieclam24hId": 186,
-          "path": "viec-lam-thanh-pho-cao-lanh-thanh-pho-dong-thap-d186.html"
+          "vieclam24hId": 186
         },
         {
           "name": "Cao Lãnh",
-          "vieclam24hId": 193,
-          "path": "viec-lam-huyen-cao-lanh-huyen-dong-thap-d193.html"
+          "vieclam24hId": 193
         },
         {
           "name": "Châu Thành",
-          "vieclam24hId": 197,
-          "path": "viec-lam-huyen-chau-thanh-dong-thap-d197.html"
+          "vieclam24hId": 197
         },
         {
           "name": "Hồng Ngự",
-          "vieclam24hId": 188,
-          "path": "viec-lam-thi-xa-hong-ngu-thi-xa-dong-thap-d188.html"
+          "vieclam24hId": 188
         },
         {
           "name": "Hồng Ngự",
-          "vieclam24hId": 190,
-          "path": "viec-lam-thi-xa-hong-ngu-huyen-dong-thap-d190.html"
+          "vieclam24hId": 190
         },
         {
           "name": "Lai Vung",
-          "vieclam24hId": 196,
-          "path": "viec-lam-huyen-lai-vung-dong-thap-d196.html"
+          "vieclam24hId": 196
         },
         {
           "name": "Lấp Vò",
-          "vieclam24hId": 195,
-          "path": "viec-lam-huyen-lap-vo-dong-thap-d195.html"
+          "vieclam24hId": 195
         },
         {
           "name": "Sa Đéc",
-          "vieclam24hId": 187,
-          "path": "viec-lam-thi-xa-sa-dec-dong-thap-d187.html"
+          "vieclam24hId": 187
         },
         {
           "name": "Tam Nông",
-          "vieclam24hId": 191,
-          "path": "viec-lam-huyen-tam-nong-dong-thap-d191.html"
+          "vieclam24hId": 191
         },
         {
           "name": "Tân Hồng",
-          "vieclam24hId": 189,
-          "path": "viec-lam-huyen-tan-hong-dong-thap-d189.html"
+          "vieclam24hId": 189
         },
         {
           "name": "Thanh Bình",
-          "vieclam24hId": 194,
-          "path": "viec-lam-huyen-thanh-binh-dong-thap-d194.html"
+          "vieclam24hId": 194
         },
         {
           "name": "Tháp Mười",
-          "vieclam24hId": 192,
-          "path": "viec-lam-huyen-thap-muoi-dong-thap-d192.html"
+          "vieclam24hId": 192
         }
       ]
     }

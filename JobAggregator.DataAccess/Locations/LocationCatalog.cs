@@ -2,7 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 namespace JobAggregator.DataAccess.Locations;
 
-public sealed record District(string Name, int Vieclam24hId, string Path);
+public sealed record District(string Name, int Vieclam24hId);
 
 public sealed record Province(string Name, int Vieclam24hId, string[] Aliases, string[] GroupNameAliases,
     string? MergedInto2025, District[] Districts);
@@ -25,9 +25,38 @@ public static class LocationCatalog
         Provinces.ToDictionary(p => p.Vieclam24hId, p => p.Name);
     public static readonly IReadOnlyDictionary<int, string> DistrictNameById =
         Provinces.SelectMany(p => p.Districts).ToDictionary(d => d.Vieclam24hId, d => d.Name);
-    /// <summary>District name to its Vieclam24h URL paths (a name can exist in several provinces).</summary>
-    public static readonly ILookup<string, string> Vieclam24hDistrictPaths = Provinces.SelectMany(p => p.Districts)
-        .ToLookup(d => d.Name, d => d.Path, StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// A district by name (case-insensitive). The one inside the given province wins, since a name can exist in
+    /// several provinces; otherwise the first in catalog order. Null when no district has that name.
+    /// </summary>
+    public static (Province Province, District District)? FindDistrict(int provinceId, params string[] names)
+    {
+        bool Named(District d) => names.Any(n => string.Equals(d.Name, n?.Trim(), StringComparison.OrdinalIgnoreCase));
+        var inProvince = Provinces.Where(p => p.Vieclam24hId == provinceId)
+            .SelectMany(p => p.Districts.Where(Named).Select(d => (p, d))).FirstOrDefault();
+        if (inProvince.d != null) return inProvince;
+        var any = Provinces.SelectMany(p => p.Districts.Where(Named).Select(d => (p, d))).FirstOrDefault();
+        return any.d != null ? any : null;
+    }
+
+    /// <summary>
+    /// Vieclam24h list pages. The site reads only the trailing id ("-d237", "-p73"); the words before it are for
+    /// people and can be anything, so they are built from the names here.
+    /// </summary>
+    public static string Vieclam24hDistrictPath(Province province, District district) =>
+        $"viec-lam-{Slug(district.Name)}-{Slug(province.Name)}-d{district.Vieclam24hId}.html";
+
+    public static string Vieclam24hProvincePath(int provinceId) =>
+        $"viec-lam-{Slug(ProvinceNameById.GetValueOrDefault(provinceId) ?? "")}-p{provinceId}.html";
+
+    /// <summary>"Đống Đa" -> "dong-da".</summary>
+    public static string Slug(string name)
+    {
+        var plain = new string(name.Replace('đ', 'd').Replace('Đ', 'D').Normalize(System.Text.NormalizationForm.FormD)
+            .Where(c => System.Globalization.CharUnicodeInfo.GetUnicodeCategory(c) != System.Globalization.UnicodeCategory.NonSpacingMark).ToArray());
+        return System.Text.RegularExpressions.Regex.Replace(plain.ToLowerInvariant(), "[^a-z0-9]+", "-").Trim('-');
+    }
 
     // ── Matching ─────────────────────────────────────────────────────────────
     /// <summary>The province for a name or alias ("Tỉnh X", "Thành phố X" and "Huế" included), or null.</summary>

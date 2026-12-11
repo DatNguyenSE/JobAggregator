@@ -132,10 +132,19 @@ static class ProfileFilterChecks
         // The single location list (locations.json) behind the scraper ids, filters and group guesses.
         var catalog = JobAggregator.DataAccess.Locations.LocationCatalog.Provinces;
         Check(catalog.Count == 65 && catalog.Sum(p => p.Districts.Length) == 707, "Catalog: 65 provinces and 707 districts load");
-        Check(catalog.SelectMany(p => p.Districts).All(d => d.Path.EndsWith($"-d{d.Vieclam24hId}.html")), "Catalog: every district path ends with its id");
+        Check(catalog.SelectMany(p => p.Districts).Select(d => d.Vieclam24hId).Distinct().Count() == 707, "Catalog: every district has its own Vieclam24h id");
         Check(JobAggregator.DataAccess.Locations.LocationCatalog.Vieclam24hProvinceIds["Sài Gòn"] == 122, "Catalog: aliases map to the Vieclam24h id");
-        Check(JobAggregator.DataAccess.Locations.LocationCatalog.Vieclam24hDistrictPaths["Rạch Giá"].Single() == "viec-lam-thanh-pho-rach-gia-kien-giang-d362.html",
-            "Catalog: district name gives its URL path");
+        var dongDa = JobAggregator.DataAccess.Locations.LocationCatalog.FindDistrict(73, "Đống Đa")!.Value;
+        Check(JobAggregator.DataAccess.Locations.LocationCatalog.Vieclam24hDistrictPath(dongDa.Province, dongDa.District) == "viec-lam-dong-da-ha-noi-d237.html",
+            "Catalog: the district URL is built from its id");
+        Check(JobAggregator.DataAccess.Locations.LocationCatalog.FindDistrict(124, "Châu Thành")!.Value.District.Vieclam24hId == 659,
+            "Catalog: a shared district name picks the one in the chosen province");
+        Check(JobAggregator.DataAccess.Locations.LocationCatalog.Vieclam24hProvincePath(73) == "viec-lam-ha-noi-p73.html", "Catalog: the province URL is built from its id");
+        const string page = "<head><link rel=\"canonical\" href=\"https://vieclam24h.vn/viec-lam-quan-dong-da-ha-noi-d237.html\"/></head>";
+        Check(JobAggregator.BusinessLogic.Services.Scrapers.ViecLam24hScraper.LocationMarker("https://vieclam24h.vn/viec-lam-dong-da-ha-noi-d237.html?q=x") == "-d237.html", "Scraper: the URL id is read");
+        Check(JobAggregator.BusinessLogic.Services.Scrapers.ViecLam24hScraper.PageMatchesLocation(page, "-d237.html"), "Scraper: the right area page passes");
+        Check(!JobAggregator.BusinessLogic.Services.Scrapers.ViecLam24hScraper.PageMatchesLocation(page, "-d999.html"), "Scraper: another area page is flagged");
+        Check(!JobAggregator.BusinessLogic.Services.Scrapers.ViecLam24hScraper.PageMatchesLocation("<head></head>", "-d237.html"), "Scraper: a page without canonical is flagged");
         Check(JobAggregator.BusinessLogic.Services.Scraping.GroupProvinceInference.Infer("Việc làm Vĩnh Long") == "Vĩnh Long",
             "Catalog: the longer group alias wins (Vĩnh Long is not Nghệ An)");
         Check(JobAggregator.BusinessLogic.Services.Scraping.GroupProvinceInference.Infer("Việc làm Vinh Nghệ An") == "Nghệ An", "Catalog: Vinh still means Nghệ An");
