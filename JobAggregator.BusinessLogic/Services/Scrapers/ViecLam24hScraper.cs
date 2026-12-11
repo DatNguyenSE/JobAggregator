@@ -13,74 +13,6 @@ namespace JobAggregator.BusinessLogic.Services.Scrapers
 {
     public class ViecLam24hScraper
     {
-        // Mapping: tên tỉnh/thành phố (lowercase, no accent) → slug URL
-        private static readonly Dictionary<string, string> ProvinceSlugMap = new(StringComparer.OrdinalIgnoreCase)
-        {
-            {"ha noi", "ha-noi"}, {"hà nội", "ha-noi"}, {"hanoi", "ha-noi"},
-            {"tp hcm", "ho-chi-minh"}, {"hcm", "ho-chi-minh"}, {"ho chi minh", "ho-chi-minh"}, {"hồ chí minh", "ho-chi-minh"}, {"tp.hcm", "ho-chi-minh"}, {"tp ho chi minh", "ho-chi-minh"}, {"sai gon", "ho-chi-minh"}, {"sài gòn", "ho-chi-minh"},
-            {"an giang", "an-giang"},
-            {"ba ria vung tau", "ba-ria-vung-tau"}, {"bà rịa vũng tàu", "ba-ria-vung-tau"}, {"vung tau", "ba-ria-vung-tau"}, {"vũng tàu", "ba-ria-vung-tau"},
-            {"bac giang", "bac-giang"}, {"bắc giang", "bac-giang"},
-            {"bac kan", "bac-kan"}, {"bắc kạn", "bac-kan"},
-            {"bac lieu", "bac-lieu"}, {"bạc liêu", "bac-lieu"},
-            {"bac ninh", "bac-ninh"}, {"bắc ninh", "bac-ninh"},
-            {"ben tre", "ben-tre"}, {"bến tre", "ben-tre"},
-            {"binh duong", "binh-duong"}, {"bình dương", "binh-duong"},
-            {"binh phuoc", "binh-phuoc"}, {"bình phước", "binh-phuoc"},
-            {"binh thuan", "binh-thuan"}, {"bình thuận", "binh-thuan"},
-            {"binh dinh", "binh-dinh"}, {"bình định", "binh-dinh"},
-            {"ca mau", "ca-mau"}, {"cà mau", "ca-mau"},
-            {"can tho", "can-tho"}, {"cần thơ", "can-tho"},
-            {"cao bang", "cao-bang"}, {"cao bằng", "cao-bang"},
-            {"gia lai", "gia-lai"},
-            {"ha giang", "ha-giang"}, {"hà giang", "ha-giang"},
-            {"ha nam", "ha-nam"}, {"hà nam", "ha-nam"},
-            {"ha tinh", "ha-tinh"}, {"hà tĩnh", "ha-tinh"},
-            {"hai duong", "hai-duong"}, {"hải dương", "hai-duong"},
-            {"hai phong", "hai-phong"}, {"hải phòng", "hai-phong"},
-            {"hau giang", "hau-giang"}, {"hậu giang", "hau-giang"},
-            {"hoa binh", "hoa-binh"}, {"hòa bình", "hoa-binh"},
-            {"hung yen", "hung-yen"}, {"hưng yên", "hung-yen"},
-            {"khanh hoa", "khanh-hoa"}, {"khánh hòa", "khanh-hoa"},
-            {"kien giang", "kien-giang"}, {"kiên giang", "kien-giang"},
-            {"kon tum", "kon-tum"},
-            {"lai chau", "lai-chau"}, {"lai châu", "lai-chau"},
-            {"lam dong", "lam-dong"}, {"lâm đồng", "lam-dong"},
-            {"lang son", "lang-son"}, {"lạng sơn", "lang-son"},
-            {"lao cai", "lao-cai"}, {"lào cai", "lao-cai"},
-            {"long an", "long-an"},
-            {"nam dinh", "nam-dinh"}, {"nam định", "nam-dinh"},
-            {"nghe an", "nghe-an"}, {"nghệ an", "nghe-an"},
-            {"ninh binh", "ninh-binh"}, {"ninh bình", "ninh-binh"},
-            {"ninh thuan", "ninh-thuan"}, {"ninh thuận", "ninh-thuan"},
-            {"phu tho", "phu-tho"}, {"phú thọ", "phu-tho"},
-            {"phu yen", "phu-yen"}, {"phú yên", "phu-yen"},
-            {"quang binh", "quang-binh"}, {"quảng bình", "quang-binh"},
-            {"quang nam", "quang-nam"}, {"quảng nam", "quang-nam"},
-            {"quang ngai", "quang-ngai"}, {"quảng ngãi", "quang-ngai"},
-            {"quang ninh", "quang-ninh"}, {"quảng ninh", "quang-ninh"},
-            {"quang tri", "quang-tri"}, {"quảng trị", "quang-tri"},
-            {"soc trang", "soc-trang"}, {"sóc trăng", "soc-trang"},
-            {"son la", "son-la"}, {"sơn la", "son-la"},
-            {"tay ninh", "tay-ninh"}, {"tây ninh", "tay-ninh"},
-            {"thai binh", "thai-binh"}, {"thái bình", "thai-binh"},
-            {"thai nguyen", "thai-nguyen"}, {"thái nguyên", "thai-nguyen"},
-            {"thanh hoa", "thanh-hoa"}, {"thanh hóa", "thanh-hoa"},
-            {"thua thien hue", "thua-thien-hue"}, {"thừa thiên huế", "thua-thien-hue"}, {"hue", "thua-thien-hue"}, {"huế", "thua-thien-hue"},
-            {"tien giang", "tien-giang"}, {"tiền giang", "tien-giang"},
-            {"tra vinh", "tra-vinh"}, {"trà vinh", "tra-vinh"},
-            {"tuyen quang", "tuyen-quang"}, {"tuyên quang", "tuyen-quang"},
-            {"vinh long", "vinh-long"}, {"vĩnh long", "vinh-long"},
-            {"vinh phuc", "vinh-phuc"}, {"vĩnh phúc", "vinh-phuc"},
-            {"yen bai", "yen-bai"}, {"yên bái", "yen-bai"},
-            {"da nang", "da-nang"}, {"đà nẵng", "da-nang"},
-            {"dak lak", "dak-lak"}, {"đắk lắk", "dak-lak"}, {"dac lac", "dak-lak"},
-            {"dak nong", "dak-nong"}, {"đắk nông", "dak-nong"},
-            {"dien bien", "dien-bien"}, {"điện biên", "dien-bien"},
-            {"dong nai", "dong-nai"}, {"đồng nai", "dong-nai"},
-            {"dong thap", "dong-thap"}, {"đồng tháp", "dong-thap"},
-        };
-
         private static (int provinceId, string districtUrlPath) FindLocationInfo(string location)
         {
             if (string.IsNullOrWhiteSpace(location)) return (0, "");
@@ -118,22 +50,10 @@ namespace JobAggregator.BusinessLogic.Services.Scrapers
             string districtUrlPath = "";
             if (!string.IsNullOrEmpty(districtPart))
             {
-                var provinceSlug = GetProvinceSlug(provinceId);
                 var districtName = Regex.Replace(districtPart, @"^(?:Thành phố|Thị xã|Huyện|Quận)\s+", "", RegexOptions.IgnoreCase).Trim();
-                
-                var candidatePaths = LocationCatalog.Vieclam24hDistrictPaths[districtPart]
-                    .Concat(LocationCatalog.Vieclam24hDistrictPaths[districtName]);
-
-                if (!string.IsNullOrEmpty(provinceSlug))
-                {
-                    districtUrlPath = candidatePaths.FirstOrDefault(path => 
-                        Regex.IsMatch(path, $@"-{Regex.Escape(provinceSlug)}-d\d+\.html$", RegexOptions.IgnoreCase)) ?? "";
-                }
-                
-                if (string.IsNullOrEmpty(districtUrlPath))
-                {
-                    districtUrlPath = candidatePaths.FirstOrDefault() ?? "";
-                }
+                // The district inside the chosen province wins; a bare name falls back to the first province that has it.
+                if (LocationCatalog.FindDistrict(provinceId, districtPart, districtName) is { } found)
+                    districtUrlPath = LocationCatalog.Vieclam24hDistrictPath(found.Province, found.District);
 
                 if (string.IsNullOrEmpty(districtUrlPath))
                 {
@@ -149,19 +69,27 @@ namespace JobAggregator.BusinessLogic.Services.Scrapers
             return (provinceId, districtUrlPath);
         }
 
-        private static string GetProvinceSlug(int provinceId)
-        {
-            var kv = LocationCatalog.Vieclam24hProvinceIds.FirstOrDefault(entry => entry.Value == provinceId);
-            var name = kv.Key ?? "";
-            if (string.IsNullOrEmpty(name)) return "";
-            if (ProvinceSlugMap.TryGetValue(name, out var slug)) return slug;
-            var normalized = name.Normalize(System.Text.NormalizationForm.FormD);
-            var plain = new string(normalized.Where(c => System.Globalization.CharUnicodeInfo.GetUnicodeCategory(c) != System.Globalization.UnicodeCategory.NonSpacingMark).ToArray());
-            return Regex.Replace(plain.ToLowerInvariant().Replace('đ', 'd'), @"[^a-z0-9]+", "-").Trim('-');
-        }
         // BƯỚC 1: Tải HTML và đọc mảng items trong __NEXT_DATA__; yield từng bài cho hàm cào.
+        /// <summary>The "-d237.html" / "-p73.html" id a list URL asks for, or null for the nationwide search.</summary>
+        public static string? LocationMarker(string url) =>
+            Regex.Match(url, @"-([dp]\d+)\.html", RegexOptions.IgnoreCase) is { Success: true } m
+                ? "-" + m.Groups[1].Value.ToLowerInvariant() + ".html" : null;
+
+        /// <summary>
+        /// True when the page is the area that was asked for: its canonical link ends with the same id.
+        /// Vieclam24h reads only that id, and an unknown id still returns 200 with another page and no canonical
+        /// link, so without this check a wrong id would scrape the wrong area with no error.
+        /// </summary>
+        public static bool PageMatchesLocation(string html, string marker)
+        {
+            var canonical = Regex.Match(html, @"<link[^>]+rel=""canonical""[^>]+href=""([^""]+)""", RegexOptions.IgnoreCase);
+            if (!canonical.Success) canonical = Regex.Match(html, @"<link[^>]+href=""([^""]+)""[^>]+rel=""canonical""", RegexOptions.IgnoreCase);
+            return canonical.Success && canonical.Groups[1].Value.Split('?')[0].EndsWith(marker, StringComparison.OrdinalIgnoreCase);
+        }
+
         private static async IAsyncEnumerable<JsonElement> ReadSearchItemsAsync(HttpClient client, string targetUrl, Vieclam24hSelector selector)
         {
+            var marker = LocationMarker(targetUrl);
             var seen = new HashSet<string>();
             // Stop on empty/repeated pages; the selector caps pages to fit the Lambda execution budget.
             for (int page = 1; selector.BeginPage(); page++)
@@ -169,6 +97,8 @@ namespace JobAggregator.BusinessLogic.Services.Scrapers
                 var html = await client.GetStringAsync(page == 1 ? targetUrl : $"{targetUrl}&page={page}");
                 var match = Regex.Match(html, @"<script id=""__NEXT_DATA__"" type=""application/json"">(.+?)</script>", RegexOptions.Singleline);
                 if (!match.Success) throw new InvalidOperationException("ViecLam24h thiếu __NEXT_DATA__.");
+                if (page == 1 && marker != null && !PageMatchesLocation(html, marker))
+                    Console.WriteLine($"[ViecLam24hScraper] CẢNH BÁO: trang trả về không phải khu vực đã yêu cầu ({marker}). Có thể Vieclam24h đã đổi mã tỉnh/quận. URL: {targetUrl}");
                 using var doc = JsonDocument.Parse(match.Groups[1].Value);
                 if (!doc.RootElement.TryGetProperty("props", out var props) ||
                     !props.TryGetProperty("initialState", out var state) || !state.TryGetProperty("api", out var api) ||
@@ -221,7 +151,7 @@ namespace JobAggregator.BusinessLogic.Services.Scrapers
                 else if (provinceId > 0)
                 {
                     // Chỉ có tỉnh: /viec-lam-an-giang-p129.html?q=sale
-                    targetUrl = $"https://vieclam24h.vn/viec-lam-{GetProvinceSlug(provinceId)}-p{provinceId}.html?q={Uri.EscapeDataString(keyword)}";
+                    targetUrl = $"https://vieclam24h.vn/{LocationCatalog.Vieclam24hProvincePath(provinceId)}?q={Uri.EscapeDataString(keyword)}";
                     Console.WriteLine($"[ViecLam24hScraper] Cào theo tỉnh ID {provinceId}: {targetUrl}");
                 }
                 else
