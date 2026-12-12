@@ -132,9 +132,19 @@ header {
     &:first-child {
       border-top: 0;
     }
+    // The whole row opens the run detail (status, counts, "Xử lý lại").
+    margin: 0 -22px;
+    padding: 16px 22px;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+    &:hover {
+      background: var(--surface-alt);
+    }
+    &:focus-visible {
+      outline: 2px solid var(--primary-color);
+      outline-offset: -2px;
+    }
     &.selected {
-      margin: 0 -22px;
-      padding: 16px 22px;
       background: color-mix(in srgb, var(--primary-color) 6%, var(--surface-color));
     }
   }
@@ -143,20 +153,6 @@ header {
     border-radius: 999px;
     background: var(--warning-bg);
     color: var(--warning-text);
-  }
-  .open {
-    margin-left: auto;
-    padding: 3px 12px;
-    border: 1px solid var(--primary-color);
-    border-radius: 999px;
-    background: transparent;
-    color: var(--primary-color);
-    font-size: 0.75rem;
-    font-weight: 600;
-    &:hover {
-      background: var(--primary-color);
-      color: var(--on-primary);
-    }
   }
   nav {
     display: flex;

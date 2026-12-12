@@ -148,21 +148,22 @@
         <h3 class="day-head">{{ dayLabel(group.date) }}</h3>
         <ul class="runs">
           @for (run of group.items; track run.id) {
-            <li class="run" [class.selected]="selected()?.id === run.id">
+            <li
+              class="run"
+              tabindex="0"
+              role="button"
+              [class.selected]="selected()?.id === run.id"
+              [attr.aria-label]="
+                'Mở chi tiết lượt cào lúc ' + (run.createdAt | date: 'dd/MM/yyyy HH:mm' : '+0700')
+              "
+              (click)="open(run)"
+              (keydown.enter)="open(run)"
+              (keydown.space)="$event.preventDefault(); open(run)"
+            >
               <app-run-row [run]="run">
                 @if (run.canRetry) {
                   <span class="tag">Có thể xử lý lại</span>
                 }
-                <button
-                  type="button"
-                  class="open"
-                  (click)="open(run)"
-                  [attr.aria-label]="
-                    'Xem lượt cào lúc ' + (run.createdAt | date: 'dd/MM/yyyy HH:mm' : '+0700')
-                  "
-                >
-                  Xem chi tiết
-                </button>
               </app-run-row>
             </li>
           }
