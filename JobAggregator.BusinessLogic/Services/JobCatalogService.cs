@@ -184,7 +184,7 @@ public sealed class JobCatalogService(AppDbContext db, IAmazonSQS sqs, IServiceP
             .Skip((page - 1) * 20).Take(21)
             .Select(r => new RunHistoryItem {
                 Id = r.Id, Platform = r.Platform,
-                GroupName = r.FacebookGroup == null ? null : r.FacebookGroup.Name,
+                GroupName = r.FacebookGroup == null ? null : r.FacebookGroup.Name, CriteriaJson = r.CriteriaJson,
                 CreatedAt = r.CreatedAt, CompletedAt = r.CompletedAt,
                 Status = r.Status, Message = r.Message, RequestedLimit = r.RequestedLimit,
                 FetchedCount = r.FetchedCount, InsertedCount = r.InsertedCount,
@@ -192,6 +192,12 @@ public sealed class JobCatalogService(AppDbContext db, IAmazonSQS sqs, IServiceP
                 MatchedCount = r.InsertedCount + r.UpdatedCount + r.UnchangedCount, StopReason = r.StopReason,
                 CanRetry = r.RawDataKey != null && (r.Status == ScrapeRunStatus.Partial || r.Status == ScrapeRunStatus.Failed)
             }).ToListAsync(ct);
+        // The keyword and location live in the run's criteria JSON, as on the usage history.
+        foreach (var row in rows)
+        {
+            (row.Keyword, row.Location) = ReadCriteria(row.CriteriaJson);
+            row.CriteriaJson = null;
+        }
         return new RunHistoryResponse(rows.Take(20).ToArray(), page, rows.Count > 20);
     }
 

@@ -143,44 +143,32 @@
         <p>Các lượt bạn gửi sẽ xuất hiện tại đây, kể cả khi tải lại trang hoặc đăng nhập lại.</p>
       </div>
     }
-    <ul>
-      @for (run of runs(); track run.id) {
-        <li>
-          <div class="run-title">
-            <strong>{{
-              run.groupName || (run.platform === 'facebook' ? 'Facebook' : 'Việc Làm 24h')
-            }}</strong>
-            <span class="muted"
-              >{{ run.createdAt | date: 'dd/MM/yyyy HH:mm' }} · Yêu cầu
-              {{ run.requestedLimit }} bài</span
-            >
-          </div>
-          <span
-            class="status"
-            [class.failed]="run.status === 'failed'"
-            [class.complete]="run.status === 'complete'"
-          >
-            {{ labels[run.status] || run.status }}
-          </span>
-          <span class="counts">
-            @if (matched(run)) {
-              <strong>{{ matched(run) }}</strong> ·
-            }
-            {{ run.fetchedCount }} bài đưa vào xử lý · {{ run.insertedCount }} tin mới
-            @if (stopReason(run)) {
-              <span class="muted"> · {{ stopReason(run) }}</span>
-            }
-          </span>
-          <button
-            type="button"
-            (click)="open(run)"
-            [attr.aria-label]="'Xem lượt cào lúc ' + (run.createdAt | date: 'dd/MM/yyyy HH:mm')"
-          >
-            Xem chi tiết
-          </button>
-        </li>
-      }
-    </ul>
+    @for (group of runDays(); track group.date) {
+      <section class="day">
+        <h3 class="day-head">{{ dayLabel(group.date) }}</h3>
+        <ul class="runs">
+          @for (run of group.items; track run.id) {
+            <li class="run" [class.selected]="selected()?.id === run.id">
+              <app-run-row [run]="run">
+                @if (run.canRetry) {
+                  <span class="tag">Có thể xử lý lại</span>
+                }
+                <button
+                  type="button"
+                  class="open"
+                  (click)="open(run)"
+                  [attr.aria-label]="
+                    'Xem lượt cào lúc ' + (run.createdAt | date: 'dd/MM/yyyy HH:mm' : '+0700')
+                  "
+                >
+                  Xem chi tiết
+                </button>
+              </app-run-row>
+            </li>
+          }
+        </ul>
+      </section>
+    }
     <nav aria-label="Phân trang lịch sử">
       <button type="button" (click)="load(page() - 1)" [disabled]="loading() || page() === 1">
         Trang trước

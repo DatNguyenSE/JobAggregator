@@ -7,6 +7,12 @@ public sealed class RunHistoryItem
     public Guid Id { get; set; }
     public string Platform { get; set; } = "";
     public string? GroupName { get; set; }
+    /// <summary>The search keyword and location the run was started with, read from its criteria (null when none).</summary>
+    public string? Keyword { get; set; }
+    public string? Location { get; set; }
+    /// <summary>Raw criteria, only used to fill Keyword and Location; not sent to clients.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string? CriteriaJson { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime? CompletedAt { get; set; }
     public string Status { get; set; } = "";
