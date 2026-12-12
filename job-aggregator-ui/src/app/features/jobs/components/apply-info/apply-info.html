@@ -105,5 +105,11 @@
   </dl>
 }
 @if (composing()) {
-  <app-apply-compose [jobId]="job().id" (closed)="composing.set(false)" (sent)="applied.emit()" />
+  <app-apply-compose
+    [jobId]="job().id"
+    [jobTitle]="job().title"
+    [employer]="job().employerName"
+    (closed)="composing.set(false)"
+    (sent)="applied.emit()"
+  />
 }

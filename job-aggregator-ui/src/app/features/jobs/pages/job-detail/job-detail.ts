@@ -7,6 +7,7 @@ import { CompanyAvatarComponent } from '../../../../shared/components/company-av
 import { IconComponent, IconName } from '../../../../shared/components/icon/icon';
 import { ApplicationStatusComponent } from '../../components/application-status/application-status';
 import { ApplyInfoComponent } from '../../components/apply-info/apply-info';
+import { ApplyComposeComponent } from '../../../apply/components/apply-compose/apply-compose';
 import { hasApplyInfo } from '../../utils/apply-contact';
 import { JobPost, JobUserStatus } from '../../models/job.model';
 import { JobService } from '../../services/job.service';
@@ -32,6 +33,7 @@ import { LogoLoaderComponent } from '../../../../shared/components/logo-loader/l
     LogoLoaderComponent,
     ApplicationStatusComponent,
     ApplyInfoComponent,
+    ApplyComposeComponent,
   ],
   templateUrl: './job-detail.html',
   styleUrl: './job-detail.scss',
@@ -49,6 +51,8 @@ export class JobDetailPage {
   /** The user's own mark, from the loaded job and then the buttons. */
   readonly status = linkedSignal<JobUserStatus | null>(() => this.job()?.userStatus ?? null);
   readonly hasApplyInfo = computed(() => hasApplyInfo(this.job()));
+  /** The apply-by-email dialog opened from the header button. */
+  readonly composing = signal(false);
 
   readonly isFacebook = computed(() => this.job()?.platform?.toLowerCase() === 'facebook');
   readonly sourceLabel = computed(() => (this.isFacebook() ? 'Facebook' : 'Vieclam24h'));

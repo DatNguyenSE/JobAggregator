@@ -9,6 +9,7 @@ import {
   output,
   signal,
 } from '@angular/core';
+import { DOCUMENT } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { AppError } from '../../../../core/errors/app-error';
@@ -39,6 +40,9 @@ export class ApplyComposeComponent implements OnInit {
   private closeTimer?: ReturnType<typeof setTimeout>;
 
   readonly jobId = input.required<string>();
+  /** Shown under the dialog title so the user sees which post this letter is for. */
+  readonly jobTitle = input<string | null | undefined>(null);
+  readonly employer = input<string | null | undefined>(null);
   readonly closed = output<void>();
   /** The application went out; the job is now marked applied on the server. */
   readonly sent = output<void>();
@@ -50,7 +54,6 @@ export class ApplyComposeComponent implements OnInit {
   readonly to = signal('');
   readonly subject = signal('');
   readonly body = signal('');
-  readonly minimized = signal(false);
   readonly sending = signal(false);
   readonly done = signal(false);
   readonly error = signal('');
@@ -85,7 +88,12 @@ export class ApplyComposeComponent implements OnInit {
   });
 
   constructor() {
+    // The page behind a modal dialog does not scroll.
+    const body = inject(DOCUMENT).body;
+    const overflow = body.style.overflow;
+    body.style.overflow = 'hidden';
     inject(DestroyRef).onDestroy(() => {
+      body.style.overflow = overflow;
       this.request?.unsubscribe();
       clearTimeout(this.closeTimer);
     });
@@ -127,7 +135,7 @@ export class ApplyComposeComponent implements OnInit {
           this.sending.set(false);
           this.done.set(true);
           this.sent.emit();
-          this.closeTimer = setTimeout(() => this.closed.emit(), 1800);
+          this.closeTimer = setTimeout(() => this.closed.emit(), 2500);
         },
         error: (error: unknown) => {
           this.sending.set(false);
