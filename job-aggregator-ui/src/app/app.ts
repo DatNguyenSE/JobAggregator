@@ -11,6 +11,7 @@ import {
 } from '@angular/router';
 import { filter, take } from 'rxjs';
 import { AuthService } from './core/auth/services/auth.service';
+import { ClickSoundService } from './core/sound/click-sound.service';
 import { AppSkeletonComponent } from './layout/app-skeleton/app-skeleton';
 import { SidebarComponent } from './layout/sidebar/sidebar';
 import { ThemeToggleComponent } from './layout/theme-toggle/theme-toggle';
@@ -43,6 +44,7 @@ export class App implements OnInit {
   readonly booting = signal(!App.isAuthPath(location.pathname));
 
   constructor() {
+    inject(ClickSoundService).start();
     this.router.events
       .pipe(
         filter(

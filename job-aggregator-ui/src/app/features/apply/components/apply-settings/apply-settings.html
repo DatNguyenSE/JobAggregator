@@ -87,7 +87,6 @@
           </p>
         } @else if (status.connected) {
           <div class="account" [class.warn]="status.needsReconnect">
-            <span class="avatar">{{ (status.email || '?').charAt(0).toUpperCase() }}</span>
             <div class="account-text">
               <strong>{{ status.email }}</strong>
               @if (status.needsReconnect) {

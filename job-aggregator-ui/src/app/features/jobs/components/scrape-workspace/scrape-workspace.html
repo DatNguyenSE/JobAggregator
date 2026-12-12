@@ -105,18 +105,20 @@
       />
     }
 
-    <div class="level-filters" role="group" aria-label="Bộ lọc kinh nghiệm">
-      <app-range-filter
-        label="Kinh nghiệm"
-        [options]="experienceOptions"
-        [(selected)]="experienceLevels"
-      />
-      <app-range-filter
-        label="Cấp bậc"
-        [options]="seniorityOptions"
-        [(selected)]="seniorityLevels"
-      />
-    </div>
+    @if (activeTab !== 'facebook' || session.selectedGroup) {
+      <div class="level-filters" role="group" aria-label="Bộ lọc kinh nghiệm">
+        <app-range-filter
+          label="Kinh nghiệm"
+          [options]="experienceOptions"
+          [(selected)]="experienceLevels"
+        />
+        <app-range-filter
+          label="Cấp bậc"
+          [options]="seniorityOptions"
+          [(selected)]="seniorityLevels"
+        />
+      </div>
+    }
 
     <app-scrape-limit-controls
       [activeTab]="activeTab"

@@ -1,4 +1,4 @@
-﻿import { Injectable, OnDestroy, inject } from '@angular/core';
+import { Injectable, OnDestroy, inject, isDevMode } from '@angular/core';
 import { Subscription } from 'rxjs';
 import { FacebookGroup, JobPost, JobSearchResponse, SearchCriteriaDto } from '../models/job.model';
 import { JobService } from './job.service';
@@ -61,8 +61,10 @@ export class JobSearchSession implements OnDestroy {
       if (this.destroyed) return;
       if (event.kind === 'error') {
         if (event.terminal) this.isLoading = false;
-        this.message = event.message;
-        this.messageIsError = true;
+        this.message = isDevMode()
+          ? event.message
+          : 'Chưa xử lý được yêu cầu lúc này. Bạn thử lại sau nhé.';
+        this.messageIsError = isDevMode();
       } else {
         if (event.scraped && event.response.facebookGroupId) {
           const url = this.callbacks.getFacebookGroupUrl?.() ?? '';
@@ -202,6 +204,23 @@ export class JobSearchSession implements OnDestroy {
     this.expandedJobIds.clear();
   }
 
+  /**
+   * Technical failure text is for developers. In production a failed or partial run shows no red
+   * alert: the progress card already summarises matches and rejections, otherwise a short neutral note.
+   */
+  private setResponseMessage(response: JobSearchResponse, text: string): void {
+    const failed = response.status === 'failed' || response.status === 'partial';
+    if (!failed || isDevMode()) {
+      this.message = text;
+      this.messageIsError = failed;
+      return;
+    }
+    const hasSummary =
+      !!response.stopReason && typeof response.matchedCount === 'number' && !!response.targetCount;
+    this.message = hasSummary ? '' : 'Lần lấy tin này chưa hoàn tất. Bạn thử lại sau nhé.';
+    this.messageIsError = false;
+  }
+
   private applyResponse(response: JobSearchResponse): void {
     if (this.resultMode === 'scrape') {
       // A scrape shows only what this run found, appended in the order the worker found it.
@@ -213,10 +232,11 @@ export class JobSearchSession implements OnDestroy {
       this.page = 1;
       this.runStatus = response.status;
       this.lastResponse = response;
-      this.messageIsError = response.status === 'failed' || response.status === 'partial';
       this.isLoading = response.isScraping;
-      this.message =
-        response.message || (this.isLoading ? 'Đang cào và xử lý dữ liệu...' : '');
+      this.setResponseMessage(
+        response,
+        response.message || (this.isLoading ? 'Đang cào và xử lý dữ liệu...' : ''),
+      );
       if (!this.isLoading && response.requestId && this.activeTab === 'facebook') {
         this.loadGroups(this.groupPage);
       }
@@ -245,15 +265,16 @@ export class JobSearchSession implements OnDestroy {
     this.hasMore = response.hasMore ?? false;
     this.runStatus = response.status;
     this.lastResponse = response;
-    this.messageIsError = response.status === 'failed' || response.status === 'partial';
     this.isLoading = response.isScraping;
-    this.message =
+    this.setResponseMessage(
+      response,
       response.message ||
-      (this.isLoading
-        ? 'Đang cào và xử lý dữ liệu...'
-        : this.jobs.length
-          ? ''
-          : 'Chưa có tin phù hợp trong dữ liệu đã lưu.');
+        (this.isLoading
+          ? 'Đang cào và xử lý dữ liệu...'
+          : this.jobs.length
+            ? ''
+            : 'Chưa có tin phù hợp trong dữ liệu đã lưu.'),
+    );
     if (!this.isLoading && response.requestId && this.activeTab === 'facebook') {
       this.loadGroups(this.groupPage);
     }
