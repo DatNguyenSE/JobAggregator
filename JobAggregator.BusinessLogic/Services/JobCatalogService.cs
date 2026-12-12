@@ -189,6 +189,7 @@ public sealed class JobCatalogService(AppDbContext db, IAmazonSQS sqs, IServiceP
             System.Linq.Expressions.Expression<Func<JobPost, bool>> notFacebook = j => j.Platform.ToLower() != "facebook";
             System.Linq.Expressions.Expression<Func<JobPost, bool>> wide = j => j.Title.ToLower().Contains(key)
                 || j.Roles.Any(role => role.ToLower().Contains(key))
+                || (j.EmployerName ?? "").ToLower().Contains(key)
                 || j.Occupations.Any(label => label.ToLower().Contains(key)) || j.SearchKeyword.Keyword.ToLower() == key;
             extraFilters.Add(PredicateBuilder.AnyOf<JobPost>([
                 PredicateBuilder.AllOf(isFacebook, FacebookJobKeyword.Build(keyword)),

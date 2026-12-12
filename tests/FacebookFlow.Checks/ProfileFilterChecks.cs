@@ -137,6 +137,16 @@ static class ProfileFilterChecks
         Check(In("Quận 1, TP.HCM", Job("Quận 1, TP.HCM")), "District: Quận 1 matches itself");
         Check(!In("Quận 1, TP.HCM", Job("Quận 10, TP.HCM")), "District: Quận 1 does not match Quận 10");
         Check(!In("Quận 1, TP.HCM", Job("Số 1 Lê Lợi, TP.HCM")), "District: a house number is not Quận 1");
+        // Keyword search also reads the company name (the search box says "Tìm việc, công ty, địa điểm…").
+        var hasaki = Job("Rạch Giá");
+        hasaki.Title = "Nhân viên mỹ phẩm";
+        hasaki.EmployerName = "Hasaki";
+        Check(JobAggregator.DataAccess.Repositories.JobSearchQuery.Apply(new[] { hasaki }.AsQueryable(), "hasaki", "", "", null, null).Any(),
+            "Keyword: the company name matches");
+        Check(new[] { hasaki }.AsQueryable().Where(JobAggregator.DataAccess.Repositories.FacebookJobKeyword.Build("Hasaki")).Any(),
+            "Keyword: the company name matches Facebook posts");
+        Check(!JobAggregator.DataAccess.Repositories.JobSearchQuery.Apply(new[] { hasaki }.AsQueryable(), "vikkafe", "", "", null, null).Any(),
+            "Keyword: another company does not match");
     }
 
     static void Catalog()
