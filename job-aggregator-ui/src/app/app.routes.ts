@@ -9,6 +9,14 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./features/profile/pages/profile/profile').then((m) => m.ProfilePage),
   },
+  {
+    path: 'apply-settings',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/apply/pages/apply-settings/apply-settings').then(
+        (m) => m.ApplySettingsPage,
+      ),
+  },
   // The profile used to be an account tab; keep old links and bookmarks working.
   { path: 'account/profile', pathMatch: 'full', redirectTo: 'profile' },
   {

@@ -1,4 +1,9 @@
 @if (hasAny()) {
+  @if (email()) {
+    <button type="button" class="compose-btn" (click)="openCompose($event)">
+      <app-icon name="mail" [size]="15" /> Ứng tuyển bằng email
+    </button>
+  }
   <dl class="apply">
     @if (email(); as address) {
       <div class="row">
@@ -98,4 +103,7 @@
       </div>
     }
   </dl>
+}
+@if (composing()) {
+  <app-apply-compose [jobId]="job().id" (closed)="composing.set(false)" (sent)="applied.emit()" />
 }

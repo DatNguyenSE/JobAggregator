@@ -152,6 +152,28 @@
                   <span class="problem">{{ message }}</span>
                 }
               </div>
+
+              <label class="field wide">
+                <span class="label">Họ tên khi ứng tuyển</span>
+                <input
+                  class="control"
+                  type="text"
+                  name="fullName"
+                  maxlength="100"
+                  autocomplete="name"
+                  placeholder="Ví dụ: Nguyễn Văn A"
+                  [class.invalid]="!!problems()['fullName']?.[0]"
+                  [ngModel]="fullName()"
+                  (ngModelChange)="fullName.set($event)"
+                />
+                <span class="help">
+                  Điền vào tiêu đề và thư khi bạn ứng tuyển bằng email.
+                  <a routerLink="/apply-settings">Thiết lập CV, mẫu thư và Gmail</a>
+                </span>
+                @if (problems()['fullName']?.[0]; as message) {
+                  <span class="problem">{{ message }}</span>
+                }
+              </label>
             </div>
           </section>
 

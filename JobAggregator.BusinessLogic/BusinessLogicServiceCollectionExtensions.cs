@@ -6,9 +6,20 @@ using Amazon.Runtime;
 using JobAggregator.BusinessLogic.Services;
 using JobAggregator.BusinessLogic.Services.Interfaces;
 using Microsoft.Extensions.DependencyInjection;
+using Amazon.KeyManagementService;
+using JobAggregator.BusinessLogic.Services.ApplyByEmail;
 
 namespace JobAggregator.BusinessLogic
 {
+    /// <summary>One HTTP client for Google's OAuth and Gmail endpoints, reused across requests.</summary>
+    internal static class GoogleHttp
+    {
+        public static readonly HttpClient Client = new(new SocketsHttpHandler
+        {
+            AllowAutoRedirect = false, PooledConnectionLifetime = TimeSpan.FromMinutes(5)
+        }) { Timeout = TimeSpan.FromSeconds(20) };
+    }
+
     public static class BusinessLogicServiceCollectionExtensions
     {
         public static IServiceCollection AddBusinessLogic(this IServiceCollection services)
@@ -17,6 +28,21 @@ namespace JobAggregator.BusinessLogic
             services.AddScoped<IJobSearchService, JobSearchService>();
             services.AddScoped<JobCatalogService>();
             services.AddScoped<JobUserStatusService>();
+
+            // Apply by email: CV, cover letter, Gmail permission and sending. GmailOptions comes from the host.
+            services.AddScoped<ICvStorage, S3CvStorage>();
+            services.AddScoped<CvService>();
+            services.AddScoped<ApplyTemplateService>();
+            services.AddSingleton<IAmazonKeyManagementService>(_ =>
+            {
+                try { return new AmazonKeyManagementServiceClient(Amazon.RegionEndpoint.APSoutheast1); }
+                catch { return new AmazonKeyManagementServiceClient(new AnonymousAWSCredentials(), Amazon.RegionEndpoint.APSoutheast1); }
+            });
+            services.AddScoped<ITokenProtector, KmsTokenProtector>();
+            services.AddScoped(sp => new GoogleOAuthClient(GoogleHttp.Client, sp.GetRequiredService<GmailOptions>()));
+            services.AddScoped<IApplyMailSender>(_ => new GmailApplySender(GoogleHttp.Client));
+            services.AddScoped<GmailConnectionService>();
+            services.AddScoped<ApplyEmailService>();
             services.AddScoped<ScrapeProcessingService>();
             services.AddKeyedScoped<IScrapeWorkflow, FacebookScrapeWorkflow>("facebook");
             services.AddKeyedScoped<IScrapeWorkflow, Vieclam24hScrapeWorkflow>("vieclam24h");

@@ -1,0 +1,146 @@
+<section
+  class="compose"
+  [class.minimized]="minimized()"
+  role="dialog"
+  aria-labelledby="compose-title"
+  (click)="$event.stopPropagation()"
+  (keydown)="onKey($event)"
+>
+  <header class="bar">
+    <button
+      type="button"
+      class="bar-title"
+      id="compose-title"
+      [attr.aria-expanded]="!minimized()"
+      (click)="minimized.set(!minimized())"
+    >
+      {{ done() ? 'Đã gửi thư ứng tuyển' : 'Thư ứng tuyển' }}
+    </button>
+    <button
+      type="button"
+      class="bar-btn"
+      [attr.aria-label]="minimized() ? 'Mở rộng' : 'Thu nhỏ'"
+      (click)="minimized.set(!minimized())"
+    >
+      <app-icon class="chevron" [class.up]="minimized()" name="chevronDown" [size]="16" />
+    </button>
+    <button type="button" class="bar-btn" aria-label="Đóng" (click)="close()">
+      <app-icon name="x" [size]="16" />
+    </button>
+  </header>
+
+  @if (!minimized()) {
+    <div class="content">
+      @if (loading()) {
+        <p class="state">Đang soạn thư…</p>
+      } @else if (loadError()) {
+        <div class="state">
+          <p>{{ loadError() }}</p>
+          <button type="button" class="link" (click)="load()">Thử lại</button>
+        </div>
+      } @else if (done()) {
+        <div class="state success" role="status">
+          <app-icon name="checkCircle" [size]="28" />
+          <p>
+            Đã gửi thư tới <strong>{{ to() }}</strong
+            >. Tin này được đánh dấu "Đã ứng tuyển".
+          </p>
+        </div>
+      } @else if (preview(); as p) {
+        @if (missing().length) {
+          <ul class="needs" aria-label="Cần chuẩn bị">
+            @for (need of missing(); track need) {
+              <li [class.blocking]="needs[need].blocks">
+                <app-icon [name]="needs[need].blocks ? 'alert' : 'info'" [size]="14" />
+                <span>{{ needs[need].text }}</span>
+                @if (needs[need].link; as link) {
+                  <a [routerLink]="link">Thiết lập</a>
+                }
+              </li>
+            }
+          </ul>
+        }
+
+        <div class="row">
+          <span class="row-label">Từ</span>
+          <span class="row-value from">{{ p.from || 'Chưa kết nối Gmail' }}</span>
+        </div>
+        <label class="row" [class.invalid]="fieldErrors()['to']">
+          <span class="row-label">Đến</span>
+          <input
+            type="email"
+            autocomplete="off"
+            spellcheck="false"
+            [value]="to()"
+            (input)="to.set($any($event.target).value)"
+            aria-label="Người nhận"
+          />
+        </label>
+        @if (fieldErrors()['to']; as message) {
+          <p class="field-error">{{ message }}</p>
+        }
+        <label class="row" [class.invalid]="fieldErrors()['subject']">
+          <span class="visually-hidden">Tiêu đề</span>
+          <input
+            class="subject"
+            type="text"
+            maxlength="300"
+            placeholder="Tiêu đề"
+            [value]="subject()"
+            (input)="subject.set($any($event.target).value)"
+          />
+        </label>
+        @if (fieldErrors()['subject']; as message) {
+          <p class="field-error">{{ message }}</p>
+        }
+        <label class="letter" [class.invalid]="fieldErrors()['body']">
+          <span class="visually-hidden">Nội dung thư</span>
+          <textarea
+            maxlength="20000"
+            [value]="body()"
+            (input)="body.set($any($event.target).value)"
+            placeholder="Nội dung thư"
+          ></textarea>
+        </label>
+        @if (fieldErrors()['body']; as message) {
+          <p class="field-error">{{ message }}</p>
+        }
+
+        @if (p.cvFileName) {
+          <div class="attachment" title="CV đính kèm">
+            <span class="pdf">PDF</span>
+            <span class="att-name">{{ p.cvFileName }}</span>
+            @if (p.cvSizeBytes) {
+              <span class="att-size">({{ formatBytes(p.cvSizeBytes) }})</span>
+            }
+          </div>
+        }
+      }
+    </div>
+
+    @if (!loading() && !loadError() && !done()) {
+      <footer class="foot">
+        <button
+          type="button"
+          class="send"
+          [disabled]="!canSend() || limitReached()"
+          (click)="send()"
+        >
+          {{ sending() ? 'Đang gửi…' : 'Gửi' }}
+        </button>
+        <span class="foot-note">
+          @if (preview(); as p) {
+            @if (limitReached()) {
+              Đã đủ {{ p.dailyLimit }} thư hôm nay.
+            } @else {
+              Ctrl + Enter để gửi · {{ p.sentToday }}/{{ p.dailyLimit }} thư hôm nay
+            }
+          }
+        </span>
+      </footer>
+      @if (error()) {
+        <p class="send-error" role="alert">{{ error() }}</p>
+      }
+    }
+  }
+</section>

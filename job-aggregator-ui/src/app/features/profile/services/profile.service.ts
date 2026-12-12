@@ -14,7 +14,12 @@ export interface ProfileView {
   salaryMinVnd: number | null;
   salaryMaxVnd: number | null;
   salaryPeriod: string | null;
+  /** Name used when applying by email ({{ho_ten}}). */
+  fullName?: string | null;
 }
+
+/** What the profile page saves: the search profile plus the name used when applying. */
+export type ProfileSave = ProfilePayload & { fullName: string };
 
 export interface ProfileResponse {
   /** Every active account can edit. Kept for older clients. */
@@ -48,7 +53,7 @@ export class ProfileService {
     return this.http.get<ProfileResponse>(this.url);
   }
 
-  save(payload: ProfilePayload): Observable<ProfileResponse> {
+  save(payload: ProfileSave): Observable<ProfileResponse> {
     return this.http.put<ProfileResponse>(this.url, payload);
   }
 }

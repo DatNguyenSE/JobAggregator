@@ -1,0 +1,173 @@
+<main class="apply-settings">
+  <header class="head">
+    <h1>Ứng tuyển qua email</h1>
+    <p>
+      Chuẩn bị một lần: CV, mẫu thư và Gmail của bạn. Khi một bài đăng có email nhận hồ sơ, bấm "Ứng
+      tuyển bằng email" để có thư soạn sẵn, sửa lại nếu cần rồi gửi.
+    </p>
+    <p class="hint">Họ tên trong thư lấy từ <a routerLink="/profile">hồ sơ của bạn</a>.</p>
+  </header>
+
+  <div class="cards">
+    <!-- CV -->
+    <section class="card" aria-labelledby="cv-title">
+      <header class="card-head">
+        <span class="badge"><app-icon name="briefcase" [size]="18" /></span>
+        <div>
+          <h2 id="cv-title">CV đính kèm</h2>
+          <p>Một tệp PDF, tối đa 5 MB. Tải tệp mới sẽ thay tệp cũ.</p>
+        </div>
+      </header>
+      @if (cv(); as state) {
+        @if (!state.configured) {
+          <p class="note">Hệ thống chưa bật lưu CV. Vui lòng liên hệ quản trị viên.</p>
+        } @else {
+          @if (state.cv; as file) {
+            <div class="file">
+              <span class="file-icon">PDF</span>
+              <div class="file-text">
+                <strong>{{ file.fileName }}</strong>
+                <small
+                  >{{ formatBytes(file.sizeBytes) }} · tải lên
+                  {{ file.uploadedAt | date: 'dd/MM/yyyy HH:mm' : '+0700' }}</small
+                >
+              </div>
+            </div>
+          } @else {
+            <p class="note">Chưa có CV.</p>
+          }
+          <label class="btn" [class.disabled]="cvBusy()">
+            <input
+              #picker
+              type="file"
+              accept="application/pdf,.pdf"
+              [disabled]="cvBusy()"
+              (change)="onCvPicked(picker)"
+            />
+            {{ cvBusy() ? 'Đang tải lên…' : state.cv ? 'Thay CV' : 'Tải CV lên' }}
+          </label>
+        }
+      } @else if (!cvError()) {
+        <p class="note">Đang tải…</p>
+      }
+      @if (cvError()) {
+        <p class="message error" role="alert">{{ cvError() }}</p>
+      }
+    </section>
+
+    <!-- Gmail -->
+    <section class="card" aria-labelledby="gmail-title">
+      <header class="card-head">
+        <span class="badge"><app-icon name="mail" [size]="18" /></span>
+        <div>
+          <h2 id="gmail-title">Gmail</h2>
+          <p>
+            Thư được gửi từ chính Gmail của bạn. GomViec chỉ xin quyền gửi thư, không đọc hộp thư.
+          </p>
+        </div>
+      </header>
+      @if (gmail(); as status) {
+        @if (!status.configured) {
+          <p class="note">Hệ thống chưa bật kết nối Gmail. Vui lòng liên hệ quản trị viên.</p>
+        } @else if (status.connected) {
+          <div class="file">
+            <span class="file-icon mail"><app-icon name="mail" [size]="16" /></span>
+            <div class="file-text">
+              <strong>{{ status.email }}</strong>
+              @if (status.needsReconnect) {
+                <small class="warn">Google không còn chấp nhận quyền này. Hãy kết nối lại.</small>
+              } @else {
+                <small>Đã kết nối</small>
+              }
+            </div>
+          </div>
+          <div class="actions">
+            @if (status.needsReconnect) {
+              <button
+                type="button"
+                class="btn primary"
+                [disabled]="gmailBusy()"
+                (click)="connectGmail()"
+              >
+                Kết nối lại
+              </button>
+            }
+            <button type="button" class="btn" [disabled]="gmailBusy()" (click)="disconnectGmail()">
+              Ngắt kết nối
+            </button>
+          </div>
+        } @else {
+          <button
+            type="button"
+            class="btn primary"
+            [disabled]="gmailBusy()"
+            (click)="connectGmail()"
+          >
+            <app-icon name="mail" [size]="16" /> Kết nối Gmail
+          </button>
+        }
+      }
+      @if (gmailMessage(); as message) {
+        <p class="message" [class.error]="!message.ok" [class.ok]="message.ok" role="status">
+          {{ message.text }}
+        </p>
+      }
+    </section>
+
+    <!-- Template -->
+    <section class="card wide" aria-labelledby="template-title">
+      <header class="card-head">
+        <span class="badge"><app-icon name="tag" [size]="18" /></span>
+        <div>
+          <h2 id="template-title">Mẫu thư</h2>
+          <p>
+            Viết một lần. Các chỗ trống được điền theo từng bài, và bạn vẫn sửa được trước khi gửi.
+          </p>
+        </div>
+      </header>
+      <div class="chips" role="group" aria-label="Chèn chỗ trống">
+        @for (variable of variables; track variable.token) {
+          <button type="button" class="chip" (click)="insert(variable.token)">
+            <app-icon name="plus" [size]="12" /> {{ variable.label }}
+          </button>
+        }
+        @if (templateLoaded() && !template().trim()) {
+          <button type="button" class="chip ghost" (click)="useExample()">Dùng thư mẫu</button>
+        }
+      </div>
+      <div class="editor-grid">
+        <label class="editor">
+          <span class="visually-hidden">Nội dung mẫu thư</span>
+          <textarea
+            #editor
+            rows="12"
+            [maxLength]="templateMax"
+            [value]="template()"
+            (input)="template.set($any($event.target).value)"
+            [placeholder]="placeholder"
+          ></textarea>
+          <small class="count">{{ template().length }}/{{ templateMax }}</small>
+        </label>
+        <div class="preview" aria-label="Xem trước">
+          <span class="preview-label">Xem trước với một bài mẫu</span>
+          <p>{{ sample() || 'Mẫu thư sẽ hiện ở đây.' }}</p>
+        </div>
+      </div>
+      <div class="actions">
+        <button
+          type="button"
+          class="btn primary"
+          [disabled]="templateBusy() || !templateDirty()"
+          (click)="saveTemplate()"
+        >
+          {{ templateBusy() ? 'Đang lưu…' : 'Lưu mẫu thư' }}
+        </button>
+        @if (templateMessage(); as message) {
+          <span class="message" [class.error]="!message.ok" [class.ok]="message.ok" role="status">
+            {{ message.text }}
+          </span>
+        }
+      </div>
+    </section>
+  </div>
+</main>

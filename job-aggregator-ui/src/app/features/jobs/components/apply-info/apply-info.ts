@@ -5,9 +5,11 @@ import {
   computed,
   inject,
   input,
+  output,
   signal,
 } from '@angular/core';
 import { IconComponent } from '../../../../shared/components/icon/icon';
+import { ApplyComposeComponent } from '../../../apply/components/apply-compose/apply-compose';
 import { JobPost } from '../../models/job.model';
 import {
   applySourceUrl,
@@ -24,13 +26,22 @@ import {
  */
 @Component({
   selector: 'app-apply-info',
-  imports: [IconComponent],
+  imports: [IconComponent, ApplyComposeComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './apply-info.html',
   styleUrl: './apply-info.scss',
 })
 export class ApplyInfoComponent {
   readonly job = input.required<JobPost>();
+  /** An application email went out for this job. */
+  readonly applied = output<void>();
+  /** The Gmail-like compose window is open. */
+  readonly composing = signal(false);
+
+  openCompose(event: Event): void {
+    event.stopPropagation();
+    this.composing.set(true);
+  }
 
   readonly email = computed(() => this.job().contactEmail?.trim() || null);
   readonly subject = computed(() => subjectParts(this.job().applySubject));
