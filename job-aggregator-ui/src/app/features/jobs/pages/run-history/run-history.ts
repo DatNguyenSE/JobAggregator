@@ -3,22 +3,28 @@ import { RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subscription } from 'rxjs';
 import { JobService } from '../../services/job.service';
+import { JobWorkspaceFacade } from '../../services/job-workspace.facade';
 import { RunHistoryItem, RunStatsResponse } from '../../models/job.model';
 import { LogoLoaderComponent } from '../../../../shared/components/logo-loader/logo-loader';
 import { RunStatsComponent } from '../../components/run-stats/run-stats';
 import { RunRowComponent } from '../../components/run-row/run-row';
 import { groupByVietnamDay, vietnamDayLabel } from '../../utils/vietnam-day';
 
-/** Scrape statistics of the account, then its recent runs grouped by day. Read only. */
+/**
+ * Scrape statistics of the account, then its recent runs grouped by day. A run that failed while processing
+ * can be reprocessed from its saved data (no new scrape, no quota): only its failed and unfinished posts run.
+ */
 @Component({
   selector: 'app-run-history',
   imports: [RouterLink, LogoLoaderComponent, RunRowComponent, RunStatsComponent],
+  providers: [JobWorkspaceFacade],
   templateUrl: './run-history.html',
   styleUrl: './run-history.scss',
 })
 export class RunHistoryPage {
   private readonly api = inject(JobService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly facade = inject(JobWorkspaceFacade);
   private listRequest?: Subscription;
   private statsRequest?: Subscription;
   /** Statistics range in days (7, 30 or 90). */
@@ -34,10 +40,56 @@ export class RunHistoryPage {
   readonly hasMore = signal(false);
   readonly loading = signal(false);
   readonly error = signal('');
+  /** The run being reprocessed (one at a time: the server allows one running run per account). */
+  readonly retryingId = signal<string | null>(null);
+  /** Last reprocessing error, shown under that run. */
+  readonly retryError = signal<{ id: string; message: string } | null>(null);
 
   constructor() {
+    this.facade.events.pipe(takeUntilDestroyed()).subscribe((event) => {
+      const id = this.retryingId();
+      if (!id) return;
+      if (event.kind === 'error') {
+        this.retryError.set({ id, message: event.message });
+        if (event.terminal) this.retryingId.set(null);
+        return;
+      }
+      const state = event.response;
+      this.runs.update((rows) =>
+        rows.map((row) =>
+          row.id === id
+            ? {
+                ...row,
+                status: state.status,
+                canRetry: state.canRetry ?? false,
+                fetchedCount: state.fetchedCount ?? row.fetchedCount,
+                insertedCount: state.insertedCount ?? row.insertedCount,
+                updatedCount: state.updatedCount ?? row.updatedCount,
+                failedCount: state.failedCount ?? row.failedCount,
+              }
+            : row,
+        ),
+      );
+      if (!state.isScraping) {
+        // Settled: reload for the final counts and stop reason, and the statistics above.
+        this.retryingId.set(null);
+        this.load();
+        this.loadStats();
+      }
+    });
     this.load();
     this.loadStats();
+  }
+
+  /** Reprocesses the run's saved data. Ignored while another run is being reprocessed. */
+  retry(run: RunHistoryItem): void {
+    if (this.retryingId() || !run.canRetry) return;
+    this.retryError.set(null);
+    this.retryingId.set(run.id);
+    this.runs.update((rows) =>
+      rows.map((row) => (row.id === run.id ? { ...row, status: 'processing' } : row)),
+    );
+    this.facade.retryRun(run.id);
   }
 
   setDays(days: number): void {

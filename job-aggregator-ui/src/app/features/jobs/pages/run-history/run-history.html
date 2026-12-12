@@ -61,7 +61,26 @@
         <h3 class="day-head">{{ dayLabel(group.date) }}</h3>
         <ul class="runs">
           @for (run of group.items; track run.id) {
-            <li class="run"><app-run-row [run]="run" /></li>
+            <li class="run">
+              <app-run-row [run]="run">
+                @if (retryingId() === run.id) {
+                  <span class="retrying" role="status">Đang xử lý lại…</span>
+                } @else if (run.canRetry) {
+                  <button
+                    type="button"
+                    class="retry"
+                    [disabled]="retryingId() !== null"
+                    title="Xử lý tiếp các bài lỗi hoặc chưa xong từ dữ liệu đã lấy. Không cào lại, không tốn lượt."
+                    (click)="retry(run)"
+                  >
+                    Xử lý lại
+                  </button>
+                }
+              </app-run-row>
+              @if (retryError()?.id === run.id) {
+                <p class="retry-error" role="alert">{{ retryError()?.message }}</p>
+              }
+            </li>
           }
         </ul>
       </section>

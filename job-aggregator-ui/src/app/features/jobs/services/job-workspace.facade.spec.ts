@@ -59,6 +59,21 @@ describe('Workspace run orchestration', () => {
     expect(api.getSearchStatus).toHaveBeenCalledTimes(1);
     expect(api.scrapeJobs).toHaveBeenCalledTimes(1);
   }));
+  it('reprocesses a run by id and follows it until it settles, without scraping', fakeAsync(() => {
+    api.retryProcessing.and.returnValue(of({ ...result, requestId: 'run-1' }));
+    const seen: string[] = [];
+    facade.events.subscribe((event) => {
+      if (event.kind === 'response') seen.push(event.response.status);
+    });
+    facade.retryRun('run-1');
+    tick(2000);
+    expect(api.retryProcessing).toHaveBeenCalledOnceWith('run-1');
+    expect(api.getSearchStatus).toHaveBeenCalledWith('run-1');
+    expect(seen).toEqual(['processing', 'complete']);
+    tick(10000);
+    expect(api.getSearchStatus).toHaveBeenCalledTimes(1);
+    expect(api.scrapeJobs).not.toHaveBeenCalled();
+  }));
   it('ignores cancelled retry responses', () => {
     facade.execute(input, true);
     facade.cancel();

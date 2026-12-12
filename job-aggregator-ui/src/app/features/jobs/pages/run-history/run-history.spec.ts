@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { of, Subject } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import { RunHistoryPage } from './run-history';
 import { JobService } from '../../services/job.service';
 import { JobSearchResponse, RunHistoryItem, RunHistoryResponse } from '../../models/job.model';
@@ -92,6 +92,33 @@ describe('Personal run history', () => {
     expect(api.getRunStats).toHaveBeenCalledWith(7);
     fixture.componentInstance.setDays(7);
     expect(api.getRunStats).toHaveBeenCalledTimes(2);
+  });
+  it('offers "Xử lý lại" only on runs that can be reprocessed', () => {
+    const button = (): HTMLButtonElement | null =>
+      fixture.nativeElement.querySelector('button.retry');
+    expect(button()?.textContent).toContain('Xử lý lại');
+    fixture.componentInstance.runs.set([{ ...run, canRetry: false }]);
+    fixture.detectChanges();
+    expect(button()).toBeNull();
+  });
+  it('reprocesses the saved data once, without scraping, then reloads the list', () => {
+    const before = api.getRunHistory.calls.count();
+    fixture.componentInstance.retry(run);
+    fixture.componentInstance.retry(run);
+    expect(api.retryProcessing).toHaveBeenCalledOnceWith(run.id);
+    expect(api.scrapeJobs).not.toHaveBeenCalled();
+    expect(fixture.componentInstance.retryingId()).toBe(run.id);
+    fixture.componentInstance.retryingId.set(null);
+    expect(api.getRunHistory.calls.count()).toBe(before);
+  });
+  it('shows the reprocessing error under the run', () => {
+    api.retryProcessing.and.returnValue(throwError(() => new Error('Đang có lượt khác chạy.')));
+    fixture.componentInstance.retry(run);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.retry-error')?.textContent).toContain(
+      'Đang có lượt khác chạy.',
+    );
+    expect(fixture.componentInstance.retryingId()).toBeNull();
   });
   it('ignores an older list response after changing pages', () => {
     const older = new Subject<RunHistoryResponse>();
