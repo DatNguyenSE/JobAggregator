@@ -192,14 +192,11 @@
           Xem bài gốc <app-icon name="externalLink" [size]="14" />
         </a>
       }
-      <a
-        [href]="job().sourceUrl || '#'"
-        target="_blank"
-        rel="noopener noreferrer"
-        class="btn-apply"
-      >
-        Ứng tuyển ngay
-      </a>
+      @if (job().id) {
+        <a [routerLink]="['/jobs', job().id]" class="btn-apply" (click)="$event.stopPropagation()">
+          Xem chi tiết
+        </a>
+      }
     </div>
   </div>
 </article>

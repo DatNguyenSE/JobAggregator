@@ -1,5 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { Component, input, linkedSignal, output } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { CompanyAvatarComponent } from '../../../../shared/components/company-avatar/company-avatar';
 import { IconComponent } from '../../../../shared/components/icon/icon';
 import { JobPost, JobUserStatus } from '../../models/job.model';
@@ -20,6 +21,7 @@ interface JobDetailItem {
   imports: [
     IconComponent,
     DatePipe,
+    RouterLink,
     CompanyAvatarComponent,
     ApplicationStatusComponent,
     ApplyInfoComponent,
