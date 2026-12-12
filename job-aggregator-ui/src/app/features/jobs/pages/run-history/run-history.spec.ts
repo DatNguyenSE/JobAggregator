@@ -1,6 +1,6 @@
-import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { of, Subject, throwError } from 'rxjs';
+import { of, Subject } from 'rxjs';
 import { RunHistoryPage } from './run-history';
 import { JobService } from '../../services/job.service';
 import { JobSearchResponse, RunHistoryItem, RunHistoryResponse } from '../../models/job.model';
@@ -76,7 +76,7 @@ describe('Personal run history', () => {
   });
   afterEach(() => fixture.destroy());
 
-  it('loads personal history without starting a scrape or loading detail', () => {
+  it('loads personal history without starting a scrape', () => {
     expect(fixture.nativeElement.textContent).toContain('Nhóm việc làm');
     expect(api.getSearchStatus).not.toHaveBeenCalled();
     expect(api.scrapeJobs).not.toHaveBeenCalled();
@@ -93,33 +93,6 @@ describe('Personal run history', () => {
     fixture.componentInstance.setDays(7);
     expect(api.getRunStats).toHaveBeenCalledTimes(2);
   });
-  it('opens and resumes a running job, stopping polling on close', fakeAsync(() => {
-    api.getSearchStatus.and.returnValue(
-      of({ ...response, status: 'processing', isScraping: true }),
-    );
-    fixture.componentInstance.open(run);
-    tick(3000);
-    expect(api.getSearchStatus).toHaveBeenCalledTimes(2);
-    fixture.componentInstance.close();
-    tick(6000);
-    expect(api.getSearchStatus).toHaveBeenCalledTimes(2);
-    expect(api.scrapeJobs).not.toHaveBeenCalled();
-  }));
-  it('retries only the selected saved data and prevents duplicate clicks', () => {
-    fixture.componentInstance.open(run);
-    fixture.componentInstance.retry();
-    fixture.componentInstance.retry();
-    expect(api.retryProcessing).toHaveBeenCalledOnceWith(run.id);
-    expect(api.scrapeJobs).not.toHaveBeenCalled();
-  });
-  it('does not retry when the server says no saved data is available', () => {
-    api.getSearchStatus.and.returnValue(of({ ...response, canRetry: false }));
-    fixture.componentInstance.open(run);
-    fixture.componentInstance.retry();
-    fixture.detectChanges();
-    expect(api.retryProcessing).not.toHaveBeenCalled();
-    expect(fixture.nativeElement.textContent).not.toContain('Xử lý lại dữ liệu đã lấy');
-  });
   it('ignores an older list response after changing pages', () => {
     const older = new Subject<RunHistoryResponse>();
     api.getRunHistory.and.returnValue(older);
@@ -129,14 +102,5 @@ describe('Personal run history', () => {
     older.next({ runs: [run], page: 1, hasMore: true });
     expect(fixture.componentInstance.page()).toBe(2);
     expect(fixture.componentInstance.runs()).toEqual([]);
-  });
-  it('shows detail errors and never offers a stale retry after switching runs', () => {
-    fixture.componentInstance.open(run);
-    api.getSearchStatus.and.returnValue(throwError(() => new Error('Không có quyền truy cập.')));
-    fixture.componentInstance.open({ ...run, id: 'other' });
-    fixture.detectChanges();
-    expect(fixture.nativeElement.textContent).toContain('Không có quyền truy cập.');
-    expect(fixture.componentInstance.response()).toBeNull();
-    expect(fixture.nativeElement.textContent).not.toContain('Xử lý lại dữ liệu đã lấy');
   });
 });

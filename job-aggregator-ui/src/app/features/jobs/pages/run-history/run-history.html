@@ -18,14 +18,6 @@
           </button>
         }
       </div>
-      <button
-        type="button"
-        class="refresh"
-        (click)="refresh()"
-        [disabled]="loading() || statsLoading()"
-      >
-        Làm mới
-      </button>
     </div>
   </header>
   <section class="stats" aria-label="Thống kê" [attr.aria-busy]="statsLoading()">
@@ -51,85 +43,6 @@
   </section>
   <h2 class="section-title">Các lượt gần đây</h2>
 
-  @if (selected(); as run) {
-    <section class="detail" aria-label="Chi tiết lượt cào" [attr.aria-busy]="detailBusy()">
-      <div class="detail-heading">
-        <h2>{{ run.groupName || (run.platform === 'facebook' ? 'Facebook' : 'Việc Làm 24h') }}</h2>
-        <button type="button" (click)="close()">Đóng chi tiết</button>
-      </div>
-      <p class="muted">Gửi lúc {{ run.createdAt | date: 'dd/MM/yyyy HH:mm' }}</p>
-      @if (detailBusy()) {
-        <p role="status">Đang tải trạng thái…</p>
-      }
-      @if (detailError()) {
-        <p class="error" role="alert">{{ detailError() }}</p>
-        <button type="button" (click)="open(run)" [disabled]="detailBusy()">
-          Tải lại trạng thái
-        </button>
-      }
-      @if (response(); as state) {
-        <p role="status">
-          <strong>{{ labels[state.status] || state.status }}</strong>
-          @if (state.isScraping) {
-            <span> — Trạng thái tự cập nhật khi bạn mở chi tiết.</span>
-          }
-        </p>
-        @if (state.message) {
-          <p>{{ state.message }}</p>
-        }
-        @if (matched(run)) {
-          <p>
-            <strong>{{ matched(run) }}</strong>
-            @if (stopReason(run)) {
-              · {{ stopReason(run) }}
-            }
-          </p>
-        }
-        <dl>
-          <div>
-            <dt>Bài đưa vào xử lý</dt>
-            <dd>{{ run.fetchedCount }}</dd>
-          </div>
-          <div>
-            <dt>Tin thêm mới</dt>
-            <dd>{{ run.insertedCount }}</dd>
-          </div>
-          <div>
-            <dt>Tin cập nhật</dt>
-            <dd>{{ run.updatedCount }}</dd>
-          </div>
-          @if (state.unchangedCount) {
-            <div>
-              <dt>Tin không đổi</dt>
-              <dd>{{ state.unchangedCount }}</dd>
-            </div>
-          }
-          @if (state.rejectedCount) {
-            <div>
-              <dt>Không tuyển dụng</dt>
-              <dd>{{ state.rejectedCount }}</dd>
-            </div>
-          }
-          <div>
-            <dt>Bài xử lý lỗi</dt>
-            <dd>{{ run.failedCount }}</dd>
-          </div>
-        </dl>
-        @if (state.canRetry) {
-          <button
-            type="button"
-            class="primary"
-            (click)="retry()"
-            [disabled]="detailBusy() || state.isScraping"
-          >
-            Xử lý lại dữ liệu đã lấy
-          </button>
-          <p class="muted">Dùng dữ liệu đã lưu của lượt này; không cào lại nguồn.</p>
-        }
-      }
-    </section>
-  }
-
   <section class="history" aria-label="Danh sách lượt cào" [attr.aria-busy]="loading()">
     @if (loading()) {
       <app-logo-loader label="Đang tải lịch sử" />
@@ -148,24 +61,7 @@
         <h3 class="day-head">{{ dayLabel(group.date) }}</h3>
         <ul class="runs">
           @for (run of group.items; track run.id) {
-            <li
-              class="run"
-              tabindex="0"
-              role="button"
-              [class.selected]="selected()?.id === run.id"
-              [attr.aria-label]="
-                'Mở chi tiết lượt cào lúc ' + (run.createdAt | date: 'dd/MM/yyyy HH:mm' : '+0700')
-              "
-              (click)="open(run)"
-              (keydown.enter)="open(run)"
-              (keydown.space)="$event.preventDefault(); open(run)"
-            >
-              <app-run-row [run]="run">
-                @if (run.canRetry) {
-                  <span class="tag">Có thể xử lý lại</span>
-                }
-              </app-run-row>
-            </li>
+            <li class="run"><app-run-row [run]="run" /></li>
           }
         </ul>
       </section>
