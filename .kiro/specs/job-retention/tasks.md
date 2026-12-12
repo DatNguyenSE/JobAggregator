@@ -26,7 +26,7 @@ Quy ước khi thực hiện:
 ## Quyết định còn mở (chốt trước khi làm tác vụ 3)
 
 - **D1. Giữ tin bao lâu sau khi hết hạn?** Đề xuất 30 ngày, lưu thành `PurgeAfterExpiredDays`, admin chỉnh được, khoảng 7 đến 730.
-- **D2. Tin đã có người dùng lưu thì sao?** Đề xuất **không xoá** (chỉ xoá tin không ai lưu), vì cascade sẽ làm mất dữ liệu của người dùng. Hiện 78/116 tin đã có người lưu nên nhiều tin cũ sẽ ở lại. Nếu muốn xoá cả, phải báo trước cho người dùng.
+- **D2. Tin đã có người dùng lưu thì sao?** Đề xuất **không xoá** (chỉ xoá tin không ai lưu), vì cascade sẽ làm mất dữ liệu của người dùng. "Có người lưu" gồm: có dòng trong `UserScrapedJobs`, **`UserJobStatuses`** (dấu đã ứng tuyển / đã từ chối, FK CASCADE) hoặc **`ApplicationEmails`** (thư ứng tuyển đã gửi; FK SET NULL nên bản ghi còn nhưng mất liên kết tới tin). Hiện 78/116 tin đã có người lưu nên nhiều tin cũ sẽ ở lại. Nếu muốn xoá cả, phải báo trước cho người dùng.
 - **D3. Xoá hẳn hay lưu trữ?** Đề xuất xoá hẳn ở MVP, kèm snapshot RDS. Lưu trữ (cột trạng thái ẩn) để sau nếu cần.
 - **D4. Giờ chạy lịch.** Đề xuất 02:00 giờ Việt Nam, tức `cron(0 19 * * ? *)` (EventBridge dùng UTC).
 
@@ -57,7 +57,7 @@ Quy ước khi thực hiện:
   - [ ] 3.1 Tạo `JobAggregator.BusinessLogic/Services/JobRetentionService.cs`, đăng ký trong `Program.cs`
     - `PreviewAsync(now, ct)` trả `RetentionPreview`: số tin sẽ xoá theo nguồn, tin cũ nhất, số tin được giữ vì có người lưu, mười tiêu đề mẫu.
     - `PurgeAsync(PurgeOptions, ct)` trả `PurgeResult { Deleted, Remaining, SkippedSavedByUsers, Batches }`. `PurgeOptions`: `BatchSize` (mặc định 500), `MaxBatches` hoặc ngân sách thời gian, `Actor`.
-    - Điều kiện chọn: `ExpiresAt < now - PurgeAfterExpiredDays` **và** không có dòng nào trong `UserScrapedJobs` trỏ tới (D2). Tuyệt đối không chọn tin `ExpiresAt IS NULL`.
+    - Điều kiện chọn: `ExpiresAt < now - PurgeAfterExpiredDays` **và** không có dòng nào trong `UserScrapedJobs`, `UserJobStatuses` hoặc `ApplicationEmails` trỏ tới (D2). Tuyệt đối không chọn tin `ExpiresAt IS NULL`.
     - Xoá theo lô bằng `ExecuteDeleteAsync` trên danh sách id (`JobLocations` tự cascade). Dừng khi hết hạn ngạch thời gian của Lambda, trả `Remaining` để gọi tiếp.
     - Khi xoá thật, ghi `AdminAudits` (`jobs.purge`, người thực hiện là admin hoặc `system:schedule`) kèm số lượng.
   - [ ]* 3.2 Kiểm tra (`--retention`)

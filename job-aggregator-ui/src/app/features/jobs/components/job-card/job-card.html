@@ -73,7 +73,7 @@
       @if (hasApplyInfo) {
         <div class="detail-section apply-info">
           <h4 class="section-title">Cách ứng tuyển</h4>
-          <app-apply-info [job]="job()" />
+          <app-apply-info [job]="job()" (applied)="status.set('applied')" />
         </div>
       }
 

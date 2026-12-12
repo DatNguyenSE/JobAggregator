@@ -1,4 +1,6 @@
 using JobAggregator.BusinessLogic;
+using JobAggregator.BusinessLogic.Services.ApplyByEmail;
+using JobAggregator.Presentation.Apply;
 using JobAggregator.Presentation.Jobs;
 using JobAggregator.DataAccess;
 using JobAggregator.DataAccess.Data;
@@ -16,6 +18,13 @@ builder.Services.AddDataAccess(builder.Configuration);
 builder.Services.AddBusinessLogic();
 builder.Services.AddCognitoAuthentication(builder.Configuration);
 builder.Services.AddSingleton<IdentityProofValidator>();
+// Apply by email: Google OAuth client (section Gmail) and, on a developer machine without KMS, a local token key.
+builder.Services.AddSingleton(builder.Configuration.GetSection("Gmail").Get<GmailOptions>() ?? new GmailOptions());
+if (builder.Environment.IsDevelopment() && string.IsNullOrEmpty(Environment.GetEnvironmentVariable("GMAIL_TOKEN_KMS_KEY_ID")))
+{
+    builder.Services.AddDataProtection();
+    builder.Services.AddScoped<ITokenProtector, DevelopmentTokenProtector>();
+}
 
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(c =>
@@ -200,6 +209,7 @@ app.MapCurrentUser();
 // 3. Nghiệp vụ Bảo mật & Liên kết tài khoản
 app.MapAccountSecurity();
 app.MapUserProfile();
+app.MapApplyByEmail();
 
 // 4. Nghiệp vụ Bảo trì cơ sở dữ liệu
 app.MapPost("/api/jobs/init-db", async (HttpContext context, AppDbContext db) =>

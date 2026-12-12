@@ -159,7 +159,7 @@
         @if (hasApplyInfo()) {
           <section class="block">
             <h2>Cách ứng tuyển</h2>
-            <app-apply-info [job]="j" />
+            <app-apply-info [job]="j" (applied)="status.set('applied')" />
           </section>
         }
 

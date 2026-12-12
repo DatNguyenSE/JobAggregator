@@ -11,7 +11,12 @@ import { UserAvatarComponent } from '../../../../shared/components/user-avatar/u
 import { foldText } from '../../../../shared/utils/text';
 import { LOCATIONS } from '../../../jobs/data/locations';
 import { OccupationPickerComponent } from '../../components/occupation-picker/occupation-picker';
-import { ProfileResponse, ProfileService, toPayload } from '../../services/profile.service';
+import {
+  ProfileResponse,
+  ProfileSave,
+  ProfileService,
+  toPayload,
+} from '../../services/profile.service';
 import {
   ProfilePayload,
   completeness,
@@ -83,6 +88,8 @@ export class ProfilePage {
   readonly salaryMin = signal<number | null>(null);
   readonly salaryMax = signal<number | null>(null);
   readonly salaryPeriod = signal('');
+  /** Name used when applying by email. Not part of the search filter. */
+  readonly fullName = signal('');
 
   private readonly snapshot = signal('');
 
@@ -97,7 +104,13 @@ export class ProfilePage {
     salaryPeriod: this.salaryPeriod(),
   }));
 
-  readonly dirty = computed(() => JSON.stringify(this.payload()) !== this.snapshot());
+  /** Everything the page saves. */
+  private readonly body = computed<ProfileSave>(() => ({
+    ...this.payload(),
+    fullName: this.fullName().trim(),
+  }));
+
+  readonly dirty = computed(() => JSON.stringify(this.body()) !== this.snapshot());
   readonly justSaved = computed(() => this.saved() && !this.dirty());
   readonly meter = computed(() => completeness(this.payload()));
   readonly dashOffset = computed(() => RING_LENGTH * (1 - this.meter().percent / 100));
@@ -166,7 +179,7 @@ export class ProfilePage {
     this.error.set('');
     this.problems.set({});
     this.profiles
-      .save(this.payload())
+      .save(this.body())
       .pipe(
         takeUntilDestroyed(this.destroyRef),
         finalize(() => this.busy.set(false)),
@@ -282,9 +295,10 @@ export class ProfilePage {
     this.salaryMin.set(profile.salaryMinVnd);
     this.salaryMax.set(profile.salaryMaxVnd);
     this.salaryPeriod.set(profile.salaryPeriod);
+    this.fullName.set(response.profile?.fullName ?? '');
     this.hasProfile.set(hasProfileData(profile));
     this.lastResponse = response;
-    this.snapshot.set(JSON.stringify(this.payload()));
+    this.snapshot.set(JSON.stringify(this.body()));
     this.loaded.set(true);
   }
 }
