@@ -233,6 +233,8 @@ export interface RunHistoryItem {
   id: string;
   platform: string;
   groupName: string | null;
+  keyword?: string | null;
+  location?: string | null;
   createdAt: string;
   completedAt: string | null;
   status: JobSearchResponse['status'];

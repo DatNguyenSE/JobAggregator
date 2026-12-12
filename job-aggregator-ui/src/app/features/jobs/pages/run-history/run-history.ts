@@ -1,4 +1,4 @@
-import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -10,10 +10,12 @@ import { matchedText, stopReasonText } from '../../stop-reason';
 
 import { LogoLoaderComponent } from '../../../../shared/components/logo-loader/logo-loader';
 import { RunStatsComponent } from '../../components/run-stats/run-stats';
+import { RunRowComponent } from '../../components/run-row/run-row';
+import { groupByVietnamDay, vietnamDayLabel } from '../../utils/vietnam-day';
 
 @Component({
   selector: 'app-run-history',
-  imports: [DatePipe, RouterLink, LogoLoaderComponent, RunStatsComponent],
+  imports: [DatePipe, RouterLink, LogoLoaderComponent, RunRowComponent, RunStatsComponent],
   providers: [JobWorkspaceFacade],
   templateUrl: './run-history.html',
   styleUrl: './run-history.scss',
@@ -31,6 +33,8 @@ export class RunHistoryPage {
   readonly statsLoading = signal(false);
   readonly statsError = signal('');
   readonly runs = signal<RunHistoryItem[]>([]);
+  /** The current page of runs, grouped by Vietnam day like the usage history. */
+  readonly runDays = computed(() => groupByVietnamDay(this.runs()));
   readonly page = signal(1);
   readonly hasMore = signal(false);
   readonly loading = signal(false);
@@ -134,6 +138,9 @@ export class RunHistoryPage {
       });
   }
 
+  dayLabel(date: string): string {
+    return vietnamDayLabel(date);
+  }
   matched(run: RunHistoryItem): string {
     return matchedText(run.matchedCount, run.requestedLimit);
   }

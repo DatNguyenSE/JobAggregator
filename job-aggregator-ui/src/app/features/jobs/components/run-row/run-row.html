@@ -1,0 +1,30 @@
+<span class="source" [class.fb]="facebook()" aria-hidden="true">
+  <app-icon [name]="facebook() ? 'users' : 'briefcase'" [size]="18" />
+</span>
+<div class="what">
+  <div class="title-row">
+    <strong [title]="target()">{{ target() }}</strong>
+    <time [attr.datetime]="run().createdAt">{{
+      run().createdAt | date: timeFormat() : '+0700'
+    }}</time>
+  </div>
+  <span class="detail">{{ detail() }}</span>
+</div>
+<div class="result">
+  <span class="numbers">
+    @if (matched()) {
+      Đọc {{ run().fetchedCount }} bài · <b>{{ matched() }}</b> · {{ run().insertedCount }} tin mới
+      · {{ run().updatedCount }} cập nhật
+    } @else {
+      Đọc {{ run().fetchedCount }}/{{ run().requestedLimit }} bài ·
+      <b>{{ run().insertedCount }} tin mới</b> · {{ run().updatedCount }} cập nhật
+    }
+  </span>
+  @if (stopReason()) {
+    <span class="reason">{{ stopReason() }}</span>
+  }
+  <span class="pills">
+    <span class="status" [class]="run().status">{{ statusText() }}</span>
+    <ng-content />
+  </span>
+</div>
