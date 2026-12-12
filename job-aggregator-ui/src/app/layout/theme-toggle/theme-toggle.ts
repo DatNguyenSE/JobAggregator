@@ -9,7 +9,7 @@ import { IconComponent } from '../../shared/components/icon/icon';
     <button
       type="button"
       class="icon-btn"
-      (click)="theme.toggle()"
+      (click)="theme.toggle($any($event.currentTarget))"
       [attr.aria-pressed]="theme.theme() === 'dark'"
       [attr.aria-label]="
         theme.theme() === 'dark' ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'

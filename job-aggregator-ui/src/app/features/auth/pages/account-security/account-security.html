@@ -28,6 +28,29 @@
     </dl>
   </section>
 
+  <section class="acct-section">
+    <div>
+      <h2>Âm thanh</h2>
+      <p class="acct-desc">Tiếng nhẹ khi bấm nút và liên kết.</p>
+    </div>
+    <div class="acct-content">
+      <div class="switch-row">
+        <span id="sound-label">Âm thanh khi bấm</span>
+        <button
+          type="button"
+          class="switch"
+          role="switch"
+          data-no-sound
+          [attr.aria-checked]="sound.enabled()"
+          aria-labelledby="sound-label"
+          (click)="sound.setEnabled(!sound.enabled())"
+        >
+          <span class="knob"></span>
+        </button>
+      </div>
+      <p class="note">Lựa chọn được lưu trên thiết bị này.</p>
+    </div>
+  </section>
   @if (!loaded) {
     <div class="acct-actions" style="margin-top: 20px">
       <button type="button" class="acct-btn" (click)="load()" [disabled]="busy">
