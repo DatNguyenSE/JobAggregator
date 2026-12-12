@@ -1,0 +1,201 @@
+<section class="kpis" aria-label="Số liệu chính">
+  <article class="kpi">
+    <span class="kpi-label">Lượt cào</span>
+    <strong class="kpi-value">{{ totals().runs | number }}</strong>
+    <span class="kpi-note">
+      {{ activeDays() }}/{{ stats().days }} ngày có cào
+      @if (totals().runningRuns) {
+        · {{ totals().runningRuns }} đang chạy
+      }
+    </span>
+  </article>
+  <article class="kpi accent">
+    <span class="kpi-label">Tin mới vào kho</span>
+    <strong class="kpi-value">{{ totals().newJobs | number }}</strong>
+    <span class="kpi-note">{{ totals().updatedJobs | number }} tin cũ được cập nhật</span>
+  </article>
+  <article class="kpi">
+    <span class="kpi-label">Tin phù hợp tìm được</span>
+    <strong class="kpi-value">{{ totals().matchedJobs | number }}</strong>
+    <span class="kpi-note">Tin khớp tiêu chí, kể cả tin đã có</span>
+  </article>
+  <article class="kpi">
+    <span class="kpi-label">Mức đạt số yêu cầu</span>
+    <strong class="kpi-value">
+      @if (fill() !== null) {
+        {{ fill() }}%
+      } @else {
+        –
+      }
+    </strong>
+    @if (fill() !== null) {
+      <span class="meter" aria-hidden="true"><span [style.width.%]="fill()"></span></span>
+    }
+    <span class="kpi-note"
+      >{{ totals().filledJobs | number }}/{{ totals().requestedJobs | number }} tin ·
+      {{ totals().runsReachedTarget }} lượt đủ số</span
+    >
+  </article>
+  <article class="kpi" [class.bad]="totals().failedRuns > 0">
+    <span class="kpi-label">Lượt lỗi</span>
+    <strong class="kpi-value">{{ totals().failedRuns | number }}</strong>
+    <span class="kpi-note">
+      @if (totals().failedRuns) {
+        Mở chi tiết lượt để xử lý lại
+      } @else {
+        Không có lượt nào lỗi
+      }
+    </span>
+  </article>
+</section>
+
+<section class="card chart-card" aria-labelledby="daily-title">
+  <header class="card-head">
+    <h2 id="daily-title">Tin mỗi ngày</h2>
+    <ul class="legend" aria-hidden="true">
+      <li><span class="swatch new"></span>Tin mới</li>
+      <li><span class="swatch updated"></span>Tin cập nhật</li>
+    </ul>
+  </header>
+  <div
+    class="chart"
+    role="img"
+    [attr.aria-label]="'Biểu đồ tin mới và tin cập nhật theo ngày trong ' + stats().days + ' ngày'"
+  >
+    <div class="axis" aria-hidden="true">
+      <span>{{ axisTop() }}</span>
+      <span>{{ axisTop() / 2 }}</span>
+      <span>0</span>
+    </div>
+    <div class="plot">
+      <div class="grid-lines" aria-hidden="true"><span></span><span></span><span></span></div>
+      @for (bar of bars(); track bar.day.date) {
+        <div
+          class="col"
+          [class.idle]="!bar.day.runs"
+          [attr.data-tip]="bar.summary"
+          [attr.title]="bar.summary"
+        >
+          <div class="stack">
+            <span class="seg updated" [style.height.%]="bar.updatedPercent"></span>
+            <span class="seg new" [style.height.%]="bar.newPercent"></span>
+          </div>
+          <span class="x">{{ bar.label }}</span>
+        </div>
+      }
+    </div>
+  </div>
+  <table class="visually-hidden">
+    <caption>
+      Số tin theo ngày
+    </caption>
+    <thead>
+      <tr>
+        <th scope="col">Ngày</th>
+        <th scope="col">Lượt</th>
+        <th scope="col">Tin mới</th>
+        <th scope="col">Tin cập nhật</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (bar of bars(); track bar.day.date) {
+        @if (bar.day.runs) {
+          <tr>
+            <td>{{ bar.day.date }}</td>
+            <td>{{ bar.day.runs }}</td>
+            <td>{{ bar.day.newJobs }}</td>
+            <td>{{ bar.day.updatedJobs }}</td>
+          </tr>
+        }
+      }
+    </tbody>
+  </table>
+</section>
+
+<div class="split">
+  <section class="card" aria-labelledby="source-title">
+    <h2 id="source-title">Theo nguồn</h2>
+    @if (sources().length) {
+      <div class="share-bar" aria-hidden="true">
+        @for (row of sources(); track row.name) {
+          <span class="part" [class]="row.name" [style.flex-grow]="row.runs"></span>
+        }
+      </div>
+      <ul class="rows">
+        @for (row of sources(); track row.name) {
+          <li>
+            <span class="dot" [class]="row.name" aria-hidden="true"></span>
+            <span class="name">{{ row.label }}</span>
+            <span class="num">{{ row.runs }} lượt · {{ row.percent }}%</span>
+            <span class="sub">{{ row.newJobs | number }} tin mới</span>
+          </li>
+        }
+      </ul>
+    } @else {
+      <p class="empty">Chưa có lượt nào.</p>
+    }
+  </section>
+
+  <section class="card" aria-labelledby="reason-title">
+    <h2 id="reason-title">Vì sao lượt cào dừng</h2>
+    @if (reasons().length) {
+      <ul class="rows bars">
+        @for (row of reasons(); track row.name) {
+          <li>
+            <span class="name">{{ row.label }}</span>
+            <span class="num">{{ row.runs }} lượt · {{ row.percent }}%</span>
+            <span class="track" aria-hidden="true"
+              ><span class="fill" [class]="row.tone" [style.width.%]="row.percent"></span
+            ></span>
+          </li>
+        }
+      </ul>
+      <p class="hint">
+        "Đã đọc tối đa số bài" thường do bộ lọc hẹp (ví dụ loại hình, khu vực): thử nới bớt điều
+        kiện.
+      </p>
+    } @else {
+      <p class="empty">Chưa có lượt nào.</p>
+    }
+  </section>
+</div>
+
+<div class="split">
+  <section class="card" aria-labelledby="group-title">
+    <h2 id="group-title">Nhóm Facebook cào nhiều nhất</h2>
+    @if (topGroups().length) {
+      <ol class="rows bars ranked">
+        @for (row of topGroups(); track row.name) {
+          <li>
+            <span class="name" [attr.title]="row.name">{{ row.name }}</span>
+            <span class="num">{{ row.runs }} lượt · {{ row.newJobs | number }} tin mới</span>
+            <span class="track" aria-hidden="true"
+              ><span class="fill brand" [style.width.%]="row.percent"></span
+            ></span>
+          </li>
+        }
+      </ol>
+    } @else {
+      <p class="empty">Chưa cào nhóm Facebook nào trong khoảng này.</p>
+    }
+  </section>
+
+  <section class="card" aria-labelledby="keyword-title">
+    <h2 id="keyword-title">Từ khóa dùng nhiều nhất</h2>
+    @if (topKeywords().length) {
+      <ol class="rows bars ranked">
+        @for (row of topKeywords(); track row.name) {
+          <li>
+            <span class="name" [attr.title]="row.name">{{ row.name }}</span>
+            <span class="num">{{ row.runs }} lượt · {{ row.newJobs | number }} tin mới</span>
+            <span class="track" aria-hidden="true"
+              ><span class="fill brand" [style.width.%]="row.percent"></span
+            ></span>
+          </li>
+        }
+      </ol>
+    } @else {
+      <p class="empty">Chưa có lượt nào dùng từ khóa.</p>
+    }
+  </section>
+</div>

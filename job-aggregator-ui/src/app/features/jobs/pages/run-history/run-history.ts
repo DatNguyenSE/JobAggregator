@@ -5,14 +5,15 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subscription } from 'rxjs';
 import { JobService } from '../../services/job.service';
 import { JobWorkspaceFacade } from '../../services/job-workspace.facade';
-import { JobSearchResponse, RunHistoryItem } from '../../models/job.model';
+import { JobSearchResponse, RunHistoryItem, RunStatsResponse } from '../../models/job.model';
 import { matchedText, stopReasonText } from '../../stop-reason';
 
 import { LogoLoaderComponent } from '../../../../shared/components/logo-loader/logo-loader';
+import { RunStatsComponent } from '../../components/run-stats/run-stats';
 
 @Component({
   selector: 'app-run-history',
-  imports: [DatePipe, RouterLink, LogoLoaderComponent],
+  imports: [DatePipe, RouterLink, LogoLoaderComponent, RunStatsComponent],
   providers: [JobWorkspaceFacade],
   templateUrl: './run-history.html',
   styleUrl: './run-history.scss',
@@ -22,6 +23,13 @@ export class RunHistoryPage {
   private readonly facade = inject(JobWorkspaceFacade);
   private readonly destroyRef = inject(DestroyRef);
   private listRequest?: Subscription;
+  private statsRequest?: Subscription;
+  /** Statistics range in days (7, 30 or 90). */
+  readonly ranges = [7, 30, 90] as const;
+  readonly days = signal<number>(30);
+  readonly stats = signal<RunStatsResponse | null>(null);
+  readonly statsLoading = signal(false);
+  readonly statsError = signal('');
   readonly runs = signal<RunHistoryItem[]>([]);
   readonly page = signal(1);
   readonly hasMore = signal(false);
@@ -67,6 +75,40 @@ export class RunHistoryPage {
       this.runs.update((rows) => rows.map((row) => (row.id === updated.id ? updated : row)));
     });
     this.load();
+    this.loadStats();
+  }
+
+  setDays(days: number): void {
+    if (this.days() === days) return;
+    this.days.set(days);
+    this.loadStats();
+  }
+
+  /** Reloads both the statistics and the current page of runs. */
+  refresh(): void {
+    this.loadStats();
+    this.load();
+  }
+
+  loadStats(): void {
+    this.statsRequest?.unsubscribe();
+    this.statsLoading.set(true);
+    this.statsError.set('');
+    this.statsRequest = this.api
+      .getRunStats(this.days())
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (stats) => {
+          this.stats.set(stats);
+          this.statsLoading.set(false);
+        },
+        error: (error: unknown) => {
+          this.statsLoading.set(false);
+          this.statsError.set(
+            error instanceof Error ? error.message : 'Không thể tải thống kê. Hãy thử lại.',
+          );
+        },
+      });
   }
 
   load(page = this.page()): void {
