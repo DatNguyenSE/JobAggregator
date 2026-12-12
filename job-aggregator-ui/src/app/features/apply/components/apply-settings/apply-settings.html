@@ -247,14 +247,25 @@
           <span class="pane-label">Nhà tuyển dụng sẽ đọc</span>
           <div class="paper-sheet">
             <p class="paper-meta">
-              <span>Tới: hr&#64;dj.vn</span>
+              <span>Tới: {{ sampleTo }} <em class="auto">(tự khớp với bài tuyển)</em></span>
               <span
-                >Tiêu đề: [D&amp;J - {{ name().trim() || fallbackName() || 'Nguyễn Văn A' }}]</span
+                >Tiêu đề: [{{ sampleSubjectPrefix }} - {{ previewName() }}]
+                <em class="auto">(tự khớp với bài tuyển)</em></span
               >
             </p>
-            <p class="paper-body" [class.empty]="!template().trim()">
-              {{ sample() || 'Thư của bạn sẽ hiện ở đây khi bạn bắt đầu viết.' }}
-            </p>
+            @if (template().trim()) {
+              <p class="paper-body">
+                @for (part of sample(); track $index) {
+                  @if (part.sample) {
+                    <mark class="sample">{{ part.text }}<small>mẫu</small></mark>
+                  } @else {
+                    <span>{{ part.text }}</span>
+                  }
+                }
+              </p>
+            } @else {
+              <p class="paper-body empty">Thư của bạn sẽ hiện ở đây khi bạn bắt đầu viết.</p>
+            }
             <span class="paper-attach"><b>PDF</b> {{ cv()?.cv?.fileName || 'CV.pdf' }}</span>
           </div>
         </div>

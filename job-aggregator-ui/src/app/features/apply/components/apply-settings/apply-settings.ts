@@ -55,6 +55,18 @@ interface Message {
   ok: boolean;
 }
 
+/** One piece of the letter preview; `sample` marks a value that comes from each post. */
+interface PreviewPart {
+  text: string;
+  sample: boolean;
+}
+
+// Sample post used by the preview. When applying, these come from the real post.
+const SAMPLE_TO = 'hr.fpt@gmail.com';
+const SAMPLE_SUBJECT_PREFIX = 'Ứng tuyển vị trí thực tập sinh';
+const SAMPLE_COMPANY = 'Công ty FPT';
+const SAMPLE_POSITION = 'IT Support';
+
 interface Step {
   key: string;
   label: string;
@@ -111,16 +123,28 @@ export class ApplySettingsComponent {
   readonly templateBusy = signal(false);
   readonly templateMessage = signal<Message | null>(null);
   readonly templateDirty = computed(() => this.template().trim() !== this.savedTemplate().trim());
-  /** The template with sample values, so the user sees what an employer will read. */
-  readonly sample = computed(() =>
-    this.template()
-      .replace(
-        /\{\{\s*ho_ten\s*\}\}/gi,
-        this.name().trim() || this.fallbackName() || 'Nguyễn Văn A',
-      )
-      .replace(/\{\{\s*ten_cong_ty\s*\}\}/gi, 'Công ty D&J')
-      .replace(/\{\{\s*vi_tri\s*\}\}/gi, 'IT Support'),
+  /** The applicant's name as an employer will see it. */
+  readonly previewName = computed(
+    () => this.name().trim() || this.fallbackName() || 'Nguyễn Văn A',
   );
+  /**
+   * The template with sample values, split so the parts taken from each post (company, position) can be marked
+   * as samples. The name is the user's own.
+   */
+  readonly sample = computed<PreviewPart[]>(() =>
+    this.template()
+      .split(/(\{\{\s*(?:ho_ten|ten_cong_ty|vi_tri)\s*\}\})/i)
+      .filter((part) => part !== '')
+      .map((part) => {
+        const variable = part.replace(/[{}\s]/g, '').toLowerCase();
+        if (variable === 'ho_ten') return { text: this.previewName(), sample: false };
+        if (variable === 'ten_cong_ty') return { text: SAMPLE_COMPANY, sample: true };
+        if (variable === 'vi_tri') return { text: SAMPLE_POSITION, sample: true };
+        return { text: part, sample: false };
+      }),
+  );
+  readonly sampleTo = SAMPLE_TO;
+  readonly sampleSubjectPrefix = SAMPLE_SUBJECT_PREFIX;
 
   // Gmail
   readonly gmail = signal<GmailStatus | null>(null);
