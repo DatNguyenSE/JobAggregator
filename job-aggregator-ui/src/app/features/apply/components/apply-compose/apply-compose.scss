@@ -47,6 +47,10 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  justify-content: flex-start;
+  &:hover:not(:disabled) {
+    background: none;
+  }
 }
 
 .bar-btn {
@@ -60,7 +64,7 @@
   background: none;
   color: inherit;
   cursor: pointer;
-  &:hover {
+  &:hover:not(:disabled) {
     background: rgba(255, 255, 255, 0.15);
   }
 }
@@ -278,6 +282,10 @@
   color: var(--primary-color);
   font-weight: 600;
   cursor: pointer;
+  &:hover:not(:disabled) {
+    background: none;
+    color: var(--primary-hover);
+  }
 }
 
 .visually-hidden {

@@ -223,7 +223,8 @@ $radius-xl: 22px;
       background: color-mix(in srgb, var(--surface-color) 60%, transparent);
     }
 
-    &.active {
+    &.active,
+    &.active:hover:not(:disabled) {
       background: var(--surface-color);
       color: var(--primary-color);
       box-shadow:

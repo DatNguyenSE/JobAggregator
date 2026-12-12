@@ -124,10 +124,6 @@
     border-color 0.15s ease,
     background-color 0.15s ease;
 
-  &:hover {
-    border-color: var(--border-strong);
-  }
-
   &:focus-visible {
     outline: 2px solid var(--primary-color);
     outline-offset: 2px;
@@ -142,6 +138,21 @@
     border-radius: 50%;
     background: var(--surface-alt);
     color: var(--text-faint);
+    transition:
+      background-color 0.15s ease,
+      color 0.15s ease;
+  }
+
+  // The global button:hover paints buttons dark green; a step tints as a whole instead.
+  &:hover:not(:disabled) {
+    border-color: var(--primary-soft);
+    background: var(--primary-light);
+    color: var(--primary-hover);
+
+    .step-icon {
+      background: var(--primary-color);
+      color: var(--on-primary);
+    }
   }
 
   &.done {
@@ -152,6 +163,17 @@
     .step-icon {
       background: var(--success-text);
       color: var(--surface-color);
+    }
+
+    &:hover:not(:disabled) {
+      border-color: var(--success-text);
+      background: var(--success-bg);
+      color: var(--success-text);
+
+      .step-icon {
+        background: var(--success-text);
+        color: var(--surface-color);
+      }
     }
   }
 }
@@ -327,7 +349,13 @@
 
     &:hover:not(:disabled) {
       border-color: var(--primary-color);
+      background: var(--surface-color);
     }
+  }
+
+  // Outlined buttons keep their own background on hover (see the global button:hover).
+  &:not(.primary):not(.ghost):hover:not(:disabled) {
+    background: var(--surface-alt);
   }
 }
 
@@ -387,6 +415,11 @@
   font-weight: 600;
   text-decoration: underline;
   cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: none;
+    color: var(--primary-hover);
+  }
 }
 
 .skeleton {
@@ -613,14 +646,21 @@
   font-weight: 600;
   cursor: pointer;
 
-  &:hover {
+  &:hover:not(:disabled) {
     border-style: solid;
+    background: var(--primary-soft);
+    color: var(--primary-hover);
   }
 
   &.ghost {
     border-color: var(--border-strong);
     background: var(--surface-color);
     color: var(--text-muted);
+
+    &:hover:not(:disabled) {
+      background: var(--surface-alt);
+      color: var(--text-main);
+    }
   }
 
   &:focus-visible {

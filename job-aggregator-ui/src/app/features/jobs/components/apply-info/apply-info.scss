@@ -72,8 +72,9 @@
   font-weight: 500;
   text-decoration: none;
   cursor: pointer;
-  &:hover {
+  &:hover:not(:disabled) {
     border-color: var(--border-strong);
+    background: var(--surface-alt);
     color: var(--text-main);
   }
   &:focus-visible {
