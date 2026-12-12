@@ -28,6 +28,12 @@ const WHITELISTED_CODES = new Set([
   'status_sync_failed',
   'status_sync_not_retryable',
   'protection_check_unavailable',
+  // Apply by email
+  'apply_not_ready',
+  'apply_daily_limit',
+  'apply_not_configured',
+  'gmail_reconnect',
+  'gmail_send_failed',
 ]);
 
 export function normalizeHttpError(error: unknown): AppError {

@@ -1,7 +1,7 @@
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { AuthService } from '../../../../core/auth/services/auth.service';
 import { AppError } from '../../../../core/errors/app-error';
@@ -12,6 +12,9 @@ import { foldText } from '../../../../shared/utils/text';
 import { LOCATIONS } from '../../../jobs/data/locations';
 import { OccupationPickerComponent } from '../../components/occupation-picker/occupation-picker';
 import { ProfileResponse, ProfileService, toPayload } from '../../services/profile.service';
+import { ApplySettingsComponent } from '../../../apply/components/apply-settings/apply-settings';
+
+export type ProfileTab = 'search' | 'apply';
 import {
   ProfilePayload,
   completeness,
@@ -45,6 +48,7 @@ const RING_LENGTH = 213.63;
 @Component({
   selector: 'app-profile',
   imports: [
+    ApplySettingsComponent,
     FormsModule,
     IconComponent,
     LogoLoaderComponent,
@@ -59,6 +63,8 @@ export class ProfilePage {
   private readonly profiles = inject(ProfileService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly auth = inject(AuthService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private savedTimer?: ReturnType<typeof setTimeout>;
   private lastResponse: ProfileResponse | null = null;
 
@@ -83,6 +89,8 @@ export class ProfilePage {
   readonly salaryMin = signal<number | null>(null);
   readonly salaryMax = signal<number | null>(null);
   readonly salaryPeriod = signal('');
+  /** "search" = the job-search profile, "apply" = applying by email (CV, name, letter, Gmail). */
+  readonly tab = signal<ProfileTab>('search');
 
   private readonly snapshot = signal('');
 
@@ -141,7 +149,19 @@ export class ProfilePage {
 
   constructor() {
     this.destroyRef.onDestroy(() => clearTimeout(this.savedTimer));
+    // ?tab=apply opens the apply tab (links from the compose window, Google's redirect after Gmail).
+    this.route.queryParamMap
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((params) => this.tab.set(params.get('tab') === 'apply' ? 'apply' : 'search'));
     this.load();
+  }
+
+  setTab(tab: ProfileTab): void {
+    void this.router.navigate([], {
+      queryParams: { tab: tab === 'apply' ? 'apply' : null },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
   }
 
   load(): void {

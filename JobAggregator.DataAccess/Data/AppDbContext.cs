@@ -21,6 +21,12 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<ScrapeRun> ScrapeRuns => Set<ScrapeRun>();
     public DbSet<JobPost> JobPosts => Set<JobPost>();
     public DbSet<UserScrapedJob> UserScrapedJobs => Set<UserScrapedJob>();
+    public DbSet<UserJobStatus> UserJobStatuses => Set<UserJobStatus>();
+    public DbSet<UserCv> UserCvs => Set<UserCv>();
+    public DbSet<UserApplyTemplate> UserApplyTemplates => Set<UserApplyTemplate>();
+    public DbSet<UserGmailConnection> UserGmailConnections => Set<UserGmailConnection>();
+    public DbSet<GmailOAuthState> GmailOAuthStates => Set<GmailOAuthState>();
+    public DbSet<ApplicationEmail> ApplicationEmails => Set<ApplicationEmail>();
     public DbSet<JobLocation> JobLocations => Set<JobLocation>();
     public DbSet<WebSocketConnection> WebSocketConnections => Set<WebSocketConnection>();
     public DbSet<NonJobVerdict> NonJobVerdicts => Set<NonJobVerdict>();
@@ -41,10 +47,13 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         {
             profile.HasKey(row => row.AppUserId);
             profile.HasOne<AppUser>().WithOne().HasForeignKey<UserProfile>(row => row.AppUserId);
+            profile.Property(row => row.FullName).HasMaxLength(100);
         });
         modelBuilder.ApplyConfiguration(new FacebookGroupConfiguration());
         modelBuilder.ApplyConfiguration(new JobPostConfiguration());
         modelBuilder.ApplyConfiguration(new UserScrapedJobConfiguration());
+        modelBuilder.ApplyConfiguration(new UserJobStatusConfiguration());
+        ApplyByEmailConfiguration.Configure(modelBuilder);
         modelBuilder.ApplyConfiguration(new ScrapeRunConfiguration());
         modelBuilder.ApplyConfiguration(new WebSocketConnectionConfiguration());
         modelBuilder.ApplyConfiguration(new JobLocationConfiguration());

@@ -1,0 +1,115 @@
+@if (hasAny()) {
+  @if (email()) {
+    <button type="button" class="compose-btn" (click)="openCompose($event)">
+      <app-icon name="mail" [size]="15" /> Ứng tuyển bằng email
+    </button>
+  }
+  <dl class="apply">
+    @if (email(); as address) {
+      <div class="row">
+        <dt><app-icon name="mail" [size]="15" /> Email nhận hồ sơ</dt>
+        <dd>
+          <a class="value link" [href]="'mailto:' + address" (click)="$event.stopPropagation()">{{
+            address
+          }}</a>
+          <button
+            type="button"
+            class="copy"
+            [attr.aria-label]="'Chép email ' + address"
+            (click)="copy('email', $event)"
+          >
+            <app-icon name="copy" [size]="14" />
+            {{ copied() === 'email' ? 'Đã chép' : 'Chép' }}
+          </button>
+        </dd>
+      </div>
+    }
+    @if (subject().length) {
+      <div class="row">
+        <dt><app-icon name="tag" [size]="15" /> Tiêu đề email yêu cầu</dt>
+        <dd>
+          <span class="value subject">
+            @for (part of subject(); track $index) {
+              @if (part.slot) {
+                <span class="slot">{{ part.text }}</span>
+              } @else {
+                {{ part.text }}
+              }
+            }
+          </span>
+          <button
+            type="button"
+            class="copy"
+            aria-label="Chép tiêu đề email"
+            (click)="copy('subject', $event)"
+          >
+            <app-icon name="copy" [size]="14" />
+            {{ copied() === 'subject' ? 'Đã chép' : 'Chép' }}
+          </button>
+        </dd>
+      </div>
+    }
+    @if (note(); as text) {
+      <div class="row">
+        <dt><app-icon name="info" [size]="15" /> Lưu ý khi nộp</dt>
+        <dd class="value">{{ text }}</dd>
+      </div>
+    }
+    @if (phones().length || rawPhone()) {
+      <div class="row">
+        <dt><app-icon name="phone" [size]="15" /> Điện thoại / Zalo</dt>
+        <dd class="phones">
+          @for (phone of phones(); track phone.digits) {
+            <span class="phone">
+              <a
+                class="value link"
+                [href]="'tel:' + phone.digits"
+                [attr.aria-label]="'Gọi ' + phone.display"
+                (click)="$event.stopPropagation()"
+                >{{ phone.display }}</a
+              >
+              <a
+                class="zalo"
+                [href]="zaloUrl(phone)"
+                target="_blank"
+                rel="noopener noreferrer"
+                [attr.aria-label]="'Nhắn Zalo ' + phone.display"
+                (click)="$event.stopPropagation()"
+              >
+                <app-icon name="messageCircle" [size]="13" /> Zalo
+              </a>
+            </span>
+          }
+          @if (rawPhone(); as text) {
+            <span class="value">{{ text }}</span>
+          }
+        </dd>
+      </div>
+    }
+    @if (sourceUrl(); as url) {
+      <div class="row">
+        <dt><app-icon name="externalLink" [size]="15" /> Nộp hồ sơ</dt>
+        <dd>
+          <a
+            class="source"
+            [href]="url"
+            target="_blank"
+            rel="noopener noreferrer"
+            (click)="$event.stopPropagation()"
+          >
+            Ứng tuyển trên Vieclam24h <app-icon name="externalLink" [size]="14" />
+          </a>
+        </dd>
+      </div>
+    }
+  </dl>
+}
+@if (composing()) {
+  <app-apply-compose
+    [jobId]="job().id"
+    [jobTitle]="job().title"
+    [employer]="job().employerName"
+    (closed)="composing.set(false)"
+    (sent)="applied.emit()"
+  />
+}

@@ -31,6 +31,15 @@
     border-color: var(--border-strong);
   }
 
+  // A job the user turned down stays listed but steps back; the footer stays clear so it can be undone.
+  &.is-rejected {
+    .card-header,
+    .job-meta-preview,
+    .card-body {
+      opacity: 0.55;
+    }
+  }
+
   &.is-new-job {
     animation: highlight-pulse 2s infinite;
     border-color: #10b981;
@@ -234,16 +243,6 @@
           font-weight: 500;
           color: var(--text-main);
         }
-
-        .link-phone {
-          color: var(--primary-color);
-          text-decoration: none;
-          font-weight: 600;
-
-          &:hover {
-            text-decoration: underline;
-          }
-        }
       }
 
       .location-list {
@@ -333,6 +332,7 @@
 
     .action-buttons {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       gap: 0.65rem;
 

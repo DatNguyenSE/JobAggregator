@@ -14,6 +14,8 @@ export interface ProfileView {
   salaryMinVnd: number | null;
   salaryMaxVnd: number | null;
   salaryPeriod: string | null;
+  /** Name used when applying by email ({{ho_ten}}). */
+  fullName?: string | null;
 }
 
 export interface ProfileResponse {
@@ -48,7 +50,13 @@ export class ProfileService {
     return this.http.get<ProfileResponse>(this.url);
   }
 
+  /** The search profile. The name used when applying is not sent, so it stays as stored. */
   save(payload: ProfilePayload): Observable<ProfileResponse> {
     return this.http.put<ProfileResponse>(this.url, payload);
+  }
+
+  /** Only the name used when applying by email; "" clears it. */
+  saveFullName(fullName: string): Observable<{ fullName: string | null }> {
+    return this.http.put<{ fullName: string | null }>(`${this.url}/full-name`, { fullName });
   }
 }

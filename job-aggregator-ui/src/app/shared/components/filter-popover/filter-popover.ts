@@ -99,6 +99,15 @@ export class FilterPopoverComponent {
         const top = fitsBelow ? below : Math.max(8, pill.top - 8 - panel.offsetHeight);
         panel.style.setProperty('--pop-top', `${top}px`);
         panel.style.setProperty('--pop-left', `${left}px`);
+        // An ancestor with transform/filter/contain turns `fixed` into "relative to that ancestor",
+        // so measure where the panel really landed and shift it by the difference.
+        const landed = panel.getBoundingClientRect();
+        const dx = left - landed.left;
+        const dy = top - landed.top;
+        if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5) {
+          panel.style.setProperty('--pop-top', `${top + dy}px`);
+          panel.style.setProperty('--pop-left', `${left + dx}px`);
+        }
         panel.classList.add('placed');
         window.addEventListener('scroll', this.onScroll, true);
         const field = panel.querySelector<HTMLElement>('input, button:not(.done)');

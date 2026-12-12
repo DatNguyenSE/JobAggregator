@@ -16,13 +16,38 @@ internal static class UserProfileEndpoints
     private const string OccupationSeparator = "; ";
 
     internal sealed record ProfileInput(string[]? DesiredOccupations, string? Skills, string? Province,
-        string? District, string? PreferredShifts, long? SalaryMinVnd, long? SalaryMaxVnd, string? SalaryPeriod);
+        string? District, string? PreferredShifts, long? SalaryMinVnd, long? SalaryMaxVnd, string? SalaryPeriod,
+        string? FullName = null);
 
     public static void MapUserProfile(this WebApplication app)
     {
         var route = app.MapGroup("/api/account/profile").RequireAuthorization().WithTags("User Profile");
         route.MapGet("", ReadAsync);
         route.MapPut("", SaveAsync);
+        route.MapPut("/full-name", SaveNameAsync)
+            .WithSummary("Lưu họ tên khi ứng tuyển")
+            .WithDescription("Chỉ đổi FullName, giữ nguyên phần còn lại của hồ sơ. Chuỗi rỗng là xóa.");
+    }
+
+    internal sealed record NameInput(string? FullName);
+
+    private static async Task<IResult> SaveNameAsync(NameInput input, HttpContext context, AppDbContext db,
+        CancellationToken ct)
+    {
+        var account = await ResolveAccountAsync(context, db, ct);
+        if (account is null) return Results.Forbid();
+        var name = Trim(string.Join(' ', (input.FullName ?? "").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)));
+        if (name?.Length > 100) return Results.ValidationProblem(new Dictionary<string, string[]>
+            { ["fullName"] = ["Nhập tối đa 100 ký tự."] });
+        if (name?.Any(c => c is '{' or '}' or '<' or '>') == true) return Results.ValidationProblem(
+            new Dictionary<string, string[]> { ["fullName"] = ["Họ tên không được chứa ký tự { } < >."] });
+        var now = DateTime.UtcNow;
+        await db.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT INTO "UserProfiles" ("AppUserId", "DesiredJobTitle", "FullName", "CreatedAt", "UpdatedAt")
+            VALUES ({account.Id}, {""}, {name}, {now}, {now})
+            ON CONFLICT ("AppUserId") DO UPDATE SET "FullName" = EXCLUDED."FullName", "UpdatedAt" = EXCLUDED."UpdatedAt"
+            """, ct);
+        return Results.Ok(new { fullName = name });
     }
 
     private static async Task<IResult> ReadAsync(HttpContext context, AppDbContext db, CancellationToken ct)
@@ -39,11 +64,16 @@ internal static class UserProfileEndpoints
         var account = await ResolveAccountAsync(context, db, ct);
         var now = DateTime.UtcNow;
         if (account is null) return Results.Forbid();
+        // A client that does not send fullName (older builds) keeps the stored name; "" clears it.
+        var keepName = input.FullName is null;
 
         input = input with
         {
             Skills = Trim(input.Skills), Province = Trim(input.Province), District = Trim(input.District),
-            PreferredShifts = Trim(input.PreferredShifts), SalaryPeriod = Trim(input.SalaryPeriod)
+            PreferredShifts = Trim(input.PreferredShifts), SalaryPeriod = Trim(input.SalaryPeriod),
+            // One line: the name goes into email subjects ({{ho_ten}}).
+            FullName = Trim(input.FullName is null ? null
+                : string.Join(' ', input.FullName.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)))
         };
         var errors = Validate(input, out var occupations);
         if (errors.Count > 0) return Results.ValidationProblem(errors);
@@ -53,16 +83,18 @@ internal static class UserProfileEndpoints
         await db.Database.ExecuteSqlInterpolatedAsync($"""
             INSERT INTO "UserProfiles"
                 ("AppUserId", "DesiredJobTitle", "Skills", "ExperienceMonths", "Province", "District",
-                 "PreferredShifts", "SalaryMinVnd", "SalaryMaxVnd", "SalaryPeriod", "CreatedAt", "UpdatedAt")
+                 "PreferredShifts", "SalaryMinVnd", "SalaryMaxVnd", "SalaryPeriod", "FullName", "CreatedAt", "UpdatedAt")
             VALUES ({account.Id}, {occupationText}, {input.Skills}, {(int?)null},
                 {input.Province}, {input.District}, {input.PreferredShifts}, {input.SalaryMinVnd},
-                {input.SalaryMaxVnd}, {input.SalaryPeriod}, {now}, {now})
+                {input.SalaryMaxVnd}, {input.SalaryPeriod}, {input.FullName}, {now}, {now})
             ON CONFLICT ("AppUserId") DO UPDATE SET
                 "DesiredJobTitle" = EXCLUDED."DesiredJobTitle", "Skills" = EXCLUDED."Skills",
                 "ExperienceMonths" = EXCLUDED."ExperienceMonths", "Province" = EXCLUDED."Province",
                 "District" = EXCLUDED."District", "PreferredShifts" = EXCLUDED."PreferredShifts",
                 "SalaryMinVnd" = EXCLUDED."SalaryMinVnd", "SalaryMaxVnd" = EXCLUDED."SalaryMaxVnd",
-                "SalaryPeriod" = EXCLUDED."SalaryPeriod", "UpdatedAt" = EXCLUDED."UpdatedAt"
+                "SalaryPeriod" = EXCLUDED."SalaryPeriod",
+                "FullName" = CASE WHEN {keepName} THEN "UserProfiles"."FullName" ELSE EXCLUDED."FullName" END,
+                "UpdatedAt" = EXCLUDED."UpdatedAt"
             """, ct);
         var row = await db.UserProfiles.AsNoTracking().SingleAsync(r => r.AppUserId == account.Id, ct);
         return Results.Ok(Response(row));
@@ -77,7 +109,7 @@ internal static class UserProfileEndpoints
         {
             desiredOccupations = SplitOccupations(row.DesiredJobTitle),
             row.Skills, row.Province, row.District, row.PreferredShifts,
-            row.SalaryMinVnd, row.SalaryMaxVnd, row.SalaryPeriod
+            row.SalaryMinVnd, row.SalaryMaxVnd, row.SalaryPeriod, row.FullName
         }
     };
 
@@ -110,6 +142,9 @@ internal static class UserProfileEndpoints
             errors["desiredOccupations"] = [$"Chọn tối đa {MaxOccupations} ngành."];
         occupations = canonical.OfType<string>().Distinct().ToArray();
         CheckLength("skills", input.Skills, 500);
+        CheckLength("fullName", input.FullName, 100);
+        if (input.FullName?.Any(c => c is '{' or '}' or '<' or '>') == true)
+            errors["fullName"] = ["Họ tên không được chứa ký tự { } < >."];
         CheckLength("province", input.Province, 100);
         CheckLength("district", input.District, 100);
         CheckLength("preferredShifts", input.PreferredShifts, 150);

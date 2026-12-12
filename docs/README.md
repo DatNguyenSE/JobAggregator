@@ -13,6 +13,7 @@ Bắt đầu từ [SPEC.md](SPEC.md). Đó là đặc tả tổng quát và là 
 | | [architecture/admin-account-status-api.md](architecture/admin-account-status-api.md) | Hợp đồng API khóa và mở khóa tài khoản. |
 | Vận hành | [operations/local-development.md](operations/local-development.md) | Chạy và debug ở máy cá nhân. |
 | | [operations/release-guide.md](operations/release-guide.md) | Chuyển từ local lên AWS. |
+| | [operations/apply-by-email-setup.md](operations/apply-by-email-setup.md) | Bật ứng tuyển qua email: OAuth Gmail, KMS, bucket CV, hướng MCP. |
 | Frontend | [../job-aggregator-ui/ARCHITECTURE.md](../job-aggregator-ui/ARCHITECTURE.md) | Cấu trúc code Angular. |
 | Bản Word | [submission/](submission) | Bản SRS đã nộp (v2.1, v2.2). Giữ nguyên, không sửa. |
 | Lưu trữ | [archive/](archive) | Kế hoạch và ý tưởng cũ, chỉ để tra cứu lịch sử. |

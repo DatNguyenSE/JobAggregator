@@ -24,6 +24,9 @@ namespace JobAggregator.BusinessLogic.Mappings
                 EmployerName = entity.EmployerName,
                 EmployerLogoUrl = entity.EmployerLogoUrl,
                 ContactPhone = entity.ContactPhone,
+                ContactEmail = entity.ContactEmail,
+                ApplySubject = entity.ApplySubject,
+                ApplyNote = entity.ApplyNote,
                 Locations = entity.Locations?.Select(l => new JobLocationDto 
                 {
                     Province = l.Province,
@@ -77,6 +80,10 @@ namespace JobAggregator.BusinessLogic.Mappings
                 EmployerName = dto.EmployerName,
                 EmployerLogoUrl = EmployerLogo.Sanitize(dto.EmployerLogoUrl),
                 ContactPhone = dto.ContactPhone,
+                // Stored values are re-checked here too, so no path can write an invalid address or an oversized text.
+                ContactEmail = ApplyContact.NormalizeEmail(dto.ContactEmail),
+                ApplySubject = ApplyContact.NormalizeSubject(dto.ApplySubject),
+                ApplyNote = ApplyContact.NormalizeNote(dto.ApplyNote),
                 Locations = (dto.Locations?.Count > 0 ? dto.Locations :
                     string.IsNullOrWhiteSpace(dto.SpecificAddress) ? new List<JobLocationDto>() :
                     new List<JobLocationDto> { new() { ExactAddress = dto.SpecificAddress } }).Select(l => new JobLocation 

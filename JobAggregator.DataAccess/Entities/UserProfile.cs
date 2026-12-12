@@ -12,6 +12,8 @@ public sealed class UserProfile
     public long? SalaryMinVnd { get; set; }
     public long? SalaryMaxVnd { get; set; }
     public string? SalaryPeriod { get; set; }
+    /// <summary>Name used when applying by email ({{ho_ten}}). Empty falls back to AppUser.DisplayName.</summary>
+    public string? FullName { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
 }

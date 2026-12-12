@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { CognitoClient } from '../../../../core/auth/services/cognito-client.service';
 import { AuthService } from '../../../../core/auth/services/auth.service';
 import { AccountLinkService } from '../../../../core/auth/services/account-link.service';
+import { ClickSoundService } from '../../../../core/sound/click-sound.service';
 import { authErrorMessage } from '../../../../core/auth/auth-error';
 import { OtpInputComponent } from '../../components/otp-input/otp-input';
 
@@ -15,6 +16,7 @@ import { OtpInputComponent } from '../../components/otp-input/otp-input';
 })
 export class AccountSecurityPage implements OnInit, OnDestroy {
   readonly auth = inject(AuthService);
+  readonly sound = inject(ClickSoundService);
   private readonly client = inject(CognitoClient);
   private readonly links = inject(AccountLinkService);
   busy = false;
