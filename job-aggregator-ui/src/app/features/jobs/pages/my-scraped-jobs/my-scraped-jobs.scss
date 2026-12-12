@@ -150,3 +150,34 @@ button:disabled {
     gap: 8px;
   }
 }
+
+/* The whole row opens the job detail; "Mở tin gốc" stays a separate link on top. */
+.job {
+  position: relative;
+  transition: background-color 0.15s ease;
+  &:hover {
+    background: var(--surface-alt);
+  }
+  &:focus-within {
+    outline: 2px solid var(--primary-color);
+    outline-offset: -2px;
+  }
+}
+.job-link {
+  color: inherit;
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+  &:hover {
+    color: var(--primary-color);
+  }
+  &:focus-visible {
+    outline: none;
+  }
+}
+.job-meta a {
+  position: relative;
+  z-index: 1;
+}
