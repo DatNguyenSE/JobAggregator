@@ -27,12 +27,16 @@ const NAME_MAX = 100;
 const CV_MAX = 5 * 1024 * 1024;
 const EXAMPLE_TEMPLATE = `Kính gửi Anh/Chị phụ trách tuyển dụng {{ten_cong_ty}},
 
-Tôi là {{ho_ten}}. Tôi viết thư này để ứng tuyển vị trí {{vi_tri}}.
-[Giới thiệu ngắn về kinh nghiệm và kỹ năng của bạn]
+Em là {{ho_ten}}. Em viết mail này để ứng tuyển vị trí {{vi_tri}} tại {{ten_cong_ty}}.
 
-CV của tôi được đính kèm trong thư. Rất mong được trao đổi thêm với Anh/Chị.
+Sau khi tìm hiểu mô tả công việc và yêu cầu của vị trí, em nhận thấy kinh nghiệm và kỹ năng của mình phù hợp với những gì công ty đang tìm kiếm. Em luôn chủ động học hỏi, có tinh thần trách nhiệm và mong muốn đóng góp cho sự phát triển của đội ngũ.
+
+CV của em được đính kèm trong thư để Anh/Chị tham khảo. Rất mong được trao đổi thêm với Anh/Chị về vị trí này.
+
+Em xin chân thành cảm ơn Anh/Chị đã dành thời gian xem xét hồ sơ.
 
 Trân trọng,
+
 {{ho_ten}}`;
 
 const GMAIL_RESULTS: Record<string, Message> = {
