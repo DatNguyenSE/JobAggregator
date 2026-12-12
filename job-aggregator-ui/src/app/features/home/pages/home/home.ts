@@ -5,6 +5,7 @@ import { Subscription } from 'rxjs';
 import { AuthService } from '../../../../core/auth/services/auth.service';
 import { FilterPopoverComponent } from '../../../../shared/components/filter-popover/filter-popover';
 import { IconComponent } from '../../../../shared/components/icon/icon';
+import { JobTileSkeletonComponent } from '../../../../shared/components/job-tile-skeleton/job-tile-skeleton';
 import {
   RangeFilterComponent,
   describeRange,
@@ -52,6 +53,7 @@ const PAGE_SIZE = 24;
     FilterPopoverComponent,
     IconComponent,
     JobTileComponent,
+    JobTileSkeletonComponent,
     RangeFilterComponent,
     RouterLink,
     SelectFilterComponent,

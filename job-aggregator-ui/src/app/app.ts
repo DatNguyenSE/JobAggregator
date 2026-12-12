@@ -1,14 +1,31 @@
 import { AppNotice } from './core/errors/app-notice.service';
-import { Component, inject, OnInit } from '@angular/core';
-import { Router, RouterOutlet, RouterLink } from '@angular/router';
+import { Component, inject, OnInit, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import {
+  NavigationCancel,
+  NavigationEnd,
+  NavigationError,
+  Router,
+  RouterOutlet,
+  RouterLink,
+} from '@angular/router';
+import { filter, take } from 'rxjs';
 import { AuthService } from './core/auth/services/auth.service';
+import { AppSkeletonComponent } from './layout/app-skeleton/app-skeleton';
 import { SidebarComponent } from './layout/sidebar/sidebar';
 import { ThemeToggleComponent } from './layout/theme-toggle/theme-toggle';
 import { TopbarComponent } from './layout/topbar/topbar';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink, SidebarComponent, ThemeToggleComponent, TopbarComponent],
+  imports: [
+    AppSkeletonComponent,
+    RouterOutlet,
+    RouterLink,
+    SidebarComponent,
+    ThemeToggleComponent,
+    TopbarComponent,
+  ],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })
@@ -18,6 +35,27 @@ export class App implements OnInit {
   private router = inject(Router);
   logoutError = '';
   signingOut = false;
+  /**
+   * True until the first navigation settles. The route guard waits for GET /me, which can take seconds on a
+   * cold Lambda; meanwhile the app shows a skeleton of itself instead of the guest bar and an empty page.
+   * The sign-in pages never wait for /me, so they start without it.
+   */
+  readonly booting = signal(!App.isAuthPath(location.pathname));
+
+  constructor() {
+    this.router.events
+      .pipe(
+        filter(
+          (event) =>
+            event instanceof NavigationEnd ||
+            event instanceof NavigationCancel ||
+            event instanceof NavigationError,
+        ),
+        take(1),
+        takeUntilDestroyed(),
+      )
+      .subscribe(() => this.booting.set(false));
+  }
 
   ngOnInit(): void {
     try {
@@ -29,7 +67,10 @@ export class App implements OnInit {
 
   /** The sign-in pages carry their own brand and theme toggle, so the guest bar is hidden there. */
   get isAuthRoute(): boolean {
-    const path = this.router.url.split(/[?#]/)[0];
+    return App.isAuthPath(this.router.url.split(/[?#]/)[0]);
+  }
+
+  private static isAuthPath(path: string): boolean {
     return path === '/login' || path === '/register' || path === '/auth/callback';
   }
 
