@@ -112,6 +112,13 @@
         (selectedChange)="setDistrict($event)"
       />
     }
+    <app-select-filter
+      label="Trạng thái"
+      allLabel="Tất cả trạng thái"
+      [options]="statusOptions"
+      [selected]="userStatus()"
+      (selectedChange)="setUserStatus($event)"
+    />
     <app-filter-popover #profilePopover label="Lọc theo hồ sơ" [summary]="profileSummary()">
       <div class="profile-filter">
         @if (!profileLoaded()) {

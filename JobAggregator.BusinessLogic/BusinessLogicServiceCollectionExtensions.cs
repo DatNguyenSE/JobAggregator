@@ -16,6 +16,7 @@ namespace JobAggregator.BusinessLogic
             // Đăng ký các Interface - Service nội bộ
             services.AddScoped<IJobSearchService, JobSearchService>();
             services.AddScoped<JobCatalogService>();
+            services.AddScoped<JobUserStatusService>();
             services.AddScoped<ScrapeProcessingService>();
             services.AddKeyedScoped<IScrapeWorkflow, FacebookScrapeWorkflow>("facebook");
             services.AddKeyedScoped<IScrapeWorkflow, Vieclam24hScrapeWorkflow>("vieclam24h");

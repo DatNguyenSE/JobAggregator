@@ -16,6 +16,8 @@ if (args.Contains("--pro")) { await ProChecks.RunAsync(); return; }
 if (args.Contains("--catalog")) { await CatalogChecks.RunAsync(); return; }
 if (args.Contains("--levels")) { await LevelFilterChecks.RunAsync(); return; }
 if (args.Contains("--profile-filter")) { await ProfileFilterChecks.RunAsync(); return; }
+if (args.Contains("--job-status")) { await JobStatusChecks.RunAsync(); return; }
+if (args.Contains("--apply-contact")) { await ApplyContactChecks.RunAsync(); return; }
 if (args.Length is 2 or 3 && args[0] == "--replay")
 {
 

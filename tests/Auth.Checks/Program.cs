@@ -33,6 +33,8 @@ app.UseCors(BrowserCors.PolicyName);
 app.UseAuthentication(); app.UseAuthorization();
 app.MapGet("/private", () => "ok").RequireAuthorization();
 app.MapPost("/admin", () => "ok").RequireAuthorization("Admin");
+// Shaped like PUT /api/jobs/{id}/status: any signed-in user, no admin role.
+app.MapPut("/jobs/{id:guid}/status", (Guid id) => "ok").RequireAuthorization();
 await app.StartAsync();
 using var http = app.GetTestClient();
 string Token(string use = "access", string appId = clientId, string iss = issuer,
@@ -85,6 +87,30 @@ async Task Preflight(string origin, bool allowed)
 await Preflight("http://localhost:4200", true);
 await Preflight("https://untrusted.example", false);
 await Preflight("http://localhost:4201", false);
+async Task MarkJob(string name, string? token, HttpStatusCode expected)
+{
+    using var request = new HttpRequestMessage(HttpMethod.Put, $"/jobs/{Guid.NewGuid()}/status")
+    { Content = new StringContent("{\"status\":\"applied\"}", System.Text.Encoding.UTF8, "application/json") };
+    if (token != null) request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+    using var result = await http.SendAsync(request);
+    if (result.StatusCode != expected) throw new Exception($"{name}: {result.StatusCode}, expected {expected}");
+    checks++;
+}
+await MarkJob("anonymous cannot mark a job", null, HttpStatusCode.Unauthorized);
+await MarkJob("ID token cannot mark a job", Token(use: "id"), HttpStatusCode.Unauthorized);
+await MarkJob("signed-in user without admin role can mark a job", Token(), HttpStatusCode.OK);
+using (var request = new HttpRequestMessage(HttpMethod.Options, $"/jobs/{Guid.NewGuid()}/status"))
+{
+    request.Headers.Add("Origin", "http://localhost:4200");
+    request.Headers.Add("Access-Control-Request-Method", "PUT");
+    request.Headers.Add("Access-Control-Request-Headers", "authorization,content-type");
+    using var response = await http.SendAsync(request);
+    if (response.StatusCode != HttpStatusCode.NoContent
+        || !response.Headers.TryGetValues("Access-Control-Allow-Methods", out var methods)
+        || !string.Join(",", methods).Contains("PUT", StringComparison.OrdinalIgnoreCase))
+        throw new Exception("Browser preflight must allow PUT for marking a job.");
+    checks++;
+}
 using (var request = new HttpRequestMessage(HttpMethod.Get, "/private"))
 {
     request.Headers.Add("Origin", "http://localhost:4200");

@@ -17,6 +17,8 @@ namespace JobAggregator.BusinessLogic.Services;
 
 public sealed class JobCatalogService(AppDbContext db, IAmazonSQS sqs, IServiceProvider? serviceProvider)
 {
+    private readonly JobUserStatusService statuses = new(db);
+
     public async Task<ScrapedJobsPage> MyScrapedJobsAsync(string ownerId, int page, string? platform,
         string? keyword, CancellationToken ct)
     {
@@ -219,9 +221,14 @@ public sealed class JobCatalogService(AppDbContext db, IAmazonSQS sqs, IServiceP
         return new { Groups = rows.Take(20), Page = page, HasMore = rows.Count > 20, Provinces = provinces };
     }
 
-    public async Task<JobSearchResponse> ReadAsync(SearchCriteriaDto criteria)
+    /// <summary>
+    /// Stored-job search. With <paramref name="ownerSub"/>, each job carries the caller's own mark and
+    /// <see cref="SearchCriteriaDto.UserStatuses"/> can filter by it.
+    /// </summary>
+    public async Task<JobSearchResponse> ReadAsync(SearchCriteriaDto criteria, string? ownerSub = null)
     {
         var source = ReadSource(criteria);
+        var wantedStatuses = JobUserStatusService.NormalizeFilter(criteria.UserStatuses);
         var page = Math.Clamp(criteria.Page, 1, 10000);
         var size = Math.Clamp(criteria.PageSize, 1, 50);
         // An unknown label is kept as typed so it matches nothing, rather than silently dropping the filter.
@@ -237,6 +244,9 @@ public sealed class JobCatalogService(AppDbContext db, IAmazonSQS sqs, IServiceP
         if (wantedOccupations.Length > 0) extraFilters.Add(OccupationMatch.Predicate(wantedOccupations));
         var skillPhrases = SkillPhrases.Normalize(criteria.Skills);
         if (skillPhrases.Length > 0) extraFilters.Add(SkillPhrases.Predicate(skillPhrases));
+        // The caller's own marks run in SQL too, before paging, so pages stay full.
+        if (wantedStatuses.Length > 0)
+            extraFilters.Add(statuses.Predicate(await statuses.AccountIdAsync(ownerSub), wantedStatuses));
         // "all" reads both platforms at once. Facebook posts are matched by title/roles (FacebookJobKeyword),
         // Vieclam24h jobs by the wider keyword rule, so with a keyword each platform uses its own rule.
         var keyword = criteria.Keyword ?? "";
@@ -275,7 +285,9 @@ public sealed class JobCatalogService(AppDbContext db, IAmazonSQS sqs, IServiceP
             ? await query.Include(j => j.Locations).OrderByDescending(j => j.PostedDate).ThenBy(j => j.Id)
                 .Skip((page - 1) * size).Take(size + 1).ToListAsync()
             : await ReadWithTextFiltersAsync(query, page, size, wantedShifts, criteria);
-        return new JobSearchResponse { Jobs = rows.Take(size).Select(j => j.ToDto()).ToList(),
+        var jobs = rows.Take(size).Select(j => j.ToDto()).ToList();
+        await statuses.AttachAsync(ownerSub, jobs);
+        return new JobSearchResponse { Jobs = jobs,
             RequestedCount = size, Page = page, HasMore = rows.Count > size, FacebookGroupId = criteria.FacebookGroupId };
     }
 
@@ -588,10 +600,13 @@ public sealed class JobCatalogService(AppDbContext db, IAmazonSQS sqs, IServiceP
     }
 
     /// <summary>One stored job for the detail page, or null when the id is unknown.</summary>
-    public async Task<JobPostDto?> GetJobAsync(Guid id, CancellationToken ct = default)
+    public async Task<JobPostDto?> GetJobAsync(Guid id, CancellationToken ct = default, string? ownerSub = null)
     {
         var job = await db.JobPosts.AsNoTracking().Include(j => j.Locations).FirstOrDefaultAsync(j => j.Id == id, ct);
-        return job?.ToDto();
+        if (job is null) return null;
+        var dto = job.ToDto();
+        await statuses.AttachAsync(ownerSub, [dto], ct);
+        return dto;
     }
 
     public async Task<JobSearchResponse?> StatusAsync(Guid id, string ownerId, bool isAdmin)
@@ -602,7 +617,9 @@ public sealed class JobCatalogService(AppDbContext db, IAmazonSQS sqs, IServiceP
         criteria.Sources = [run.Platform];
         criteria.FacebookGroupId = run.FacebookGroupId ?? criteria.FacebookGroupId;
         if (run.Platform == "facebook") criteria.Keyword = criteria.FacebookSearchKeyword ?? "";
-        var response = await ReadAsync(criteria);
+        // A run's results are never narrowed by the caller's marks; the marks are only shown.
+        criteria.UserStatuses = [];
+        var response = await ReadAsync(criteria, ownerId);
         response.CanRetry = run.RawDataKey != null && run.Status is ScrapeRunStatus.Partial or ScrapeRunStatus.Failed;
         response.RequestId = id; response.Status = run.Status; response.Message = run.Message;
         response.FetchedCount = run.FetchedCount; response.InsertedCount = run.InsertedCount;
@@ -637,6 +654,7 @@ public sealed class JobCatalogService(AppDbContext db, IAmazonSQS sqs, IServiceP
             var order = new Dictionary<string, int>();
             for (var index = 0; index < matchedIds.Count; index++) order[matchedIds[index]] = index;
             response.RunJobs = rows.OrderBy(j => order[j.ExternalId]).Select(j => j.ToDto()).ToList();
+            await statuses.AttachAsync(ownerId, response.RunJobs);
         }
         return response;
     }

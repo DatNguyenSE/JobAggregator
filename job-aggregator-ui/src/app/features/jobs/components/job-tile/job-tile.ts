@@ -2,8 +2,14 @@ import { Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { CompanyAvatarComponent } from '../../../../shared/components/company-avatar/company-avatar';
 import { IconComponent } from '../../../../shared/components/icon/icon';
-import { JobPost } from '../../models/job.model';
-import { describeExpiry, formatPosted, formatSalary, parseSalary, shorten } from '../../utils/job-format';
+import { JOB_USER_STATUS_LABELS, JobPost } from '../../models/job.model';
+import {
+  describeExpiry,
+  formatPosted,
+  formatSalary,
+  parseSalary,
+  shorten,
+} from '../../utils/job-format';
 
 /** Compact job card for browsing the stored job catalog. */
 @Component({
@@ -14,6 +20,9 @@ import { describeExpiry, formatPosted, formatSalary, parseSalary, shorten } from
 })
 export class JobTileComponent {
   readonly job = input.required<JobPost>();
+  /** The user's own mark, shown as a label; it is changed on the detail page. */
+  readonly status = computed(() => this.job().userStatus ?? null);
+  readonly statusLabels = JOB_USER_STATUS_LABELS;
 
   readonly isFacebook = computed(() => this.job().platform?.toLowerCase() === 'facebook');
   readonly sourceLabel = computed(() => (this.isFacebook() ? 'Facebook' : 'Vieclam24h'));
@@ -21,7 +30,11 @@ export class JobTileComponent {
   readonly salary = computed(() => formatSalary(this.job().salaryInfo));
   private readonly pay = computed(() => parseSalary(this.job().salaryInfo));
   /** Up to two other pay items (allowance, bonus, other roles), shortened to fit a chip. */
-  readonly extraPay = computed(() => this.pay().extras.slice(0, 2).map((item) => shorten(item, 30)));
+  readonly extraPay = computed(() =>
+    this.pay()
+      .extras.slice(0, 2)
+      .map((item) => shorten(item, 30)),
+  );
   readonly morePay = computed(() => Math.max(0, this.pay().extras.length - 2));
   readonly posted = computed(() => formatPosted(this.job().postedDate));
   private readonly labels = computed(() => (this.job().occupations ?? []).filter(Boolean));

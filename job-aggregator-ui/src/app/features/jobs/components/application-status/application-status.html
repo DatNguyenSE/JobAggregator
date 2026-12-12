@@ -1,0 +1,27 @@
+<div
+  class="status"
+  [class.compact]="compact()"
+  role="group"
+  aria-label="Trạng thái ứng tuyển của bạn"
+>
+  @for (button of buttons; track button.value) {
+    <button
+      type="button"
+      class="status-btn"
+      [class]="button.value"
+      [class.active]="status() === button.value"
+      [attr.aria-pressed]="status() === button.value"
+      [disabled]="saving()"
+      [attr.title]="
+        status() === button.value ? 'Bấm để bỏ đánh dấu' : 'Đánh dấu ' + button.label.toLowerCase()
+      "
+      (click)="toggle(button.value, $event)"
+    >
+      <app-icon [name]="button.icon" [size]="14" />
+      {{ button.label }}
+    </button>
+  }
+</div>
+@if (error()) {
+  <p class="status-error" role="alert">{{ error() }}</p>
+}
