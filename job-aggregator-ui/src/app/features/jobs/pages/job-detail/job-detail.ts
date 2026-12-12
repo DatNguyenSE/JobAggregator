@@ -1,11 +1,15 @@
 import { DatePipe, Location } from '@angular/common';
-import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, inject, linkedSignal, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { CompanyAvatarComponent } from '../../../../shared/components/company-avatar/company-avatar';
 import { IconComponent, IconName } from '../../../../shared/components/icon/icon';
-import { JobPost } from '../../models/job.model';
+import { ApplicationStatusComponent } from '../../components/application-status/application-status';
+import { ApplyInfoComponent } from '../../components/apply-info/apply-info';
+import { ApplyComposeComponent } from '../../../apply/components/apply-compose/apply-compose';
+import { hasApplyInfo } from '../../utils/apply-contact';
+import { JobPost, JobUserStatus } from '../../models/job.model';
 import { JobService } from '../../services/job.service';
 import { describeExpiry, formatPosted, formatSalary, parseSalary } from '../../utils/job-format';
 import { toListItems } from '../../utils/job-text';
@@ -21,7 +25,16 @@ import { LogoLoaderComponent } from '../../../../shared/components/logo-loader/l
 
 @Component({
   selector: 'app-job-detail',
-  imports: [DatePipe, RouterLink, IconComponent, CompanyAvatarComponent, LogoLoaderComponent],
+  imports: [
+    DatePipe,
+    RouterLink,
+    IconComponent,
+    CompanyAvatarComponent,
+    LogoLoaderComponent,
+    ApplicationStatusComponent,
+    ApplyInfoComponent,
+    ApplyComposeComponent,
+  ],
   templateUrl: './job-detail.html',
   styleUrl: './job-detail.scss',
 })
@@ -35,6 +48,11 @@ export class JobDetailPage {
   readonly job = signal<JobPost | null>(null);
   readonly loading = signal(true);
   readonly error = signal<'' | 'notFound' | 'failed'>('');
+  /** The user's own mark, from the loaded job and then the buttons. */
+  readonly status = linkedSignal<JobUserStatus | null>(() => this.job()?.userStatus ?? null);
+  readonly hasApplyInfo = computed(() => hasApplyInfo(this.job()));
+  /** The apply-by-email dialog opened from the header button. */
+  readonly composing = signal(false);
 
   readonly isFacebook = computed(() => this.job()?.platform?.toLowerCase() === 'facebook');
   readonly sourceLabel = computed(() => (this.isFacebook() ? 'Facebook' : 'Vieclam24h'));

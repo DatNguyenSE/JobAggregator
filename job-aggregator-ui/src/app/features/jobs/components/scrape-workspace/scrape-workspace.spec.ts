@@ -1,5 +1,6 @@
 import { AuthService } from '../../../../core/auth/services/auth.service';
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { Subject, of } from 'rxjs';
 import { ScrapeWorkspaceComponent } from './scrape-workspace';
 import { JobService } from '../../services/job.service';
@@ -39,6 +40,8 @@ describe('Stored catalog and explicit scraping', () => {
     TestBed.configureTestingModule({
       imports: [ScrapeWorkspaceComponent],
       providers: [
+        // Job cards link to the detail page.
+        provideRouter([]),
         { provide: JobService, useValue: api },
         {
           provide: AuthService,

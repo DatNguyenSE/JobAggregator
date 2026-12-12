@@ -12,7 +12,7 @@
     </div>
     <div class="actions">
       <button type="button" class="cta ghost" (click)="filterByMyProfile()">
-        <app-icon name="sliders" [size]="16" />
+        <app-icon name="userSearch" [size]="16" />
         Lọc theo hồ sơ của tôi
       </button>
       @if (canScrape()) {
@@ -112,6 +112,13 @@
         (selectedChange)="setDistrict($event)"
       />
     }
+    <app-select-filter
+      label="Trạng thái"
+      allLabel="Tất cả trạng thái"
+      [options]="statusOptions"
+      [selected]="userStatus()"
+      (selectedChange)="setUserStatus($event)"
+    />
     <app-filter-popover #profilePopover label="Lọc theo hồ sơ" [summary]="profileSummary()">
       <div class="profile-filter">
         @if (!profileLoaded()) {

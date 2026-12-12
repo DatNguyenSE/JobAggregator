@@ -37,10 +37,13 @@ import {
 } from '../../../profile/utils/profile-filter';
 import { ProfilePayload } from '../../../profile/utils/profile-form';
 import {
+  HOME_STATUS_OPTIONS,
   HomeFilters,
   HomeSource,
+  HomeStatusFilter,
   loadHomeFilters,
   saveHomeFilters,
+  statusFilterValues,
 } from '../../utils/home-filters';
 type Source = HomeSource;
 
@@ -88,6 +91,9 @@ export class HomePage {
   readonly occupations = signal<OccupationCount[]>([]);
   readonly occupation = signal<string | null>(null);
   readonly includeExpired = signal(false);
+  /** "Trạng thái": the user's own marks to show (null = every job). */
+  readonly userStatus = signal<HomeStatusFilter | null>(null);
+  readonly statusOptions: SelectOption[] = HOME_STATUS_OPTIONS;
   readonly experienceLevels = signal<string[]>([]);
   readonly experienceOptions = (Object.keys(EXPERIENCE_LEVEL_LABELS) as ExperienceLevel[]).map(
     (value) => ({ value, label: EXPERIENCE_LEVEL_LABELS[value] }),
@@ -198,6 +204,14 @@ export class HomePage {
         remove: () => this.setProvince(null),
       });
     }
+    const status = HOME_STATUS_OPTIONS.find((option) => option.value === this.userStatus());
+    if (status) {
+      rows.push({
+        key: 'status',
+        label: `Trạng thái: ${status.label}`,
+        remove: () => this.setUserStatus(null),
+      });
+    }
     return rows;
   });
   /** True while the experience filter is on. */
@@ -213,6 +227,7 @@ export class HomePage {
     district: this.district(),
     groupId: this.groupId(),
     profileParams: this.profileOn() ? [...this.profileParams()] : this.pendingProfileParams(),
+    userStatus: this.userStatus(),
   }));
   readonly canScrape = computed(() => this.auth.isAdmin() || this.auth.user()?.canScrape === true);
   readonly sourceLabel = computed(() =>
@@ -273,6 +288,13 @@ export class HomePage {
     this.reload();
   }
 
+  setUserStatus(value: string | null): void {
+    this.userStatus.set(
+      HOME_STATUS_OPTIONS.find((option) => option.value === value)?.value ?? null,
+    );
+    this.reload();
+  }
+
   setExperienceLevels(values: string[]): void {
     this.experienceLevels.set(values);
     this.reload();
@@ -305,6 +327,7 @@ export class HomePage {
     this.district.set(null);
     this.jobType.set('');
     this.includeExpired.set(false);
+    this.userStatus.set(null);
     this.groupId.set(null);
     this.profileOn.set(false);
     this.pendingProfileParams.set(null);
@@ -464,6 +487,7 @@ export class HomePage {
         : null,
     );
     this.groupId.set(saved.groupId);
+    this.userStatus.set(saved.userStatus);
     if (saved.profileParams) {
       this.pendingProfileParams.set(saved.profileParams);
       this.applyProfileWhenLoaded = saved.profileParams;
@@ -487,6 +511,7 @@ export class HomePage {
       Occupation: this.occupation() ?? undefined,
       IncludeExpired: this.includeExpired(),
       ExperienceLevels: [...this.experienceLevels()],
+      UserStatuses: statusFilterValues(this.userStatus()),
       // Profile filter parts (and the profile's province, which replaces the empty Location above).
       ...this.profileCriteria(),
     };

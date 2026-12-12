@@ -123,6 +123,18 @@ Giá trị mặc định lấy từ `PlanPolicy` của gói Pro. Admin sửa đ�
 | PROFILE-02 | `GET /api/account/profile` đọc hồ sơ của chính mình. `PUT` lưu hồ sơ cho mọi tài khoản đang hoạt động (Free và Pro). "Lọc theo hồ sơ" ở trang chủ dùng cho mọi tài khoản: người dùng bật/tắt từng tham số (nghề: khớp bất kỳ; kỹ năng: khớp bất kỳ cụm; khu vực; ca làm: chỉ loại tin ghi rõ giờ/ngày không hợp; lương: so khoảng cùng kỳ, không đọc được thì giữ tin). Việc cào nền theo hồ sơ dành riêng cho Pro (chưa làm, xem `.kiro/specs/profile-background-scrape/tasks.md`). |
 | PROFILE-03 | Backend khởi tạo hồ sơ rỗng khi `GET /api/me` nếu chưa có. |
 | PROFILE-04 | Dữ liệu không hợp lệ bị chặn ở API. |
+| PROFILE-05 | Hồ sơ có thêm `FullName` (họ tên khi ứng tuyển, tối đa 100 ký tự, một dòng, không có `{ } < >`), nhập ở tab "Ứng tuyển qua email" và lưu bằng `PUT /api/account/profile/full-name`. Trống thì dùng tên hiển thị của tài khoản. `PUT /api/account/profile` không gửi `fullName` thì giữ tên đã lưu; chuỗi rỗng là xóa. |
+
+### 3.7b Trạng thái ứng tuyển và ứng tuyển qua email (APPLY)
+| Mã | Yêu cầu |
+| :--- | :--- |
+| APPLY-01 | Mỗi tài khoản tự đánh dấu một tin là **đã ứng tuyển** (`applied`) hoặc **đã từ chối** (`rejected`), bấm lại để bỏ. Dấu là riêng tư (`UserJobStatuses`). `PUT /api/jobs/{id}/status` với `{ "status": "applied" \| "rejected" \| null }`. Nút ở thẻ tin (trang cào) và trang chi tiết; thẻ ở trang chủ hiện nhãn. |
+| APPLY-02 | Mọi API đọc tin (`/jobs/search*`, `/jobs/{id}`, `/jobs/search/{requestId}`) trả `userStatus` của chính người gọi. Bộ lọc `userStatuses` (`none`, `applied`, `rejected`) chạy trong SQL trước khi phân trang. Trang chủ có bộ lọc "Trạng thái" (Ẩn tin đã từ chối, Chưa đánh dấu, Đã ứng tuyển, Đã từ chối). Tin đã từ chối vẫn hiện nhưng làm mờ. |
+| APPLY-03 | Bài Facebook được trích thêm `ContactEmail`, `ApplySubject` và `ApplyNote`. Email chỉ được lưu khi có trong chữ của bài (hoặc đọc từ ảnh khi chữ không có email); email AI tự nghĩ ra bị bỏ. Tiêu đề lưu chỗ trống dạng `{{ho_ten}}` và `{{vi_tri}}`, ví dụ `[D&J - Họ và tên]` thành `[D&J - {{ho_ten}}]`. Số Zalo là số điện thoại (`ContactPhone`); giao diện có nút gọi và nút Zalo (`https://zalo.me/<số>`). Dữ liệu cũ chỉ được bổ sung khi chính bài đó được cào lại (`ExtractionVersion` = `facebook-v5-apply-contact`). |
+| APPLY-04 | Tab "Ứng tuyển qua email" của trang hồ sơ (`/profile?tab=apply`, `/apply-settings` chuyển hướng về đây): thanh "Sẵn sàng ứng tuyển" (họ tên, CV, thư giới thiệu, Gmail), họ tên khi ứng tuyển (`PUT /api/account/profile/full-name`, chỉ đổi tên), một CV PDF tối đa 5 MB (tải thẳng lên S3 bằng URL ký sẵn 10 phút, server kiểm tra kích thước và chữ ký `%PDF-`, tệp hỏng bị xóa), một mẫu thư (tối đa 5000 ký tự, chỗ trống `{{ho_ten}}`, `{{ten_cong_ty}}`, `{{vi_tri}}`) và kết nối Gmail. |
+| APPLY-05 | Kết nối Gmail dùng OAuth của Google với quyền `openid email gmail.send` (chỉ gửi, không đọc thư), PKCE và `state` dùng một lần trong 10 phút. Người dùng cấp quyền một lần; server giữ refresh token đã mã hóa bằng KMS (encryption context theo tài khoản). Google từ chối token thì kết nối chuyển sang "cần kết nối lại". Ngắt kết nối thu hồi token tại Google. |
+| APPLY-06 | Tin có `ContactEmail` có nút "Ứng tuyển bằng email". Cửa sổ soạn thư giống Gmail (Từ, Đến, Tiêu đề, nội dung, CV đính kèm) mở sẵn nội dung từ bài và mẫu thư; mọi ô sửa được. Chỉ gửi khi người dùng bấm Gửi (hoặc Ctrl+Enter). Server kiểm tra lại: một người nhận, tiêu đề một dòng tối đa 300 ký tự, không còn chỗ trống chưa điền, tối đa 20 thư mỗi ngày (giờ Việt Nam). Gửi xong ghi `ApplicationEmails` và đánh dấu tin `applied`. |
+| APPLY-07 | Không ghi nội dung thư, token hay địa chỉ người nhận vào log. Refresh token không bao giờ trả về trình duyệt. |
 
 ### 3.8 Quản trị (ADMIN)
 | Mã | Yêu cầu |
@@ -155,7 +167,11 @@ Chi tiết hợp đồng khóa/mở khóa: [Admin account status API](architectu
 | `JobPosts` | Kho tin chung của mọi nguồn, gồm `ExperienceLevel` và `SeniorityLevel` (có thể rỗng) và cả tin ngoài tiêu chí (SCRAPE-09). |
 | `NonJobVerdicts` | Bài Facebook đã được xác định không phải tin tuyển dụng, hạn 30 ngày (SCRAPE-10). |
 | `UserScrapedJobs` | Liên kết người dùng với tin họ đã cào. |
-| `UserProfiles` | Hồ sơ tìm việc, tối đa một dòng cho mỗi tài khoản. |
+| `UserProfiles` | Hồ sơ tìm việc, tối đa một dòng cho mỗi tài khoản. Có `FullName` dùng khi ứng tuyển. |
+| `UserJobStatuses` | Dấu riêng của mỗi tài khoản trên một tin: `applied` hoặc `rejected` (APPLY-01). Xóa tin thì xóa dấu (CASCADE). |
+| `UserCvs`, `UserApplyTemplates` | Một CV (khóa S3 `cvs/{tài khoản}/…`) và một mẫu thư cho mỗi tài khoản (APPLY-04). |
+| `UserGmailConnections`, `GmailOAuthStates` | Quyền gửi Gmail (refresh token đã mã hóa, `NeedsReconnect`) và phiên kết nối đang chờ (APPLY-05). |
+| `ApplicationEmails` | Thư ứng tuyển đã gửi (người nhận, tiêu đề, mã thư Gmail, trạng thái), dùng cho hạn 20 thư mỗi ngày. Xóa tin thì giữ bản ghi, `JobPostId` thành null. |
 | `JobLocations`, `SearchKeywords` | Danh mục địa điểm và từ khóa phục vụ tìm kiếm. |
 | `AdminAudits` | Nhật ký thao tác quản trị. |
 | `WebSocketConnections` | Kết nối WebSocket của hạ tầng thông báo worker (UI hiện dùng polling). |
@@ -172,13 +188,19 @@ Tiền tố `/api`. JSON camelCase, thời gian ISO 8601 UTC. Có Swagger ở m�
 | :--- | :--- | :--- |
 | Tài khoản | `GET /me` | Đăng nhập |
 | | `GET /account/security`, `POST /account/link/start`, `POST /account/link/complete` | Đăng nhập |
-| | `GET`, `PUT /account/profile` | Đăng nhập |
+| | `GET`, `PUT /account/profile`, `PUT /account/profile/full-name` | Đăng nhập |
 | Cào | `POST /jobs/scrape/vieclam24h`, `POST /jobs/scrape/facebook` | Pro còn hạn |
 | | `POST /jobs/scrape` (chọn nguồn qua `Sources`), `POST /jobs/scrape/{id}/retry` | Pro còn hạn (kiểm tra ở tầng dịch vụ) |
 | Tìm kiếm | `POST /jobs/search/vieclam24h`, `POST /jobs/search/facebook`, `POST /jobs/search` | Đăng nhập |
 | | `GET /jobs/facebook-groups` | Đăng nhập |
 | | `GET /jobs/occupations` | Đăng nhập |
 | | `GET /jobs/{id}` (chi tiết một tin) | Đăng nhập |
+| Ứng tuyển | `PUT /jobs/{id}/status` | Đăng nhập (dấu của chính mình) |
+| | `POST /jobs/{id}/apply/preview`, `POST /jobs/{id}/apply` | Đăng nhập |
+| | `GET`, `PUT /account/apply-template` | Đăng nhập |
+| | `GET /account/cv`, `POST /account/cv/upload-url`, `POST /account/cv` | Đăng nhập |
+| | `GET /account/gmail`, `POST /account/gmail/connect`, `POST /account/gmail/disconnect` | Đăng nhập |
+| | `GET /account/gmail/callback` (Google chuyển về, xác định tài khoản bằng `state`) | Công khai |
 | Theo dõi | `GET /jobs/search/{requestId}` (trạng thái lượt) | Chủ lượt |
 | | `GET /jobs/runs` (lịch sử) | Chủ lượt |
 | | `GET /jobs/usage` (lượt cào theo ngày, suất nhóm đã dùng) | Chủ lượt |
@@ -188,7 +210,7 @@ Tiền tố `/api`. JSON camelCase, thời gian ISO 8601 UTC. Có Swagger ở m�
 | | `GET /admin/policies`, `PUT /admin/policies/pro` | Admin |
 | | `GET`, `PUT /admin/settings/catalog` | Admin |
 
-Mã lỗi nghiệp vụ thường gặp: `google_link_required` (409), `account_suspended` (403), `self_account`, `protected_admin`.
+Mã lỗi nghiệp vụ thường gặp: `google_link_required` (409), `account_suspended` (403), `self_account`, `protected_admin`. Ứng tuyển qua email: `apply_not_ready` (409, kèm `missing`), `gmail_reconnect` (409), `apply_daily_limit` (429), `gmail_send_failed` (502), `apply_not_configured` (503).
 
 ---
 
@@ -258,6 +280,7 @@ Xem [Chạy local](operations/local-development.md) và [Hướng dẫn phát h�
 | `/history` | Lịch sử cào và xử lý lại | Đăng nhập |
 | `/profile` | Hồ sơ tìm việc: trang riêng, có vòng tiến độ, thẻ nhóm theo mục (công việc, khu vực và ca làm, mức lương) và cột tóm tắt. Mọi tài khoản đều nhập và lưu được; nút "Lọc theo hồ sơ của tôi" mở trang chủ với bộ lọc hồ sơ cho mọi tài khoản. `/account/profile` chuyển hướng về đây | Đăng nhập |`n| `/usage`, `/usage/history` | Lượt còn lại và lịch sử sử dụng. Hai trang dùng chung một khung (tiêu đề, huy hiệu gói và thanh chuyển tab). `/account/usage` và `/account/usage/history` chuyển hướng về đây | Đăng nhập |`n| `/account` | Cài đặt (bảo mật, liên kết Google). Trang riêng, không còn thanh tab | Đăng nhập |
 | `/account/link` | Hoàn tất liên kết Google | Đăng nhập |
+| `/profile?tab=apply` | Tab "Ứng tuyển qua email" của hồ sơ: họ tên, CV, thư giới thiệu, Gmail (APPLY-04, APPLY-05). `/apply-settings` chuyển hướng về đây | Đăng nhập |
 | `/admin` (`users`, `sources`, `settings`) | Quản trị | Admin |
 | `/login`, `/register`, `/auth/callback` | Xác thực | Công khai |
 

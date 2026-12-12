@@ -570,3 +570,22 @@ button.secondary-btn:hover:not(:disabled) {
     animation: none;
   }
 }
+
+/* Theme switch: the new theme is revealed by a circle animated in ThemeService; turn off the default cross-fade. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+::view-transition-old(root) {
+  z-index: 1;
+}
+::view-transition-new(root) {
+  z-index: 2;
+}
+
+html.theme-switching *,
+html.theme-switching *::before,
+html.theme-switching *::after {
+  transition: none !important;
+}

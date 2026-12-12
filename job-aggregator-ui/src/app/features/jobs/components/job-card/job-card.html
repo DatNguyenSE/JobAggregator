@@ -1,4 +1,9 @@
-<article class="job-card" [class.expanded]="expanded()" [class.is-new-job]="isNew()">
+<article
+  class="job-card"
+  [class.expanded]="expanded()"
+  [class.is-new-job]="isNew()"
+  [class.is-rejected]="status() === 'rejected'"
+>
   @if (isNew()) {
     <div class="new-badge">Mới cào</div>
   }
@@ -65,6 +70,13 @@
   <!-- Card Body: Expanded Details -->
   @if (expanded()) {
     <div class="card-body">
+      @if (hasApplyInfo) {
+        <div class="detail-section apply-info">
+          <h4 class="section-title">Cách ứng tuyển</h4>
+          <app-apply-info [job]="job()" (applied)="status.set('applied')" />
+        </div>
+      }
+
       @if (hasEmployerInfo) {
         <div class="detail-section employer-info">
           <h4 class="section-title">Thông tin liên hệ & Địa điểm</h4>
@@ -79,14 +91,6 @@
               <div class="info-item">
                 <span class="label">Lĩnh vực công ty:</span>
                 <span class="value">{{ job().industry }}</span>
-              </div>
-            }
-            @if (job().contactPhone) {
-              <div class="info-item">
-                <span class="label">Số điện thoại liên hệ:</span>
-                <a [href]="'tel:' + job().contactPhone" class="value link-phone"
-                  ><app-icon name="phone" [size]="14" /> {{ job().contactPhone }}</a
-                >
               </div>
             }
             @if (job().specificAddress) {
@@ -182,19 +186,17 @@
       }
     </div>
     <div class="action-buttons">
+      <app-application-status [jobId]="job().id" [(status)]="status" [compact]="true" />
       @if (job().sourceUrl) {
         <a [href]="job().sourceUrl" target="_blank" rel="noopener noreferrer" class="btn-source">
           Xem bài gốc <app-icon name="externalLink" [size]="14" />
         </a>
       }
-      <a
-        [href]="job().sourceUrl || '#'"
-        target="_blank"
-        rel="noopener noreferrer"
-        class="btn-apply"
-      >
-        Ứng tuyển ngay
-      </a>
+      @if (job().id) {
+        <a [routerLink]="['/jobs', job().id]" class="btn-apply" (click)="$event.stopPropagation()">
+          Xem chi tiết
+        </a>
+      }
     </div>
   </div>
 </article>

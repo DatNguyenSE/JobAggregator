@@ -54,9 +54,12 @@ public class FacebookSearchDto
     public long? SalaryMaxVnd { get; set; }
     /// <summary>month hoặc hour</summary>
     public string? SalaryPeriod { get; set; }
+    /// <summary>Lọc theo trạng thái của chính người dùng: none, applied, rejected (bỏ trống = không lọc)</summary>
+    public string[] UserStatuses { get; set; } = Array.Empty<string>();
     public SearchCriteriaDto ToSearchCriteria() => new()
     {
         Sources = new[] { "facebook" },
+        UserStatuses = UserStatuses ?? Array.Empty<string>(),
         FacebookGroupId = FacebookGroupId,
         Keyword = Keyword,
         Location = Location,

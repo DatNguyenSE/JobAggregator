@@ -37,5 +37,7 @@ namespace JobAggregator.BusinessLogic.DTOs
         public long? SalaryMaxVnd { get; set; }
         /// <summary>month or hour; the salary is only compared with jobs quoted per the same period</summary>
         public string? SalaryPeriod { get; set; }
+        /// <summary>Stored-job search only: the caller's marks to keep (none, applied, rejected). Empty means every job.</summary>
+        public string[] UserStatuses { get; set; } = Array.Empty<string>();
     }
 }

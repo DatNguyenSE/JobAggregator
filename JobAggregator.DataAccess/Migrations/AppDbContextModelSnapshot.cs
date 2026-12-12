@@ -177,6 +177,49 @@ namespace JobAggregator.DataAccess.Migrations
                         });
                 });
 
+            modelBuilder.Entity("JobAggregator.DataAccess.Entities.ApplicationEmail", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("AppUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("GmailMessageId")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<Guid?>("JobPostId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<string>("Subject")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<string>("ToEmail")
+                        .IsRequired()
+                        .HasMaxLength(254)
+                        .HasColumnType("character varying(254)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("JobPostId");
+
+                    b.HasIndex("AppUserId", "CreatedAt");
+
+                    b.ToTable("ApplicationEmails");
+                });
+
             modelBuilder.Entity("JobAggregator.DataAccess.Entities.CatalogSettings", b =>
                 {
                     b.Property<int>("Id")
@@ -278,6 +321,32 @@ namespace JobAggregator.DataAccess.Migrations
                     b.ToTable("FacebookGroupDailyUsages", (string)null);
                 });
 
+            modelBuilder.Entity("JobAggregator.DataAccess.Entities.GmailOAuthState", b =>
+                {
+                    b.Property<string>("State")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<Guid>("AppUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("CodeVerifier")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("State");
+
+                    b.HasIndex("AppUserId");
+
+                    b.HasIndex("ExpiresAt");
+
+                    b.ToTable("GmailOAuthStates");
+                });
+
             modelBuilder.Entity("JobAggregator.DataAccess.Entities.IdentitySyncState", b =>
                 {
                     b.Property<string>("CognitoSub")
@@ -355,6 +424,18 @@ namespace JobAggregator.DataAccess.Migrations
 
                     b.Property<string>("AgeRequirement")
                         .HasColumnType("text");
+
+                    b.Property<string>("ApplyNote")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<string>("ApplySubject")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<string>("ContactEmail")
+                        .HasMaxLength(254)
+                        .HasColumnType("character varying(254)");
 
                     b.Property<string>("ContactPhone")
                         .HasColumnType("text");
@@ -669,6 +750,104 @@ namespace JobAggregator.DataAccess.Migrations
                     b.ToTable("SearchKeywords");
                 });
 
+            modelBuilder.Entity("JobAggregator.DataAccess.Entities.UserApplyTemplate", b =>
+                {
+                    b.Property<Guid>("AppUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Body")
+                        .IsRequired()
+                        .HasMaxLength(5000)
+                        .HasColumnType("character varying(5000)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("AppUserId");
+
+                    b.ToTable("UserApplyTemplates");
+                });
+
+            modelBuilder.Entity("JobAggregator.DataAccess.Entities.UserCv", b =>
+                {
+                    b.Property<Guid>("AppUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("S3Key")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<long>("SizeBytes")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("UploadedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("AppUserId");
+
+                    b.ToTable("UserCvs");
+                });
+
+            modelBuilder.Entity("JobAggregator.DataAccess.Entities.UserGmailConnection", b =>
+                {
+                    b.Property<Guid>("AppUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("ConnectedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("EncryptedRefreshToken")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("GoogleEmail")
+                        .IsRequired()
+                        .HasMaxLength(254)
+                        .HasColumnType("character varying(254)");
+
+                    b.Property<bool>("NeedsReconnect")
+                        .HasColumnType("boolean");
+
+                    b.HasKey("AppUserId");
+
+                    b.ToTable("UserGmailConnections");
+                });
+
+            modelBuilder.Entity("JobAggregator.DataAccess.Entities.UserJobStatus", b =>
+                {
+                    b.Property<Guid>("AppUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("JobPostId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("AppUserId", "JobPostId");
+
+                    b.HasIndex("JobPostId");
+
+                    b.ToTable("UserJobStatuses", t =>
+                        {
+                            t.HasCheckConstraint("CK_UserJobStatuses_Status", "\"Status\" IN ('applied', 'rejected')");
+                        });
+                });
+
             modelBuilder.Entity("JobAggregator.DataAccess.Entities.UserProfile", b =>
                 {
                     b.Property<Guid>("AppUserId")
@@ -686,6 +865,10 @@ namespace JobAggregator.DataAccess.Migrations
 
                     b.Property<int?>("ExperienceMonths")
                         .HasColumnType("integer");
+
+                    b.Property<string>("FullName")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
 
                     b.Property<string>("PreferredShifts")
                         .HasColumnType("text");
@@ -809,6 +992,20 @@ namespace JobAggregator.DataAccess.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("JobAggregator.DataAccess.Entities.ApplicationEmail", b =>
+                {
+                    b.HasOne("JobAggregator.DataAccess.Entities.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("AppUserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("JobAggregator.DataAccess.Entities.JobPost", null)
+                        .WithMany()
+                        .HasForeignKey("JobPostId")
+                        .OnDelete(DeleteBehavior.SetNull);
+                });
+
             modelBuilder.Entity("JobAggregator.DataAccess.Entities.FacebookGroupDailyUsage", b =>
                 {
                     b.HasOne("JobAggregator.DataAccess.Entities.AppUser", null)
@@ -821,6 +1018,15 @@ namespace JobAggregator.DataAccess.Migrations
                         .WithMany()
                         .HasForeignKey("FacebookGroupId")
                         .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("JobAggregator.DataAccess.Entities.GmailOAuthState", b =>
+                {
+                    b.HasOne("JobAggregator.DataAccess.Entities.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("AppUserId")
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 
@@ -870,6 +1076,48 @@ namespace JobAggregator.DataAccess.Migrations
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("FacebookGroup");
+                });
+
+            modelBuilder.Entity("JobAggregator.DataAccess.Entities.UserApplyTemplate", b =>
+                {
+                    b.HasOne("JobAggregator.DataAccess.Entities.AppUser", null)
+                        .WithOne()
+                        .HasForeignKey("JobAggregator.DataAccess.Entities.UserApplyTemplate", "AppUserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("JobAggregator.DataAccess.Entities.UserCv", b =>
+                {
+                    b.HasOne("JobAggregator.DataAccess.Entities.AppUser", null)
+                        .WithOne()
+                        .HasForeignKey("JobAggregator.DataAccess.Entities.UserCv", "AppUserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("JobAggregator.DataAccess.Entities.UserGmailConnection", b =>
+                {
+                    b.HasOne("JobAggregator.DataAccess.Entities.AppUser", null)
+                        .WithOne()
+                        .HasForeignKey("JobAggregator.DataAccess.Entities.UserGmailConnection", "AppUserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("JobAggregator.DataAccess.Entities.UserJobStatus", b =>
+                {
+                    b.HasOne("JobAggregator.DataAccess.Entities.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("AppUserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("JobAggregator.DataAccess.Entities.JobPost", null)
+                        .WithMany()
+                        .HasForeignKey("JobPostId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("JobAggregator.DataAccess.Entities.UserProfile", b =>

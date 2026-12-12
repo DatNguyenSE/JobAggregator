@@ -167,6 +167,10 @@
   margin-top: 16px;
 }
 
+.hero-status {
+  margin-top: 12px;
+}
+
 .salary {
   display: inline-flex;
   align-items: center;
@@ -178,6 +182,36 @@
   font-size: 1.05rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
+}
+
+// Same size as "Xem bài gốc", outlined so the two actions sit side by side without competing.
+.btn-apply-email {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0.6rem 1.2rem;
+  border: 1.5px solid var(--primary-color);
+  border-radius: var(--radius-sm);
+  background: var(--surface-color);
+  color: var(--primary-color);
+  font-size: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    transform 0.15s ease,
+    background-color 0.15s ease,
+    color 0.15s ease;
+
+  &:hover:not(:disabled) {
+    background: var(--primary-light);
+    color: var(--primary-hover);
+    transform: translateY(-1px);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 2px;
+  }
 }
 
 .open-source {
@@ -309,14 +343,6 @@
     font-weight: 600;
     overflow-wrap: anywhere;
   }
-}
-
-.phone {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 1.05rem;
-  font-weight: 700;
 }
 
 .chips {
