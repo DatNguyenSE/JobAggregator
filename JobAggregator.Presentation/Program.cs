@@ -25,6 +25,13 @@ if (builder.Environment.IsDevelopment() && string.IsNullOrEmpty(Environment.GetE
     builder.Services.AddDataProtection();
     builder.Services.AddScoped<ITokenProtector, DevelopmentTokenProtector>();
 }
+// Without CV_BUCKET on a developer machine, CVs go to temp-storage/ on disk (like raw scrape data without S3).
+var localCvStorage = builder.Environment.IsDevelopment() && string.IsNullOrEmpty(Environment.GetEnvironmentVariable("CV_BUCKET"));
+if (localCvStorage)
+{
+    builder.Services.AddHttpContextAccessor();
+    builder.Services.AddScoped<ICvStorage, LocalCvStorage>();
+}
 
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(c =>
@@ -210,6 +217,7 @@ app.MapCurrentUser();
 app.MapAccountSecurity();
 app.MapUserProfile();
 app.MapApplyByEmail();
+if (localCvStorage) LocalCvStorage.MapLocalCvUpload(app);
 
 // 4. Nghiệp vụ Bảo trì cơ sở dữ liệu
 app.MapPost("/api/jobs/init-db", async (HttpContext context, AppDbContext db) =>

@@ -39,7 +39,7 @@ Yêu cầu nghiệp vụ: [SPEC, mục APPLY](../SPEC.md). Tài liệu này là 
   dotnet user-secrets set "Gmail:RedirectUri" "http://localhost:<cổng>/api/account/gmail/callback" --project JobAggregator.Presentation
   ```
 - Không có `GMAIL_TOKEN_KMS_KEY_ID` thì môi trường Development dùng ASP.NET Data Protection (khóa trong hồ sơ người dùng Windows). Token mã hóa kiểu này không dùng được trên Lambda.
-- Tải CV cần một bucket thật: đặt biến `CV_BUCKET` và thông tin AWS của máy, và thêm CORS cho `http://localhost:4200` trên bucket đó. Không có bucket thì phần CV báo chưa cấu hình.
+- CV: khi `CV_BUCKET` trống ở Development, CV được lưu ra ổ đĩa (`<thư mục chạy backend>/temp-storage/cvs/`), giống dữ liệu cào khi không có S3. URL tải lên trỏ về `PUT /api/account/cv/local-upload` của chính API (chỉ có ở chế độ này). Muốn thử với S3 thật thì đặt `CV_BUCKET`, thông tin AWS của máy và CORS `PUT` cho `http://localhost:4200` trên bucket. Trên AWS luôn dùng S3 (`CvBucket`).
 
 ## 4. Giới hạn và an toàn
 
