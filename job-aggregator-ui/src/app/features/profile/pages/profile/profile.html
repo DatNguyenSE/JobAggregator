@@ -23,63 +23,46 @@
           <div class="who-text">
             <p class="eyebrow">Hồ sơ tìm việc</p>
             <h1>{{ name() }}</h1>
-            @if (tab() === 'search') {
-              <p class="lead">
-                Cho GomViec biết bạn muốn làm gì và ở đâu. Hồ sơ càng đầy đủ, nút "Lọc theo hồ sơ"
-                càng sát với bạn.
-              </p>
-            } @else {
-              <p class="lead">
-                Chuẩn bị một lần để ứng tuyển bằng email: họ tên, CV, thư giới thiệu và Gmail của
-                bạn.
-              </p>
-            }
+            <p class="lead">
+              Cho GomViec biết bạn muốn làm gì và ở đâu. Hồ sơ càng đầy đủ, nút "Lọc theo hồ sơ"
+              càng sát với bạn.
+            </p>
           </div>
         </div>
 
-        @if (tab() === 'search') {
-          <div
-            class="meter"
-            role="img"
-            [attr.aria-label]="'Hồ sơ hoàn thiện ' + meter().percent + ' phần trăm'"
-          >
-            <svg viewBox="0 0 80 80" width="96" height="96" aria-hidden="true">
-              <circle class="track" cx="40" cy="40" r="34" />
-              <circle
-                class="bar"
-                cx="40"
-                cy="40"
-                r="34"
-                [attr.stroke-dasharray]="ringLength"
-                [attr.stroke-dashoffset]="dashOffset()"
-              />
-            </svg>
-            <span class="pct">{{ meter().percent }}<small>%</small></span>
-          </div>
-        }
+        <div
+          class="meter"
+          role="img"
+          [attr.aria-label]="'Hồ sơ hoàn thiện ' + meter().percent + ' phần trăm'"
+        >
+          <svg viewBox="0 0 80 80" width="96" height="96" aria-hidden="true">
+            <circle class="track" cx="40" cy="40" r="34" />
+            <circle
+              class="bar"
+              cx="40"
+              cy="40"
+              r="34"
+              [attr.stroke-dasharray]="ringLength"
+              [attr.stroke-dashoffset]="dashOffset()"
+            />
+          </svg>
+          <span class="pct">{{ meter().percent }}<small>%</small></span>
+        </div>
       </div>
 
-      @if (tab() === 'search') {
-        <footer class="hero-foot">
-          @if (meter().missing.length) {
-            <p class="missing">
-              <app-icon name="info" [size]="15" />
-              Còn thiếu: {{ meter().missing.join(', ') }}
-            </p>
-          } @else {
-            <p class="missing done">
-              <app-icon name="checkCircle" [size]="15" />
-              Hồ sơ đã đầy đủ. Lọc theo hồ sơ sẽ cho kết quả sát nhất.
-            </p>
-          }
-          @if (hasProfile() && !dirty()) {
-            <a class="btn primary" routerLink="/" [queryParams]="{ profile: 1 }">
-              <app-icon name="searchSparkle" [size]="16" />
-              Lọc theo hồ sơ của tôi
-            </a>
-          }
-        </footer>
-      }
+      <footer class="hero-foot">
+        @if (meter().missing.length) {
+          <p class="missing">
+            <app-icon name="info" [size]="15" />
+            Còn thiếu: {{ meter().missing.join(', ') }}
+          </p>
+        } @else {
+          <p class="missing done">
+            <app-icon name="checkCircle" [size]="15" />
+            Hồ sơ đã đầy đủ.
+          </p>
+        }
+      </footer>
     </header>
 
     <div class="tabs" role="tablist" aria-label="Phần hồ sơ">

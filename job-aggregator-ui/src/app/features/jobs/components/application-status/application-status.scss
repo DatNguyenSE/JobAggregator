@@ -25,8 +25,10 @@
     border-color 0.15s ease,
     color 0.15s ease;
 
+  // Explicit background: the global button:hover would paint it dark green.
   &:hover:not(:disabled) {
     border-color: var(--border-strong);
+    background: var(--surface-alt);
     color: var(--text-main);
   }
 
@@ -40,14 +42,16 @@
     opacity: 0.7;
   }
 
-  &.applied.active {
+  &.applied.active,
+  &.applied.active:hover:not(:disabled) {
     border-color: var(--success-border);
     background: var(--success-bg);
     color: var(--success-text);
     font-weight: 600;
   }
 
-  &.rejected.active {
+  &.rejected.active,
+  &.rejected.active:hover:not(:disabled) {
     border-color: var(--border-strong);
     background: var(--danger-bg);
     color: var(--danger-text);
