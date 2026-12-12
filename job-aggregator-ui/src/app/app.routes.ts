@@ -1,5 +1,6 @@
+import { inject } from '@angular/core';
 import { adminGuard } from './core/auth/admin.guard';
-import { Routes } from '@angular/router';
+import { Router, Routes } from '@angular/router';
 import { authGuard } from './core/auth/auth.guard';
 
 export const routes: Routes = [
@@ -9,13 +10,12 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./features/profile/pages/profile/profile').then((m) => m.ProfilePage),
   },
+  // Applying by email is a tab of the profile; keep old links (and their ?gmail= result) working.
   {
     path: 'apply-settings',
-    canActivate: [authGuard],
-    loadComponent: () =>
-      import('./features/apply/pages/apply-settings/apply-settings').then(
-        (m) => m.ApplySettingsPage,
-      ),
+    pathMatch: 'full',
+    redirectTo: ({ queryParams }) =>
+      inject(Router).createUrlTree(['/profile'], { queryParams: { ...queryParams, tab: 'apply' } }),
   },
   // The profile used to be an account tab; keep old links and bookmarks working.
   { path: 'account/profile', pathMatch: 'full', redirectTo: 'profile' },

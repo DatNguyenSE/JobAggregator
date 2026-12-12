@@ -135,16 +135,19 @@ export const TEMPLATE_VARIABLES = [
   { token: '{{vi_tri}}', label: 'Vị trí' },
 ] as const;
 
-/** What each missing setting means, and where the user fixes it. */
-export const APPLY_NEEDS: Record<ApplyNeed, { text: string; link?: string; blocks: boolean }> = {
+/** Every setting lives on the profile's "Ứng tuyển qua email" tab. */
+export const APPLY_SETTINGS_LINK = { path: '/profile', queryParams: { tab: 'apply' } } as const;
+
+/** What each missing setting means, and whether the user fixes it on the apply tab (`link`). */
+export const APPLY_NEEDS: Record<ApplyNeed, { text: string; link?: boolean; blocks: boolean }> = {
   not_configured: { text: 'Hệ thống chưa bật gửi email ứng tuyển.', blocks: true },
-  full_name: { text: 'Chưa có họ tên khi ứng tuyển.', link: '/profile', blocks: true },
-  cv: { text: 'Chưa tải CV lên.', link: '/apply-settings', blocks: true },
-  gmail: { text: 'Chưa kết nối Gmail.', link: '/apply-settings', blocks: true },
-  gmail_reconnect: { text: 'Gmail cần được kết nối lại.', link: '/apply-settings', blocks: true },
+  full_name: { text: 'Chưa có họ tên khi ứng tuyển.', link: true, blocks: true },
+  cv: { text: 'Chưa tải CV lên.', link: true, blocks: true },
+  gmail: { text: 'Chưa kết nối Gmail.', link: true, blocks: true },
+  gmail_reconnect: { text: 'Gmail cần được kết nối lại.', link: true, blocks: true },
   template: {
     text: 'Chưa có mẫu thư, hãy tự viết nội dung bên dưới.',
-    link: '/apply-settings',
+    link: true,
     blocks: false,
   },
   contact_email: { text: 'Bài không ghi email nhận hồ sơ, hãy nhập ở ô Đến.', blocks: false },

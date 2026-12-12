@@ -9,9 +9,11 @@ import {
   viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
+import { AuthService } from '../../../../core/auth/services/auth.service';
 import { AppError } from '../../../../core/errors/app-error';
-import { IconComponent } from '../../../../shared/components/icon/icon';
+import { IconComponent, IconName } from '../../../../shared/components/icon/icon';
+import { ProfileService } from '../../../profile/services/profile.service';
 import {
   ApplyService,
   CvState,
@@ -21,6 +23,8 @@ import {
 } from '../../services/apply.service';
 
 const TEMPLATE_MAX = 5000;
+const NAME_MAX = 100;
+const CV_MAX = 5 * 1024 * 1024;
 const EXAMPLE_TEMPLATE = `Kính gửi Anh/Chị phụ trách tuyển dụng {{ten_cong_ty}},
 
 Tôi là {{ho_ten}}. Tôi viết thư này để ứng tuyển vị trí {{vi_tri}}.
@@ -31,7 +35,7 @@ CV của tôi được đính kèm trong thư. Rất mong được trao đổi t
 Trân trọng,
 {{ho_ten}}`;
 
-const GMAIL_RESULTS: Record<string, { text: string; ok: boolean }> = {
+const GMAIL_RESULTS: Record<string, Message> = {
   connected: { text: 'Đã kết nối Gmail.', ok: true },
   denied: { text: 'Bạn đã từ chối cấp quyền. Gmail chưa được kết nối.', ok: false },
   scope: {
@@ -42,40 +46,74 @@ const GMAIL_RESULTS: Record<string, { text: string; ok: boolean }> = {
   failed: { text: 'Không kết nối được Gmail. Vui lòng thử lại.', ok: false },
 };
 
-/** Apply by email settings: the CV, the cover letter template and the Gmail permission. */
+interface Message {
+  text: string;
+  ok: boolean;
+}
+
+interface Step {
+  key: string;
+  label: string;
+  icon: IconName;
+  done: boolean;
+}
+
+/**
+ * The "Ứng tuyển qua email" tab of the profile: the name, the CV, the cover letter and the Gmail permission
+ * used when applying to a post that asks for an email.
+ */
 @Component({
   selector: 'app-apply-settings',
-  imports: [DatePipe, IconComponent, RouterLink],
+  imports: [DatePipe, IconComponent],
   templateUrl: './apply-settings.html',
   styleUrl: './apply-settings.scss',
 })
-export class ApplySettingsPage {
+export class ApplySettingsComponent {
   private readonly api = inject(ApplyService);
+  private readonly profiles = inject(ProfileService);
+  private readonly auth = inject(AuthService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly router = inject(Router);
   private readonly editor = viewChild<ElementRef<HTMLTextAreaElement>>('editor');
 
   readonly variables = TEMPLATE_VARIABLES;
-  readonly placeholder = 'Kính gửi Anh/Chị {{ten_cong_ty}}, tôi là {{ho_ten}}...';
   readonly templateMax = TEMPLATE_MAX;
+  readonly nameMax = NAME_MAX;
   readonly formatBytes = formatBytes;
+  readonly placeholder = 'Kính gửi Anh/Chị {{ten_cong_ty}}, tôi là {{ho_ten}}...';
+
+  // Name
+  readonly name = signal('');
+  protected readonly savedName = signal('');
+  readonly nameLoaded = signal(false);
+  readonly nameBusy = signal(false);
+  readonly nameMessage = signal<Message | null>(null);
+  readonly nameDirty = computed(() => this.name().trim() !== this.savedName().trim());
+  /** Used when no name is saved, so the user knows what an employer would see. */
+  readonly fallbackName = computed(() => this.auth.user()?.displayName?.trim() || '');
 
   // CV
   readonly cv = signal<CvState | null>(null);
+  readonly cvLoadFailed = signal(false);
   readonly cvBusy = signal(false);
   readonly cvError = signal('');
+  readonly dragging = signal(false);
+  readonly cvReady = computed(() => this.cv()?.configured === true && !this.cvLoadFailed());
 
   // Template
   readonly template = signal('');
   private readonly savedTemplate = signal('');
   readonly templateLoaded = signal(false);
   readonly templateBusy = signal(false);
-  readonly templateMessage = signal<{ text: string; ok: boolean } | null>(null);
+  readonly templateMessage = signal<Message | null>(null);
   readonly templateDirty = computed(() => this.template().trim() !== this.savedTemplate().trim());
   /** The template with sample values, so the user sees what an employer will read. */
   readonly sample = computed(() =>
     this.template()
-      .replace(/\{\{\s*ho_ten\s*\}\}/gi, 'Nguyễn Văn A')
+      .replace(
+        /\{\{\s*ho_ten\s*\}\}/gi,
+        this.name().trim() || this.fallbackName() || 'Nguyễn Văn A',
+      )
       .replace(/\{\{\s*ten_cong_ty\s*\}\}/gi, 'Công ty D&J')
       .replace(/\{\{\s*vi_tri\s*\}\}/gi, 'IT Support'),
   );
@@ -83,42 +121,131 @@ export class ApplySettingsPage {
   // Gmail
   readonly gmail = signal<GmailStatus | null>(null);
   readonly gmailBusy = signal(false);
-  readonly gmailMessage = signal<{ text: string; ok: boolean } | null>(null);
+  readonly gmailMessage = signal<Message | null>(null);
+
+  /** What is ready, in the order an employer's email needs it. */
+  readonly steps = computed<Step[]>(() => [
+    {
+      key: 'name',
+      label: 'Họ tên',
+      icon: 'user',
+      done: !!(this.savedName().trim() || this.fallbackName()),
+    },
+    { key: 'cv', label: 'CV', icon: 'briefcase', done: !!this.cv()?.cv },
+    { key: 'template', label: 'Thư giới thiệu', icon: 'tag', done: !!this.savedTemplate().trim() },
+    {
+      key: 'gmail',
+      label: 'Gmail',
+      icon: 'mail',
+      done: !!this.gmail()?.connected && !this.gmail()?.needsReconnect,
+    },
+  ]);
+  readonly readyCount = computed(() => this.steps().filter((step) => step.done).length);
 
   constructor() {
     const result = inject(ActivatedRoute).snapshot.queryParamMap.get('gmail');
     if (result && GMAIL_RESULTS[result]) {
       this.gmailMessage.set(GMAIL_RESULTS[result]);
-      // Drop ?gmail= so a refresh does not repeat the message.
-      void this.router.navigate([], { queryParams: { gmail: null }, replaceUrl: true });
+      // Drop ?gmail= (keep ?tab=apply) so a refresh does not repeat the message.
+      void this.router.navigate([], {
+        queryParams: { gmail: null },
+        queryParamsHandling: 'merge',
+        replaceUrl: true,
+      });
     }
+    this.loadName();
     this.loadCv();
     this.loadTemplate();
     this.loadGmail();
   }
 
+  scrollTo(key: string): void {
+    document.getElementById(`apply-${key}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  // ── Name ──────────────────────────────────────────────────────────────
+  private loadName(): void {
+    this.profiles
+      .load()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (response) => {
+          const value = response.profile?.fullName ?? '';
+          this.name.set(value);
+          this.savedName.set(value);
+          this.nameLoaded.set(true);
+        },
+        error: () => {
+          this.nameLoaded.set(true);
+          this.nameMessage.set({ text: 'Không tải được họ tên.', ok: false });
+        },
+      });
+  }
+
+  saveName(): void {
+    if (this.nameBusy() || !this.nameDirty()) return;
+    this.nameBusy.set(true);
+    this.nameMessage.set(null);
+    this.profiles
+      .saveFullName(this.name().trim())
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: ({ fullName }) => {
+          this.nameBusy.set(false);
+          this.name.set(fullName ?? '');
+          this.savedName.set(fullName ?? '');
+          this.nameMessage.set({ text: 'Đã lưu họ tên.', ok: true });
+        },
+        error: (error: unknown) => {
+          this.nameBusy.set(false);
+          this.nameMessage.set({ text: firstError(error, 'Không lưu được họ tên.'), ok: false });
+        },
+      });
+  }
+
   // ── CV ────────────────────────────────────────────────────────────────
-  private loadCv(): void {
+  loadCv(): void {
+    this.cvLoadFailed.set(false);
+    this.cvError.set('');
     this.api
       .getCv()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (state) => this.cv.set(state),
-        error: () => this.cvError.set('Không tải được thông tin CV.'),
+        error: () => {
+          this.cvLoadFailed.set(true);
+          this.cvError.set('Không tải được thông tin CV. Kiểm tra máy chủ rồi thử lại.');
+        },
       });
   }
 
   onCvPicked(input: HTMLInputElement): void {
     const file = input.files?.[0];
     input.value = '';
-    if (!file) return;
-    const max = this.cv()?.maxBytes ?? 5 * 1024 * 1024;
+    if (file) this.upload(file);
+  }
+
+  onDragOver(event: DragEvent): void {
+    if (!this.cvReady() || this.cvBusy()) return;
+    event.preventDefault();
+    this.dragging.set(true);
+  }
+
+  onDrop(event: DragEvent): void {
+    event.preventDefault();
+    this.dragging.set(false);
+    const file = event.dataTransfer?.files?.[0];
+    if (file && this.cvReady() && !this.cvBusy()) this.upload(file);
+  }
+
+  private upload(file: File): void {
+    const max = this.cv()?.maxBytes ?? CV_MAX;
     if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
       this.cvError.set('Chỉ nhận CV dạng PDF.');
       return;
     }
     if (file.size > max) {
-      this.cvError.set(`CV tối đa ${formatBytes(max)}.`);
+      this.cvError.set(`CV tối đa ${formatBytes(max)}. Tệp này ${formatBytes(file.size)}.`);
       return;
     }
     this.cvBusy.set(true);
@@ -133,13 +260,7 @@ export class ApplySettingsPage {
         },
         error: (error: unknown) => {
           this.cvBusy.set(false);
-          this.cvError.set(
-            error instanceof AppError && error.fieldErrors
-              ? (Object.values(error.fieldErrors)[0]?.[0] ?? error.message)
-              : error instanceof AppError
-                ? error.message
-                : 'Không tải CV lên được. Vui lòng thử lại.',
-          );
+          this.cvError.set(firstError(error, 'Không tải CV lên được. Vui lòng thử lại.'));
         },
       });
   }
@@ -155,7 +276,10 @@ export class ApplySettingsPage {
           this.savedTemplate.set(body ?? '');
           this.templateLoaded.set(true);
         },
-        error: () => this.templateMessage.set({ text: 'Không tải được mẫu thư.', ok: false }),
+        error: () => {
+          this.templateLoaded.set(true);
+          this.templateMessage.set({ text: 'Không tải được mẫu thư.', ok: false });
+        },
       });
   }
 
@@ -178,8 +302,13 @@ export class ApplySettingsPage {
     });
   }
 
+  discardTemplate(): void {
+    this.template.set(this.savedTemplate());
+    this.templateMessage.set(null);
+  }
+
   saveTemplate(): void {
-    if (this.templateBusy()) return;
+    if (this.templateBusy() || !this.templateDirty()) return;
     this.templateBusy.set(true);
     this.templateMessage.set(null);
     this.api
@@ -195,7 +324,7 @@ export class ApplySettingsPage {
         error: (error: unknown) => {
           this.templateBusy.set(false);
           this.templateMessage.set({
-            text: error instanceof AppError ? error.message : 'Không lưu được mẫu thư.',
+            text: firstError(error, 'Không lưu được mẫu thư.'),
             ok: false,
           });
         },
@@ -221,12 +350,12 @@ export class ApplySettingsPage {
       .connectGmail()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        // Google's consent page; it comes back to /apply-settings?gmail=...
+        // Google's consent page; it comes back to /profile?tab=apply&gmail=...
         next: ({ authorizeUrl }) => window.location.assign(authorizeUrl),
         error: (error: unknown) => {
           this.gmailBusy.set(false);
           this.gmailMessage.set({
-            text: error instanceof AppError ? error.message : 'Không bắt đầu kết nối Gmail được.',
+            text: firstError(error, 'Không bắt đầu kết nối Gmail được.'),
             ok: false,
           });
         },
@@ -255,4 +384,11 @@ export class ApplySettingsPage {
         },
       });
   }
+}
+
+/** The first field message of a validation error, else the error's own message, else the fallback. */
+function firstError(error: unknown, fallback: string): string {
+  if (!(error instanceof AppError)) return fallback;
+  const field = error.fieldErrors ? Object.values(error.fieldErrors)[0]?.[0] : undefined;
+  return field ?? error.message ?? fallback;
 }

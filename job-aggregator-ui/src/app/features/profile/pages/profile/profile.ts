@@ -1,7 +1,7 @@
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { AuthService } from '../../../../core/auth/services/auth.service';
 import { AppError } from '../../../../core/errors/app-error';
@@ -11,12 +11,10 @@ import { UserAvatarComponent } from '../../../../shared/components/user-avatar/u
 import { foldText } from '../../../../shared/utils/text';
 import { LOCATIONS } from '../../../jobs/data/locations';
 import { OccupationPickerComponent } from '../../components/occupation-picker/occupation-picker';
-import {
-  ProfileResponse,
-  ProfileSave,
-  ProfileService,
-  toPayload,
-} from '../../services/profile.service';
+import { ProfileResponse, ProfileService, toPayload } from '../../services/profile.service';
+import { ApplySettingsComponent } from '../../../apply/components/apply-settings/apply-settings';
+
+export type ProfileTab = 'search' | 'apply';
 import {
   ProfilePayload,
   completeness,
@@ -50,6 +48,7 @@ const RING_LENGTH = 213.63;
 @Component({
   selector: 'app-profile',
   imports: [
+    ApplySettingsComponent,
     FormsModule,
     IconComponent,
     LogoLoaderComponent,
@@ -64,6 +63,8 @@ export class ProfilePage {
   private readonly profiles = inject(ProfileService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly auth = inject(AuthService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private savedTimer?: ReturnType<typeof setTimeout>;
   private lastResponse: ProfileResponse | null = null;
 
@@ -88,8 +89,8 @@ export class ProfilePage {
   readonly salaryMin = signal<number | null>(null);
   readonly salaryMax = signal<number | null>(null);
   readonly salaryPeriod = signal('');
-  /** Name used when applying by email. Not part of the search filter. */
-  readonly fullName = signal('');
+  /** "search" = the job-search profile, "apply" = applying by email (CV, name, letter, Gmail). */
+  readonly tab = signal<ProfileTab>('search');
 
   private readonly snapshot = signal('');
 
@@ -104,13 +105,7 @@ export class ProfilePage {
     salaryPeriod: this.salaryPeriod(),
   }));
 
-  /** Everything the page saves. */
-  private readonly body = computed<ProfileSave>(() => ({
-    ...this.payload(),
-    fullName: this.fullName().trim(),
-  }));
-
-  readonly dirty = computed(() => JSON.stringify(this.body()) !== this.snapshot());
+  readonly dirty = computed(() => JSON.stringify(this.payload()) !== this.snapshot());
   readonly justSaved = computed(() => this.saved() && !this.dirty());
   readonly meter = computed(() => completeness(this.payload()));
   readonly dashOffset = computed(() => RING_LENGTH * (1 - this.meter().percent / 100));
@@ -154,7 +149,19 @@ export class ProfilePage {
 
   constructor() {
     this.destroyRef.onDestroy(() => clearTimeout(this.savedTimer));
+    // ?tab=apply opens the apply tab (links from the compose window, Google's redirect after Gmail).
+    this.route.queryParamMap
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((params) => this.tab.set(params.get('tab') === 'apply' ? 'apply' : 'search'));
     this.load();
+  }
+
+  setTab(tab: ProfileTab): void {
+    void this.router.navigate([], {
+      queryParams: { tab: tab === 'apply' ? 'apply' : null },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
   }
 
   load(): void {
@@ -179,7 +186,7 @@ export class ProfilePage {
     this.error.set('');
     this.problems.set({});
     this.profiles
-      .save(this.body())
+      .save(this.payload())
       .pipe(
         takeUntilDestroyed(this.destroyRef),
         finalize(() => this.busy.set(false)),
@@ -295,10 +302,9 @@ export class ProfilePage {
     this.salaryMin.set(profile.salaryMinVnd);
     this.salaryMax.set(profile.salaryMaxVnd);
     this.salaryPeriod.set(profile.salaryPeriod);
-    this.fullName.set(response.profile?.fullName ?? '');
     this.hasProfile.set(hasProfileData(profile));
     this.lastResponse = response;
-    this.snapshot.set(JSON.stringify(this.body()));
+    this.snapshot.set(JSON.stringify(this.payload()));
     this.loaded.set(true);
   }
 }

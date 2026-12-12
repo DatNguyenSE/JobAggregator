@@ -1,6 +1,6 @@
 # Thiết lập ứng tuyển qua email (Gmail)
 
-Yêu cầu nghiệp vụ: [SPEC, mục APPLY](../SPEC.md). Tài liệu này là các bước cấu hình ngoài code để bật tính năng trên một môi trường. Khi chưa cấu hình, phần còn lại của ứng dụng vẫn chạy bình thường: trang `/apply-settings` báo "hệ thống chưa bật", và API trả `503 apply_not_configured`.
+Yêu cầu nghiệp vụ: [SPEC, mục APPLY](../SPEC.md). Tài liệu này là các bước cấu hình ngoài code để bật tính năng trên một môi trường. Khi chưa cấu hình, phần còn lại của ứng dụng vẫn chạy bình thường: tab "Ứng tuyển qua email" của trang hồ sơ (`/profile?tab=apply`) vẫn hiện ô tải CV và nút Gmail nhưng báo "hệ thống chưa bật", và API trả `503 apply_not_configured`.
 
 ## 1. Google Cloud: OAuth client cho Gmail
 
@@ -27,7 +27,7 @@ Yêu cầu nghiệp vụ: [SPEC, mục APPLY](../SPEC.md). Tài liệu này là 
 3. Stack tự tạo:
    - `CvBucket`: riêng tư, chặn truy cập công khai, mã hóa SSE-S3, CORS chỉ cho `PUT` từ `FrontendOrigin`.
    - `GmailTokenKey`: khóa KMS xoay vòng hằng năm. `UserApiFunction` chỉ được `Encrypt`/`Decrypt` với encryption context `purpose = gmail-refresh-token`.
-   - Biến môi trường `CV_BUCKET`, `GMAIL_TOKEN_KMS_KEY_ID`, `Gmail__ClientId`, `Gmail__ClientSecret`, `Gmail__RedirectUri` và 13 route API mới.
+   - Biến môi trường `CV_BUCKET`, `GMAIL_TOKEN_KMS_KEY_ID`, `Gmail__ClientId`, `Gmail__ClientSecret`, `Gmail__RedirectUri` và 14 route API mới.
 4. Áp migration (sao lưu RDS trước): `AddUserJobStatuses`, `AddJobApplyContact`, `AddApplyByEmail`.
 
 ## 3. Chạy ở máy local

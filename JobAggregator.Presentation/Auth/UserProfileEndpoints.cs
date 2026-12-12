@@ -24,6 +24,30 @@ internal static class UserProfileEndpoints
         var route = app.MapGroup("/api/account/profile").RequireAuthorization().WithTags("User Profile");
         route.MapGet("", ReadAsync);
         route.MapPut("", SaveAsync);
+        route.MapPut("/full-name", SaveNameAsync)
+            .WithSummary("Lưu họ tên khi ứng tuyển")
+            .WithDescription("Chỉ đổi FullName, giữ nguyên phần còn lại của hồ sơ. Chuỗi rỗng là xóa.");
+    }
+
+    internal sealed record NameInput(string? FullName);
+
+    private static async Task<IResult> SaveNameAsync(NameInput input, HttpContext context, AppDbContext db,
+        CancellationToken ct)
+    {
+        var account = await ResolveAccountAsync(context, db, ct);
+        if (account is null) return Results.Forbid();
+        var name = Trim(string.Join(' ', (input.FullName ?? "").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)));
+        if (name?.Length > 100) return Results.ValidationProblem(new Dictionary<string, string[]>
+            { ["fullName"] = ["Nhập tối đa 100 ký tự."] });
+        if (name?.Any(c => c is '{' or '}' or '<' or '>') == true) return Results.ValidationProblem(
+            new Dictionary<string, string[]> { ["fullName"] = ["Họ tên không được chứa ký tự { } < >."] });
+        var now = DateTime.UtcNow;
+        await db.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT INTO "UserProfiles" ("AppUserId", "DesiredJobTitle", "FullName", "CreatedAt", "UpdatedAt")
+            VALUES ({account.Id}, {""}, {name}, {now}, {now})
+            ON CONFLICT ("AppUserId") DO UPDATE SET "FullName" = EXCLUDED."FullName", "UpdatedAt" = EXCLUDED."UpdatedAt"
+            """, ct);
+        return Results.Ok(new { fullName = name });
     }
 
     private static async Task<IResult> ReadAsync(HttpContext context, AppDbContext db, CancellationToken ct)
