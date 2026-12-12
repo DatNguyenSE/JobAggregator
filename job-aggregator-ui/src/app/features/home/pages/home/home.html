@@ -208,7 +208,7 @@
     } @else if (loading()) {
       <div class="grid" aria-hidden="true">
         @for (n of skeletons; track n) {
-          <div class="skeleton"></div>
+          <app-job-tile-skeleton />
         }
       </div>
     } @else {
