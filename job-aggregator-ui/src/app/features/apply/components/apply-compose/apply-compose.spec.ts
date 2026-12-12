@@ -136,11 +136,20 @@ describe('Apply compose window', () => {
     expect(closed).toHaveBeenCalled();
   });
 
-  it('minimizes to the title bar', () => {
+  it('opens as a modal dialog naming the post, and closes from the backdrop', () => {
     open(ready);
-    host().querySelector<HTMLButtonElement>('.bar-title')!.click();
+    fixture.componentRef.setInput('jobTitle', 'IT SUPPORT');
+    fixture.componentRef.setInput('employer', 'HIGHGATE');
     fixture.detectChanges();
-    expect(host().querySelector('.compose')?.classList).toContain('minimized');
-    expect(host().querySelector('textarea')).toBeNull();
+    expect(host().querySelector('[role="dialog"]')?.getAttribute('aria-modal')).toBe('true');
+    expect(host().querySelector('.head-text p')?.textContent).toContain('IT SUPPORT');
+    expect(host().querySelector('.head-text p')?.textContent).toContain('HIGHGATE');
+    expect(document.body.style.overflow).toBe('hidden');
+    const closed = jasmine.createSpy('closed');
+    fixture.componentInstance.closed.subscribe(closed);
+    host().querySelector<HTMLElement>('.backdrop')!.click();
+    expect(closed).toHaveBeenCalled();
+    fixture.destroy();
+    expect(document.body.style.overflow).not.toBe('hidden');
   });
 });

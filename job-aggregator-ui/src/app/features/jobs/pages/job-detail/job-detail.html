@@ -59,6 +59,12 @@
               <app-icon name="externalLink" [size]="16" />
             </a>
           }
+          @if (j.contactEmail) {
+            <button type="button" class="btn-apply-email" (click)="composing.set(true)">
+              <app-icon name="mail" [size]="16" />
+              Ứng tuyển bằng email
+            </button>
+          }
         </div>
         <app-application-status class="hero-status" [jobId]="j.id" [(status)]="status" />
       </div>
@@ -182,5 +188,15 @@
         }
       </aside>
     </div>
+
+    @if (composing()) {
+      <app-apply-compose
+        [jobId]="j.id"
+        [jobTitle]="j.title"
+        [employer]="j.employerName"
+        (closed)="composing.set(false)"
+        (sent)="status.set('applied')"
+      />
+    }
   }
 </main>
