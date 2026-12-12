@@ -128,6 +128,24 @@ describe('Apply settings tab', () => {
     expect(host().querySelector('#apply-name .message.ok')?.textContent).toContain('Đã lưu');
   });
 
+  it('previews the letter with the user name and sample post values marked as samples', () => {
+    open({ configured: true, cv: null, maxBytes: 1 }, 'Nguyễn Thành Đạt');
+    const editor = host().querySelector<HTMLTextAreaElement>('textarea')!;
+    editor.value = 'Em là {{ho_ten}}, ứng tuyển {{vi_tri}} tại {{ten_cong_ty}}.';
+    editor.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    const body = host().querySelector('.paper-body')!;
+    expect(body.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+      'Em là Nguyễn Thành Đạt, ứng tuyển IT Supportmẫu tại Công ty FPTmẫu.',
+    );
+    expect(host().querySelectorAll('.paper-body mark.sample').length).toBe(2);
+    const meta = host().querySelector('.paper-meta')!.textContent!.replace(/\s+/g, ' ');
+    expect(meta).toContain('Tới: hr.fpt@gmail.com (tự khớp với bài tuyển)');
+    expect(meta).toContain(
+      'Tiêu đề: [Ứng tuyển vị trí thực tập sinh - Nguyễn Thành Đạt] (tự khớp với bài tuyển)',
+    );
+  });
+
   it('counts what is ready', () => {
     open(
       {

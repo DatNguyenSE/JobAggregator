@@ -762,6 +762,31 @@
     color: var(--text-main);
     font-weight: 600;
   }
+
+  .auto {
+    color: var(--text-faint);
+    font-size: 0.76rem;
+    font-style: normal;
+    font-weight: 400;
+  }
+}
+
+// A value taken from each post (company, position), shown with a sample one.
+.sample {
+  padding: 0 4px;
+  border-radius: 4px;
+  background: var(--primary-light);
+  color: var(--primary-hover);
+
+  small {
+    margin-left: 4px;
+    padding: 0 4px;
+    border: 1px solid var(--primary-soft);
+    border-radius: 999px;
+    font-size: 0.66rem;
+    font-weight: 600;
+    vertical-align: 1px;
+  }
 }
 
 .paper-body {
