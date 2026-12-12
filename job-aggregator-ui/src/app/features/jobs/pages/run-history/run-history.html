@@ -2,90 +2,46 @@
   <header>
     <div>
       <a routerLink="/">Về tìm việc</a>
-      <h1>Lịch sử cào của bạn</h1>
-      <p>Xem lại các lượt đã gửi và tiếp tục theo dõi lượt đang chạy.</p>
+      <h1>Thống kê cào</h1>
+      <p>Bạn đã cào bao nhiêu, được bao nhiêu tin và vì sao các lượt dừng.</p>
     </div>
-    <button type="button" (click)="load()" [disabled]="loading()">Làm mới danh sách</button>
-  </header>
-
-  @if (selected(); as run) {
-    <section class="detail" aria-label="Chi tiết lượt cào" [attr.aria-busy]="detailBusy()">
-      <div class="detail-heading">
-        <h2>{{ run.groupName || (run.platform === 'facebook' ? 'Facebook' : 'Việc Làm 24h') }}</h2>
-        <button type="button" (click)="close()">Đóng chi tiết</button>
-      </div>
-      <p class="muted">Gửi lúc {{ run.createdAt | date: 'dd/MM/yyyy HH:mm' }}</p>
-      @if (detailBusy()) {
-        <p role="status">Đang tải trạng thái…</p>
-      }
-      @if (detailError()) {
-        <p class="error" role="alert">{{ detailError() }}</p>
-        <button type="button" (click)="open(run)" [disabled]="detailBusy()">
-          Tải lại trạng thái
-        </button>
-      }
-      @if (response(); as state) {
-        <p role="status">
-          <strong>{{ labels[state.status] || state.status }}</strong>
-          @if (state.isScraping) {
-            <span> — Trạng thái tự cập nhật khi bạn mở chi tiết.</span>
-          }
-        </p>
-        @if (state.message) {
-          <p>{{ state.message }}</p>
-        }
-        @if (matched(run)) {
-          <p>
-            <strong>{{ matched(run) }}</strong>
-            @if (stopReason(run)) {
-              · {{ stopReason(run) }}
-            }
-          </p>
-        }
-        <dl>
-          <div>
-            <dt>Bài đưa vào xử lý</dt>
-            <dd>{{ run.fetchedCount }}</dd>
-          </div>
-          <div>
-            <dt>Tin thêm mới</dt>
-            <dd>{{ run.insertedCount }}</dd>
-          </div>
-          <div>
-            <dt>Tin cập nhật</dt>
-            <dd>{{ run.updatedCount }}</dd>
-          </div>
-          @if (state.unchangedCount) {
-            <div>
-              <dt>Tin không đổi</dt>
-              <dd>{{ state.unchangedCount }}</dd>
-            </div>
-          }
-          @if (state.rejectedCount) {
-            <div>
-              <dt>Không tuyển dụng</dt>
-              <dd>{{ state.rejectedCount }}</dd>
-            </div>
-          }
-          <div>
-            <dt>Bài xử lý lỗi</dt>
-            <dd>{{ run.failedCount }}</dd>
-          </div>
-        </dl>
-        @if (state.canRetry) {
+    <div class="header-actions">
+      <div class="range" role="group" aria-label="Khoảng thời gian">
+        @for (range of ranges; track range) {
           <button
             type="button"
-            class="primary"
-            (click)="retry()"
-            [disabled]="detailBusy() || state.isScraping"
+            [class.active]="days() === range"
+            [attr.aria-pressed]="days() === range"
+            (click)="setDays(range)"
           >
-            Xử lý lại dữ liệu đã lấy
+            {{ range }} ngày
           </button>
-          <p class="muted">Dùng dữ liệu đã lưu của lượt này; không cào lại nguồn.</p>
         }
-      }
-    </section>
-  }
+      </div>
+    </div>
+  </header>
+  <section class="stats" aria-label="Thống kê" [attr.aria-busy]="statsLoading()">
+    @if (statsError()) {
+      <p class="notice error" role="alert">
+        {{ statsError() }}
+        <button type="button" (click)="loadStats()">Thử lại</button>
+      </p>
+    } @else if (stats(); as data) {
+      <app-run-stats [stats]="data" [class.reloading]="statsLoading()" />
+    } @else {
+      <div class="stats-skeleton" aria-hidden="true">
+        <div class="kpi-row">
+          @for (n of [1, 2, 3, 4, 5]; track n) {
+            <span class="sk"></span>
+          }
+        </div>
+        <span class="sk chart"></span>
+        <div class="split-row"><span class="sk"></span><span class="sk"></span></div>
+      </div>
+      <span class="visually-hidden">Đang tải thống kê…</span>
+    }
+  </section>
+  <h2 class="section-title">Các lượt gần đây</h2>
 
   <section class="history" aria-label="Danh sách lượt cào" [attr.aria-busy]="loading()">
     @if (loading()) {
@@ -100,44 +56,35 @@
         <p>Các lượt bạn gửi sẽ xuất hiện tại đây, kể cả khi tải lại trang hoặc đăng nhập lại.</p>
       </div>
     }
-    <ul>
-      @for (run of runs(); track run.id) {
-        <li>
-          <div class="run-title">
-            <strong>{{
-              run.groupName || (run.platform === 'facebook' ? 'Facebook' : 'Việc Làm 24h')
-            }}</strong>
-            <span class="muted"
-              >{{ run.createdAt | date: 'dd/MM/yyyy HH:mm' }} · Yêu cầu
-              {{ run.requestedLimit }} bài</span
-            >
-          </div>
-          <span
-            class="status"
-            [class.failed]="run.status === 'failed'"
-            [class.complete]="run.status === 'complete'"
-          >
-            {{ labels[run.status] || run.status }}
-          </span>
-          <span class="counts">
-            @if (matched(run)) {
-              <strong>{{ matched(run) }}</strong> ·
-            }
-            {{ run.fetchedCount }} bài đưa vào xử lý · {{ run.insertedCount }} tin mới
-            @if (stopReason(run)) {
-              <span class="muted"> · {{ stopReason(run) }}</span>
-            }
-          </span>
-          <button
-            type="button"
-            (click)="open(run)"
-            [attr.aria-label]="'Xem lượt cào lúc ' + (run.createdAt | date: 'dd/MM/yyyy HH:mm')"
-          >
-            Xem chi tiết
-          </button>
-        </li>
-      }
-    </ul>
+    @for (group of runDays(); track group.date) {
+      <section class="day">
+        <h3 class="day-head">{{ dayLabel(group.date) }}</h3>
+        <ul class="runs">
+          @for (run of group.items; track run.id) {
+            <li class="run">
+              <app-run-row [run]="run">
+                @if (retryingId() === run.id) {
+                  <span class="retrying" role="status">Đang xử lý lại…</span>
+                } @else if (run.canRetry) {
+                  <button
+                    type="button"
+                    class="retry"
+                    [disabled]="retryingId() !== null"
+                    title="Xử lý tiếp các bài lỗi hoặc chưa xong từ dữ liệu đã lấy. Không cào lại, không tốn lượt."
+                    (click)="retry(run)"
+                  >
+                    Xử lý lại
+                  </button>
+                }
+              </app-run-row>
+              @if (retryError()?.id === run.id) {
+                <p class="retry-error" role="alert">{{ retryError()?.message }}</p>
+              }
+            </li>
+          }
+        </ul>
+      </section>
+    }
     <nav aria-label="Phân trang lịch sử">
       <button type="button" (click)="load(page() - 1)" [disabled]="loading() || page() === 1">
         Trang trước

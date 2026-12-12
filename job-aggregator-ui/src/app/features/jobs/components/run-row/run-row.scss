@@ -1,0 +1,92 @@
+:host {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) minmax(0, 1.15fr);
+  gap: 8px 16px;
+}
+// Source badge: blue for Facebook, green for Vieclam24h.
+.source {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--primary-light);
+  color: var(--primary-color);
+  &.fb {
+    background: color-mix(in srgb, #1877f2 14%, var(--surface-color));
+    color: #1877f2;
+  }
+}
+.what,
+.result {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.title-row {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  strong {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  time {
+    flex: none;
+    color: var(--text-faint);
+    font-size: 0.8rem;
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+  }
+}
+.detail,
+.numbers {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+.numbers b {
+  color: var(--text-main);
+}
+.reason {
+  color: var(--text-faint);
+  font-size: 0.8rem;
+}
+.pills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.status {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--sage);
+  color: var(--text-muted);
+  &.complete {
+    background: var(--success-bg);
+    color: var(--success-text);
+  }
+  &.partial {
+    background: var(--warning-bg);
+    color: var(--warning-text);
+  }
+  &.failed {
+    background: var(--danger-bg);
+    color: var(--danger-text);
+  }
+}
+@media (max-width: 700px) {
+  :host {
+    grid-template-columns: 40px minmax(0, 1fr);
+  }
+  .result {
+    grid-column: 1 / -1;
+    padding-left: 56px;
+  }
+}

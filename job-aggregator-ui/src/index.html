@@ -17,6 +17,9 @@
             saved === 'dark' ||
             (saved !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
           document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+          // The loading skeleton draws the sidebar too, so it needs the collapsed choice from the start.
+          document.documentElement.dataset.sidebar =
+            localStorage.getItem('gomviec.sidebar-collapsed') === '1' ? 'collapsed' : 'expanded';
         } catch (e) {}
       })();
     </script>

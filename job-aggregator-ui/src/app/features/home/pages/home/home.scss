@@ -176,26 +176,6 @@
   gap: 14px;
 }
 
-.skeleton {
-  height: 214px;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  background: linear-gradient(
-    90deg,
-    var(--surface-color) 25%,
-    var(--surface-alt) 50%,
-    var(--surface-color) 75%
-  );
-  background-size: 200% 100%;
-  animation: shimmer 1.4s infinite linear;
-}
-
-@keyframes shimmer {
-  to {
-    background-position: -200% 0;
-  }
-}
-
 .more {
   display: flex;
   justify-content: center;

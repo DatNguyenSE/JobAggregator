@@ -1,0 +1,3543 @@
+{
+  "comment": "Single source for provinces and districts. Backend: LocationCatalog (embedded). Frontend: npm run gen:locations.",
+  "provinces": [
+    {
+      "name": "Hà Nội",
+      "vieclam24hId": 73,
+      "aliases": [
+        "Hanoi",
+        "Thủ đô Hà Nội"
+      ],
+      "groupNameAliases": [
+        "ha noi",
+        "hanoi",
+        "hn",
+        "cau giay",
+        "dong da",
+        "ba dinh",
+        "hai ba trung",
+        "hoan kiem",
+        "thanh xuan",
+        "nam tu liem",
+        "bac tu liem",
+        "ha dong",
+        "long bien",
+        "hoang mai",
+        "tay ho"
+      ],
+      "districts": [
+        {
+          "name": "Ba Đình",
+          "vieclam24hId": 232
+        },
+        {
+          "name": "Ba Vì",
+          "vieclam24hId": 250
+        },
+        {
+          "name": "Bắc Từ Liêm",
+          "vieclam24hId": 246
+        },
+        {
+          "name": "Cầu Giấy",
+          "vieclam24hId": 236
+        },
+        {
+          "name": "Chương Mỹ",
+          "vieclam24hId": 256
+        },
+        {
+          "name": "Đan Phượng",
+          "vieclam24hId": 252
+        },
+        {
+          "name": "Đông Anh",
+          "vieclam24hId": 244
+        },
+        {
+          "name": "Đống Đa",
+          "vieclam24hId": 237
+        },
+        {
+          "name": "Gia Lâm",
+          "vieclam24hId": 245
+        },
+        {
+          "name": "Hà Đông",
+          "vieclam24hId": 241
+        },
+        {
+          "name": "Hai Bà Trưng",
+          "vieclam24hId": 238
+        },
+        {
+          "name": "Hoài Đức",
+          "vieclam24hId": 253
+        },
+        {
+          "name": "Hoàn Kiếm",
+          "vieclam24hId": 233
+        },
+        {
+          "name": "Hoàng Mai",
+          "vieclam24hId": 239
+        },
+        {
+          "name": "Long Biên",
+          "vieclam24hId": 235
+        },
+        {
+          "name": "Mê Linh",
+          "vieclam24hId": 249
+        },
+        {
+          "name": "Mỹ Đức",
+          "vieclam24hId": 261
+        },
+        {
+          "name": "Nam Từ Liêm",
+          "vieclam24hId": 247
+        },
+        {
+          "name": "Phú Xuyên",
+          "vieclam24hId": 259
+        },
+        {
+          "name": "Phúc Thọ",
+          "vieclam24hId": 251
+        },
+        {
+          "name": "Quốc Oai",
+          "vieclam24hId": 254
+        },
+        {
+          "name": "Sóc Sơn",
+          "vieclam24hId": 243
+        },
+        {
+          "name": "Sơn Tây",
+          "vieclam24hId": 242
+        },
+        {
+          "name": "Tây Hồ",
+          "vieclam24hId": 234
+        },
+        {
+          "name": "Thạch Thất",
+          "vieclam24hId": 255
+        },
+        {
+          "name": "Thanh Oai",
+          "vieclam24hId": 257
+        },
+        {
+          "name": "Thanh Trì",
+          "vieclam24hId": 248
+        },
+        {
+          "name": "Thanh Xuân",
+          "vieclam24hId": 240
+        },
+        {
+          "name": "Thường Tín",
+          "vieclam24hId": 258
+        },
+        {
+          "name": "Ứng Hòa",
+          "vieclam24hId": 260
+        }
+      ]
+    },
+    {
+      "name": "TP.HCM",
+      "vieclam24hId": 122,
+      "aliases": [
+        "Hồ Chí Minh",
+        "TP Hồ Chí Minh",
+        "TP. Hồ Chí Minh",
+        "Thành phố Hồ Chí Minh",
+        "TPHCM",
+        "HCM",
+        "Sài Gòn",
+        "TP HCM",
+        "Ho Chi Minh"
+      ],
+      "groupNameAliases": [
+        "tphcm",
+        "tp hcm",
+        "tp.hcm",
+        "hcm",
+        "ho chi minh",
+        "sai gon",
+        "saigon",
+        "sg",
+        "thu duc",
+        "go vap",
+        "binh thanh",
+        "tan binh",
+        "tan phu",
+        "phu nhuan",
+        "binh tan",
+        "hoc mon",
+        "cu chi",
+        "nha be",
+        "binh chanh",
+        "vinhomes grand park"
+      ],
+      "districts": [
+        {
+          "name": "Quận 1",
+          "vieclam24hId": 308
+        },
+        {
+          "name": "Quận 3",
+          "vieclam24hId": 318
+        },
+        {
+          "name": "Quận 4",
+          "vieclam24hId": 321
+        },
+        {
+          "name": "Quận 5",
+          "vieclam24hId": 322
+        },
+        {
+          "name": "Quận 6",
+          "vieclam24hId": 323
+        },
+        {
+          "name": "Quận 7",
+          "vieclam24hId": 326
+        },
+        {
+          "name": "Quận 8",
+          "vieclam24hId": 324
+        },
+        {
+          "name": "Quận 10",
+          "vieclam24hId": 319
+        },
+        {
+          "name": "Quận 11",
+          "vieclam24hId": 320
+        },
+        {
+          "name": "Quận 12",
+          "vieclam24hId": 309
+        },
+        {
+          "name": "Bình Chánh",
+          "vieclam24hId": 329
+        },
+        {
+          "name": "Bình Tân",
+          "vieclam24hId": 325
+        },
+        {
+          "name": "Bình Thạnh",
+          "vieclam24hId": 313
+        },
+        {
+          "name": "Cần Giờ",
+          "vieclam24hId": 331
+        },
+        {
+          "name": "Củ Chi",
+          "vieclam24hId": 327
+        },
+        {
+          "name": "Gò Vấp",
+          "vieclam24hId": 312
+        },
+        {
+          "name": "Hóc Môn",
+          "vieclam24hId": 328
+        },
+        {
+          "name": "Nhà Bè",
+          "vieclam24hId": 330
+        },
+        {
+          "name": "Phú Nhuận",
+          "vieclam24hId": 316
+        },
+        {
+          "name": "Tân Bình",
+          "vieclam24hId": 314
+        },
+        {
+          "name": "Tân Phú",
+          "vieclam24hId": 315
+        },
+        {
+          "name": "Thủ Đức",
+          "vieclam24hId": 310
+        }
+      ]
+    },
+    {
+      "name": "An Giang",
+      "vieclam24hId": 129,
+      "groupNameAliases": [
+        "an giang",
+        "long xuyen",
+        "chau doc"
+      ],
+      "districts": [
+        {
+          "name": "An Phú",
+          "vieclam24hId": 3
+        },
+        {
+          "name": "Châu Đốc",
+          "vieclam24hId": 2
+        },
+        {
+          "name": "Châu Phú",
+          "vieclam24hId": 6
+        },
+        {
+          "name": "Châu Thành",
+          "vieclam24hId": 9
+        },
+        {
+          "name": "Chợ Mới",
+          "vieclam24hId": 10
+        },
+        {
+          "name": "Long Xuyên",
+          "vieclam24hId": 1
+        },
+        {
+          "name": "Phú Tân",
+          "vieclam24hId": 5
+        },
+        {
+          "name": "Tân Châu",
+          "vieclam24hId": 4
+        },
+        {
+          "name": "Thoại Sơn",
+          "vieclam24hId": 11
+        },
+        {
+          "name": "Tịnh Biên",
+          "vieclam24hId": 7
+        },
+        {
+          "name": "Tri Tôn",
+          "vieclam24hId": 8
+        }
+      ]
+    },
+    {
+      "name": "Bà Rịa - Vũng Tàu",
+      "vieclam24hId": 121,
+      "groupNameAliases": [
+        "ba ria",
+        "vung tau",
+        "brvt"
+      ],
+      "mergedInto2025": "TP.HCM",
+      "districts": [
+        {
+          "name": "Bà Rịa",
+          "vieclam24hId": 13
+        },
+        {
+          "name": "Châu Đức",
+          "vieclam24hId": 14
+        },
+        {
+          "name": "Côn Đảo",
+          "vieclam24hId": 19
+        },
+        {
+          "name": "Đất Đỏ",
+          "vieclam24hId": 17
+        },
+        {
+          "name": "Long Điền",
+          "vieclam24hId": 16
+        },
+        {
+          "name": "Phú Mỹ",
+          "vieclam24hId": 18
+        },
+        {
+          "name": "Vũng Tàu",
+          "vieclam24hId": 12
+        },
+        {
+          "name": "Xuyên Mộc",
+          "vieclam24hId": 15
+        }
+      ]
+    },
+    {
+      "name": "Bắc Giang",
+      "vieclam24hId": 87,
+      "groupNameAliases": [
+        "bac giang"
+      ],
+      "mergedInto2025": "Bắc Ninh",
+      "districts": [
+        {
+          "name": "Bắc Giang",
+          "vieclam24hId": 20
+        },
+        {
+          "name": "Hiệp Hòa",
+          "vieclam24hId": 29
+        },
+        {
+          "name": "Lạng Giang",
+          "vieclam24hId": 23
+        },
+        {
+          "name": "Lục Nam",
+          "vieclam24hId": 24
+        },
+        {
+          "name": "Lục Ngạn",
+          "vieclam24hId": 25
+        },
+        {
+          "name": "Sơn Động",
+          "vieclam24hId": 26
+        },
+        {
+          "name": "Tân Yên",
+          "vieclam24hId": 22
+        },
+        {
+          "name": "Việt Yên",
+          "vieclam24hId": 28
+        },
+        {
+          "name": "Yên Dũng",
+          "vieclam24hId": 27
+        },
+        {
+          "name": "Yên Thế",
+          "vieclam24hId": 21
+        }
+      ]
+    },
+    {
+      "name": "Bắc Kạn",
+      "vieclam24hId": 76,
+      "groupNameAliases": [
+        "bac kan"
+      ],
+      "mergedInto2025": "Thái Nguyên",
+      "districts": [
+        {
+          "name": "Ba Bể",
+          "vieclam24hId": 32
+        },
+        {
+          "name": "Bắc Kạn",
+          "vieclam24hId": 30
+        },
+        {
+          "name": "Bạch Thông",
+          "vieclam24hId": 34
+        },
+        {
+          "name": "Chợ Đồn",
+          "vieclam24hId": 35
+        },
+        {
+          "name": "Chợ Mới",
+          "vieclam24hId": 36
+        },
+        {
+          "name": "Na Rì",
+          "vieclam24hId": 37
+        },
+        {
+          "name": "Ngân Sơn",
+          "vieclam24hId": 33
+        },
+        {
+          "name": "Pác Nặm",
+          "vieclam24hId": 31
+        }
+      ]
+    },
+    {
+      "name": "Bạc Liêu",
+      "vieclam24hId": 134,
+      "groupNameAliases": [
+        "bac lieu"
+      ],
+      "mergedInto2025": "Cà Mau",
+      "districts": [
+        {
+          "name": "Bạc Liêu",
+          "vieclam24hId": 38
+        },
+        {
+          "name": "Đông Hải",
+          "vieclam24hId": 43
+        },
+        {
+          "name": "Giá Rai",
+          "vieclam24hId": 42
+        },
+        {
+          "name": "Hòa Bình",
+          "vieclam24hId": 44
+        },
+        {
+          "name": "Hồng Dân",
+          "vieclam24hId": 39
+        },
+        {
+          "name": "Phước Long",
+          "vieclam24hId": 40
+        },
+        {
+          "name": "Vĩnh Lợi",
+          "vieclam24hId": 41
+        }
+      ]
+    },
+    {
+      "name": "Bắc Ninh",
+      "vieclam24hId": 90,
+      "groupNameAliases": [
+        "bac ninh"
+      ],
+      "districts": [
+        {
+          "name": "Bắc Ninh",
+          "vieclam24hId": 45
+        },
+        {
+          "name": "Gia Bình",
+          "vieclam24hId": 51
+        },
+        {
+          "name": "Lương Tài",
+          "vieclam24hId": 52
+        },
+        {
+          "name": "Quế Võ",
+          "vieclam24hId": 48
+        },
+        {
+          "name": "Thuận Thành",
+          "vieclam24hId": 50
+        },
+        {
+          "name": "Tiên Du",
+          "vieclam24hId": 49
+        },
+        {
+          "name": "Từ Sơn",
+          "vieclam24hId": 46
+        },
+        {
+          "name": "Yên Phong",
+          "vieclam24hId": 47
+        }
+      ]
+    },
+    {
+      "name": "Bến Tre",
+      "vieclam24hId": 125,
+      "groupNameAliases": [
+        "ben tre"
+      ],
+      "mergedInto2025": "Vĩnh Long",
+      "districts": [
+        {
+          "name": "Ba Tri",
+          "vieclam24hId": 59
+        },
+        {
+          "name": "Bến Tre",
+          "vieclam24hId": 53
+        },
+        {
+          "name": "Bình Đại",
+          "vieclam24hId": 58
+        },
+        {
+          "name": "Châu Thành",
+          "vieclam24hId": 54
+        },
+        {
+          "name": "Chợ Lách",
+          "vieclam24hId": 55
+        },
+        {
+          "name": "Giồng Trôm",
+          "vieclam24hId": 57
+        },
+        {
+          "name": "Mỏ Cày",
+          "vieclam24hId": 56
+        },
+        {
+          "name": "Thạnh Phú",
+          "vieclam24hId": 60
+        }
+      ]
+    },
+    {
+      "name": "Bình Dương",
+      "vieclam24hId": 119,
+      "groupNameAliases": [
+        "binh duong",
+        "di an",
+        "thuan an",
+        "thu dau mot",
+        "ben cat",
+        "tan uyen"
+      ],
+      "mergedInto2025": "TP.HCM",
+      "districts": [
+        {
+          "name": "Bắc Tân Uyên",
+          "vieclam24hId": 100000002
+        },
+        {
+          "name": "Bàu Bàng",
+          "vieclam24hId": 100000000
+        },
+        {
+          "name": "Bến Cát",
+          "vieclam24hId": 74
+        },
+        {
+          "name": "Dầu Tiếng",
+          "vieclam24hId": 73
+        },
+        {
+          "name": "Dĩ An",
+          "vieclam24hId": 77
+        },
+        {
+          "name": "Phú Giáo",
+          "vieclam24hId": 75
+        },
+        {
+          "name": "Tân Uyên",
+          "vieclam24hId": 76
+        },
+        {
+          "name": "Thủ Dầu Một",
+          "vieclam24hId": 72
+        },
+        {
+          "name": "Thuận An",
+          "vieclam24hId": 78
+        }
+      ]
+    },
+    {
+      "name": "Bình Phước",
+      "vieclam24hId": 117,
+      "groupNameAliases": [
+        "binh phuoc",
+        "dong xoai"
+      ],
+      "mergedInto2025": "Đồng Nai",
+      "districts": [
+        {
+          "name": "Bình Long",
+          "vieclam24hId": 81
+        },
+        {
+          "name": "Bù Đăng",
+          "vieclam24hId": 87
+        },
+        {
+          "name": "Bù Đốp",
+          "vieclam24hId": 84
+        },
+        {
+          "name": "Bù Gia Mập",
+          "vieclam24hId": 82
+        },
+        {
+          "name": "Chơn Thành",
+          "vieclam24hId": 88
+        },
+        {
+          "name": "Đồng Phú",
+          "vieclam24hId": 86
+        },
+        {
+          "name": "Đồng Xoài",
+          "vieclam24hId": 79
+        },
+        {
+          "name": "Hớn Quản",
+          "vieclam24hId": 85
+        },
+        {
+          "name": "Lộc Ninh",
+          "vieclam24hId": 83
+        },
+        {
+          "name": "Phú Riềng",
+          "vieclam24hId": 100000001
+        },
+        {
+          "name": "Phước Long",
+          "vieclam24hId": 80
+        }
+      ]
+    },
+    {
+      "name": "Bình Thuận",
+      "vieclam24hId": 111,
+      "groupNameAliases": [
+        "binh thuan",
+        "phan thiet",
+        "mui ne"
+      ],
+      "mergedInto2025": "Lâm Đồng",
+      "districts": [
+        {
+          "name": "Bắc Bình",
+          "vieclam24hId": 92
+        },
+        {
+          "name": "Đức Linh",
+          "vieclam24hId": 96
+        },
+        {
+          "name": "Hàm Tân",
+          "vieclam24hId": 97
+        },
+        {
+          "name": "Hàm Thuận Bắc",
+          "vieclam24hId": 93
+        },
+        {
+          "name": "Hàm Thuận Nam",
+          "vieclam24hId": 94
+        },
+        {
+          "name": "La Gi",
+          "vieclam24hId": 90
+        },
+        {
+          "name": "Phan Thiết",
+          "vieclam24hId": 89
+        },
+        {
+          "name": "Phú Quý",
+          "vieclam24hId": 98
+        },
+        {
+          "name": "Tánh Linh",
+          "vieclam24hId": 95
+        },
+        {
+          "name": "Tuy Phong",
+          "vieclam24hId": 91
+        }
+      ]
+    },
+    {
+      "name": "Bình Định",
+      "vieclam24hId": 107,
+      "groupNameAliases": [
+        "binh dinh",
+        "quy nhon"
+      ],
+      "mergedInto2025": "Gia Lai",
+      "districts": [
+        {
+          "name": "An Lão",
+          "vieclam24hId": 62
+        },
+        {
+          "name": "An Nhơn",
+          "vieclam24hId": 69
+        },
+        {
+          "name": "Hoài Ân",
+          "vieclam24hId": 64
+        },
+        {
+          "name": "Hoài Nhơn",
+          "vieclam24hId": 63
+        },
+        {
+          "name": "Phù Cát",
+          "vieclam24hId": 68
+        },
+        {
+          "name": "Phù Mỹ",
+          "vieclam24hId": 65
+        },
+        {
+          "name": "Quy Nhơn",
+          "vieclam24hId": 61
+        },
+        {
+          "name": "Tây Sơn",
+          "vieclam24hId": 67
+        },
+        {
+          "name": "Tuy Phước",
+          "vieclam24hId": 70
+        },
+        {
+          "name": "Vân Canh",
+          "vieclam24hId": 71
+        },
+        {
+          "name": "Vĩnh Thạnh",
+          "vieclam24hId": 66
+        }
+      ]
+    },
+    {
+      "name": "Cà Mau",
+      "vieclam24hId": 135,
+      "groupNameAliases": [
+        "ca mau"
+      ],
+      "districts": [
+        {
+          "name": "Cà Mau",
+          "vieclam24hId": 99
+        },
+        {
+          "name": "Cái Nước",
+          "vieclam24hId": 103
+        },
+        {
+          "name": "Đầm Dơi",
+          "vieclam24hId": 104
+        },
+        {
+          "name": "Năm Căn",
+          "vieclam24hId": 105
+        },
+        {
+          "name": "Ngọc Hiển",
+          "vieclam24hId": 107
+        },
+        {
+          "name": "Phú Tân",
+          "vieclam24hId": 106
+        },
+        {
+          "name": "Thới Bình",
+          "vieclam24hId": 101
+        },
+        {
+          "name": "Trần Văn Thời",
+          "vieclam24hId": 102
+        },
+        {
+          "name": "U Minh",
+          "vieclam24hId": 100
+        }
+      ]
+    },
+    {
+      "name": "Cần Thơ",
+      "vieclam24hId": 131,
+      "groupNameAliases": [
+        "can tho",
+        "cantho"
+      ],
+      "districts": [
+        {
+          "name": "Bình Thủy",
+          "vieclam24hId": 110
+        },
+        {
+          "name": "Cái Răng",
+          "vieclam24hId": 111
+        },
+        {
+          "name": "Cờ Đỏ",
+          "vieclam24hId": 114
+        },
+        {
+          "name": "Ninh Kiều",
+          "vieclam24hId": 108
+        },
+        {
+          "name": "Ô Môn",
+          "vieclam24hId": 109
+        },
+        {
+          "name": "Phong Điền",
+          "vieclam24hId": 115
+        },
+        {
+          "name": "Thới Lai",
+          "vieclam24hId": 116
+        },
+        {
+          "name": "Thốt Nốt",
+          "vieclam24hId": 112
+        },
+        {
+          "name": "Vĩnh Thạnh",
+          "vieclam24hId": 113
+        }
+      ]
+    },
+    {
+      "name": "Cao Bằng",
+      "vieclam24hId": 75,
+      "groupNameAliases": [
+        "cao bang"
+      ],
+      "districts": [
+        {
+          "name": "Bảo Lạc",
+          "vieclam24hId": 119
+        },
+        {
+          "name": "Bảo Lâm",
+          "vieclam24hId": 118
+        },
+        {
+          "name": "Cao Bằng",
+          "vieclam24hId": 117
+        },
+        {
+          "name": "Hạ Lang",
+          "vieclam24hId": 124
+        },
+        {
+          "name": "Hà Quảng",
+          "vieclam24hId": 121
+        },
+        {
+          "name": "Hòa An",
+          "vieclam24hId": 127
+        },
+        {
+          "name": "Nguyên Bình",
+          "vieclam24hId": 128
+        },
+        {
+          "name": "Phục Hòa",
+          "vieclam24hId": 126
+        },
+        {
+          "name": "Quảng Uyên",
+          "vieclam24hId": 125
+        },
+        {
+          "name": "Thạch An",
+          "vieclam24hId": 129
+        },
+        {
+          "name": "Thông Nông",
+          "vieclam24hId": 120
+        },
+        {
+          "name": "Trà Lĩnh",
+          "vieclam24hId": 122
+        },
+        {
+          "name": "Trùng Khánh",
+          "vieclam24hId": 123
+        }
+      ]
+    },
+    {
+      "name": "Gia Lai",
+      "vieclam24hId": 113,
+      "groupNameAliases": [
+        "gia lai",
+        "pleiku"
+      ],
+      "districts": [
+        {
+          "name": "An Khê",
+          "vieclam24hId": 199
+        },
+        {
+          "name": "Ayun Pa",
+          "vieclam24hId": 200
+        },
+        {
+          "name": "Chư Păh",
+          "vieclam24hId": 203
+        },
+        {
+          "name": "Chư Prông",
+          "vieclam24hId": 208
+        },
+        {
+          "name": "Chư Pưh",
+          "vieclam24hId": 214
+        },
+        {
+          "name": "Chư Sê",
+          "vieclam24hId": 209
+        },
+        {
+          "name": "Đak Đoa",
+          "vieclam24hId": 202
+        },
+        {
+          "name": "Đak Pơ",
+          "vieclam24hId": 210
+        },
+        {
+          "name": "Đức Cơ",
+          "vieclam24hId": 207
+        },
+        {
+          "name": "Ia Grai",
+          "vieclam24hId": 204
+        },
+        {
+          "name": "Ia Pa",
+          "vieclam24hId": 211
+        },
+        {
+          "name": "Kbang",
+          "vieclam24hId": 201
+        },
+        {
+          "name": "Kông Chro",
+          "vieclam24hId": 206
+        },
+        {
+          "name": "Krông Pa",
+          "vieclam24hId": 212
+        },
+        {
+          "name": "Mang Yang",
+          "vieclam24hId": 205
+        },
+        {
+          "name": "Phú Thiện",
+          "vieclam24hId": 213
+        },
+        {
+          "name": "Pleiku",
+          "vieclam24hId": 198
+        }
+      ]
+    },
+    {
+      "name": "Hà Giang",
+      "vieclam24hId": 74,
+      "groupNameAliases": [
+        "ha giang"
+      ],
+      "mergedInto2025": "Tuyên Quang",
+      "districts": [
+        {
+          "name": "Bắc Mê",
+          "vieclam24hId": 221
+        },
+        {
+          "name": "Bắc Quang",
+          "vieclam24hId": 224
+        },
+        {
+          "name": "Đồng Văn",
+          "vieclam24hId": 216
+        },
+        {
+          "name": "Hà Giang",
+          "vieclam24hId": 215
+        },
+        {
+          "name": "Hoàng Su Phì",
+          "vieclam24hId": 222
+        },
+        {
+          "name": "Mèo Vạc",
+          "vieclam24hId": 217
+        },
+        {
+          "name": "Quản Bạ",
+          "vieclam24hId": 219
+        },
+        {
+          "name": "Quang Bình",
+          "vieclam24hId": 225
+        },
+        {
+          "name": "Vị Xuyên",
+          "vieclam24hId": 220
+        },
+        {
+          "name": "Xín Mần",
+          "vieclam24hId": 223
+        },
+        {
+          "name": "Yên Minh",
+          "vieclam24hId": 218
+        }
+      ]
+    },
+    {
+      "name": "Hà Nam",
+      "vieclam24hId": 95,
+      "groupNameAliases": [
+        "ha nam"
+      ],
+      "mergedInto2025": "Ninh Bình",
+      "districts": [
+        {
+          "name": "Bình Lục",
+          "vieclam24hId": 230
+        },
+        {
+          "name": "Duy Tiên",
+          "vieclam24hId": 227
+        },
+        {
+          "name": "Kim Bảng",
+          "vieclam24hId": 228
+        },
+        {
+          "name": "Lý Nhân",
+          "vieclam24hId": 231
+        },
+        {
+          "name": "Phủ Lý",
+          "vieclam24hId": 226
+        },
+        {
+          "name": "Thanh Liêm",
+          "vieclam24hId": 229
+        }
+      ]
+    },
+    {
+      "name": "Hà Tĩnh",
+      "vieclam24hId": 100,
+      "groupNameAliases": [
+        "ha tinh"
+      ],
+      "districts": [
+        {
+          "name": "Cẩm Xuyên",
+          "vieclam24hId": 271
+        },
+        {
+          "name": "Can Lộc",
+          "vieclam24hId": 268
+        },
+        {
+          "name": "Đức Thọ",
+          "vieclam24hId": 265
+        },
+        {
+          "name": "Hà Tĩnh",
+          "vieclam24hId": 262
+        },
+        {
+          "name": "Hồng Lĩnh",
+          "vieclam24hId": 263
+        },
+        {
+          "name": "Hương Khê",
+          "vieclam24hId": 269
+        },
+        {
+          "name": "Hương Sơn",
+          "vieclam24hId": 264
+        },
+        {
+          "name": "Kỳ Anh",
+          "vieclam24hId": 272
+        },
+        {
+          "name": "Lộc Hà",
+          "vieclam24hId": 273
+        },
+        {
+          "name": "Nghi Xuân",
+          "vieclam24hId": 267
+        },
+        {
+          "name": "Thạch Hà",
+          "vieclam24hId": 270
+        },
+        {
+          "name": "Vũ Quang",
+          "vieclam24hId": 266
+        }
+      ]
+    },
+    {
+      "name": "Hải Dương",
+      "vieclam24hId": 91,
+      "groupNameAliases": [
+        "hai duong"
+      ],
+      "mergedInto2025": "Hải Phòng",
+      "districts": [
+        {
+          "name": "Bình Giang",
+          "vieclam24hId": 281
+        },
+        {
+          "name": "Cẩm Giàng",
+          "vieclam24hId": 280
+        },
+        {
+          "name": "Chí Linh",
+          "vieclam24hId": 275
+        },
+        {
+          "name": "Gia Lộc",
+          "vieclam24hId": 282
+        },
+        {
+          "name": "Hải Dương",
+          "vieclam24hId": 274
+        },
+        {
+          "name": "Kim Thành",
+          "vieclam24hId": 278
+        },
+        {
+          "name": "Kinh Môn",
+          "vieclam24hId": 277
+        },
+        {
+          "name": "Nam Sách",
+          "vieclam24hId": 276
+        },
+        {
+          "name": "Ninh Giang",
+          "vieclam24hId": 284
+        },
+        {
+          "name": "Thanh Hà",
+          "vieclam24hId": 279
+        },
+        {
+          "name": "Thanh Miện",
+          "vieclam24hId": 285
+        },
+        {
+          "name": "Tứ Kỳ",
+          "vieclam24hId": 283
+        }
+      ]
+    },
+    {
+      "name": "Hải Phòng",
+      "vieclam24hId": 92,
+      "groupNameAliases": [
+        "hai phong",
+        "haiphong"
+      ],
+      "districts": [
+        {
+          "name": "An Dương",
+          "vieclam24hId": 294
+        },
+        {
+          "name": "An Lão",
+          "vieclam24hId": 295
+        },
+        {
+          "name": "Bạch Long Vĩ",
+          "vieclam24hId": 300
+        },
+        {
+          "name": "Cát Hải",
+          "vieclam24hId": 299
+        },
+        {
+          "name": "Dương Kinh",
+          "vieclam24hId": 292
+        },
+        {
+          "name": "Đồ Sơn",
+          "vieclam24hId": 291
+        },
+        {
+          "name": "Hải An",
+          "vieclam24hId": 289
+        },
+        {
+          "name": "Hồng Bàng",
+          "vieclam24hId": 286
+        },
+        {
+          "name": "Kiến An",
+          "vieclam24hId": 290
+        },
+        {
+          "name": "Kiến Thụy",
+          "vieclam24hId": 296
+        },
+        {
+          "name": "Lê Chân",
+          "vieclam24hId": 288
+        },
+        {
+          "name": "Ngô Quyền",
+          "vieclam24hId": 287
+        },
+        {
+          "name": "Thủy Nguyên",
+          "vieclam24hId": 293
+        },
+        {
+          "name": "Tiên Lãng",
+          "vieclam24hId": 297
+        },
+        {
+          "name": "Vĩnh Bảo",
+          "vieclam24hId": 298
+        }
+      ]
+    },
+    {
+      "name": "Hậu Giang",
+      "vieclam24hId": 132,
+      "groupNameAliases": [
+        "hau giang"
+      ],
+      "mergedInto2025": "Cần Thơ",
+      "districts": [
+        {
+          "name": "Châu Thành",
+          "vieclam24hId": 304
+        },
+        {
+          "name": "Châu Thành A",
+          "vieclam24hId": 303
+        },
+        {
+          "name": "Long Mỹ",
+          "vieclam24hId": 307
+        },
+        {
+          "name": "Ngã Bảy",
+          "vieclam24hId": 302
+        },
+        {
+          "name": "Phụng Hiệp",
+          "vieclam24hId": 305
+        },
+        {
+          "name": "Vị Thanh",
+          "vieclam24hId": 301
+        },
+        {
+          "name": "Vị Thủy",
+          "vieclam24hId": 306
+        }
+      ]
+    },
+    {
+      "name": "Hòa Bình",
+      "vieclam24hId": 83,
+      "groupNameAliases": [
+        "hoa binh"
+      ],
+      "mergedInto2025": "Phú Thọ",
+      "districts": [
+        {
+          "name": "Cao Phong",
+          "vieclam24hId": 337
+        },
+        {
+          "name": "Đà Bắc",
+          "vieclam24hId": 333
+        },
+        {
+          "name": "Hòa Bình",
+          "vieclam24hId": 332
+        },
+        {
+          "name": "Kim Bôi",
+          "vieclam24hId": 336
+        },
+        {
+          "name": "Kỳ Sơn",
+          "vieclam24hId": 334
+        },
+        {
+          "name": "Lạc Sơn",
+          "vieclam24hId": 340
+        },
+        {
+          "name": "Lạc Thủy",
+          "vieclam24hId": 342
+        },
+        {
+          "name": "Lương Sơn",
+          "vieclam24hId": 335
+        },
+        {
+          "name": "Mai Châu",
+          "vieclam24hId": 339
+        },
+        {
+          "name": "Tân Lạc",
+          "vieclam24hId": 338
+        },
+        {
+          "name": "Yên Thủy",
+          "vieclam24hId": 341
+        }
+      ]
+    },
+    {
+      "name": "Hưng Yên",
+      "vieclam24hId": 93,
+      "groupNameAliases": [
+        "hung yen"
+      ],
+      "districts": [
+        {
+          "name": "Ân Thi",
+          "vieclam24hId": 348
+        },
+        {
+          "name": "Hưng Yên",
+          "vieclam24hId": 343
+        },
+        {
+          "name": "Khoái Châu",
+          "vieclam24hId": 349
+        },
+        {
+          "name": "Kim Động",
+          "vieclam24hId": 350
+        },
+        {
+          "name": "Mỹ Hào",
+          "vieclam24hId": 347
+        },
+        {
+          "name": "Phù Cừ",
+          "vieclam24hId": 352
+        },
+        {
+          "name": "Tiên Lữ",
+          "vieclam24hId": 351
+        },
+        {
+          "name": "Văn Giang",
+          "vieclam24hId": 345
+        },
+        {
+          "name": "Văn Lâm",
+          "vieclam24hId": 344
+        },
+        {
+          "name": "Yên Mỹ",
+          "vieclam24hId": 346
+        }
+      ]
+    },
+    {
+      "name": "Khánh Hòa",
+      "vieclam24hId": 109,
+      "groupNameAliases": [
+        "khanh hoa",
+        "nha trang",
+        "cam ranh"
+      ],
+      "districts": [
+        {
+          "name": "Cam Lâm",
+          "vieclam24hId": 355
+        },
+        {
+          "name": "Cam Ranh",
+          "vieclam24hId": 354
+        },
+        {
+          "name": "Diên Khánh",
+          "vieclam24hId": 359
+        },
+        {
+          "name": "Khánh Sơn",
+          "vieclam24hId": 360
+        },
+        {
+          "name": "Khánh Vĩnh",
+          "vieclam24hId": 358
+        },
+        {
+          "name": "Nha Trang",
+          "vieclam24hId": 353
+        },
+        {
+          "name": "Ninh Hòa",
+          "vieclam24hId": 357
+        },
+        {
+          "name": "Trường Sa",
+          "vieclam24hId": 361
+        },
+        {
+          "name": "Vạn Ninh",
+          "vieclam24hId": 356
+        }
+      ]
+    },
+    {
+      "name": "Kiên Giang",
+      "vieclam24hId": 130,
+      "groupNameAliases": [
+        "kien giang",
+        "rach gia",
+        "phu quoc"
+      ],
+      "mergedInto2025": "An Giang",
+      "districts": [
+        {
+          "name": "An Biên",
+          "vieclam24hId": 370
+        },
+        {
+          "name": "An Minh",
+          "vieclam24hId": 371
+        },
+        {
+          "name": "Châu Thành",
+          "vieclam24hId": 367
+        },
+        {
+          "name": "Giang Thành",
+          "vieclam24hId": 376
+        },
+        {
+          "name": "Giồng Riềng",
+          "vieclam24hId": 368
+        },
+        {
+          "name": "Gò Quao",
+          "vieclam24hId": 369
+        },
+        {
+          "name": "Hà Tiên",
+          "vieclam24hId": 363
+        },
+        {
+          "name": "Hòn Đất",
+          "vieclam24hId": 365
+        },
+        {
+          "name": "Kiên Hải",
+          "vieclam24hId": 374
+        },
+        {
+          "name": "Kiên Lương",
+          "vieclam24hId": 364
+        },
+        {
+          "name": "Phú Quốc",
+          "vieclam24hId": 373
+        },
+        {
+          "name": "Rạch Giá",
+          "vieclam24hId": 362
+        },
+        {
+          "name": "Tân Hiệp",
+          "vieclam24hId": 366
+        },
+        {
+          "name": "U Minh Thượng",
+          "vieclam24hId": 375
+        },
+        {
+          "name": "Vĩnh Thuận",
+          "vieclam24hId": 372
+        }
+      ]
+    },
+    {
+      "name": "Kon Tum",
+      "vieclam24hId": 112,
+      "groupNameAliases": [
+        "kon tum",
+        "kontum"
+      ],
+      "mergedInto2025": "Quảng Ngãi",
+      "districts": [
+        {
+          "name": "Đak Glêi",
+          "vieclam24hId": 378
+        },
+        {
+          "name": "Đak Hà",
+          "vieclam24hId": 383
+        },
+        {
+          "name": "Đak Tô",
+          "vieclam24hId": 380
+        },
+        {
+          "name": "Kon Plông",
+          "vieclam24hId": 381
+        },
+        {
+          "name": "Kon Rẫy",
+          "vieclam24hId": 382
+        },
+        {
+          "name": "Kon Tum",
+          "vieclam24hId": 377
+        },
+        {
+          "name": "Ngọc Hồi",
+          "vieclam24hId": 379
+        },
+        {
+          "name": "Sa Thầy",
+          "vieclam24hId": 384
+        },
+        {
+          "name": "Tu Mơ Rông",
+          "vieclam24hId": 385
+        }
+      ]
+    },
+    {
+      "name": "Lai Châu",
+      "vieclam24hId": 80,
+      "groupNameAliases": [
+        "lai chau"
+      ],
+      "districts": [
+        {
+          "name": "Lai Châu",
+          "vieclam24hId": 386
+        },
+        {
+          "name": "Mường Tè",
+          "vieclam24hId": 388
+        },
+        {
+          "name": "Phong Thổ",
+          "vieclam24hId": 390
+        },
+        {
+          "name": "Sìn Hồ",
+          "vieclam24hId": 389
+        },
+        {
+          "name": "Tam Đường",
+          "vieclam24hId": 387
+        },
+        {
+          "name": "Tân Uyên",
+          "vieclam24hId": 392
+        },
+        {
+          "name": "Than Uyên",
+          "vieclam24hId": 391
+        }
+      ]
+    },
+    {
+      "name": "Lâm Đồng",
+      "vieclam24hId": 116,
+      "groupNameAliases": [
+        "lam dong",
+        "da lat",
+        "dalat",
+        "bao loc"
+      ],
+      "districts": [
+        {
+          "name": "Bảo Lâm",
+          "vieclam24hId": 401
+        },
+        {
+          "name": "Bảo Lộc",
+          "vieclam24hId": 394
+        },
+        {
+          "name": "Cát Tiên",
+          "vieclam24hId": 404
+        },
+        {
+          "name": "Di Linh",
+          "vieclam24hId": 400
+        },
+        {
+          "name": "Đạ Huoai",
+          "vieclam24hId": 402
+        },
+        {
+          "name": "Đà Lạt",
+          "vieclam24hId": 393
+        },
+        {
+          "name": "Đạ Tẻh",
+          "vieclam24hId": 403
+        },
+        {
+          "name": "Đam Rông",
+          "vieclam24hId": 395
+        },
+        {
+          "name": "Đơn Dương",
+          "vieclam24hId": 398
+        },
+        {
+          "name": "Đức Trọng",
+          "vieclam24hId": 399
+        },
+        {
+          "name": "Lạc Dương",
+          "vieclam24hId": 396
+        },
+        {
+          "name": "Lâm Hà",
+          "vieclam24hId": 397
+        }
+      ]
+    },
+    {
+      "name": "Lạng Sơn",
+      "vieclam24hId": 85,
+      "groupNameAliases": [
+        "lang son"
+      ],
+      "districts": [
+        {
+          "name": "Bắc Sơn",
+          "vieclam24hId": 411
+        },
+        {
+          "name": "Bình Gia",
+          "vieclam24hId": 407
+        },
+        {
+          "name": "Cao Lộc",
+          "vieclam24hId": 409
+        },
+        {
+          "name": "Chi Lăng",
+          "vieclam24hId": 413
+        },
+        {
+          "name": "Đình Lập",
+          "vieclam24hId": 415
+        },
+        {
+          "name": "Hữu Lũng",
+          "vieclam24hId": 412
+        },
+        {
+          "name": "Lạng Sơn",
+          "vieclam24hId": 405
+        },
+        {
+          "name": "Lộc Bình",
+          "vieclam24hId": 414
+        },
+        {
+          "name": "Tràng Định",
+          "vieclam24hId": 406
+        },
+        {
+          "name": "Văn Lãng",
+          "vieclam24hId": 408
+        },
+        {
+          "name": "Văn Quan",
+          "vieclam24hId": 410
+        }
+      ]
+    },
+    {
+      "name": "Lào Cai",
+      "vieclam24hId": 78,
+      "groupNameAliases": [
+        "lao cai",
+        "sapa",
+        "sa pa"
+      ],
+      "districts": [
+        {
+          "name": "Bắc Hà",
+          "vieclam24hId": 420
+        },
+        {
+          "name": "Bảo Thắng",
+          "vieclam24hId": 421
+        },
+        {
+          "name": "Bảo Yên",
+          "vieclam24hId": 422
+        },
+        {
+          "name": "Bát Xát",
+          "vieclam24hId": 417
+        },
+        {
+          "name": "Lào Cai",
+          "vieclam24hId": 416
+        },
+        {
+          "name": "Mường Khương",
+          "vieclam24hId": 418
+        },
+        {
+          "name": "Sa Pa",
+          "vieclam24hId": 423
+        },
+        {
+          "name": "Si Ma Cai",
+          "vieclam24hId": 419
+        },
+        {
+          "name": "Văn Bàn",
+          "vieclam24hId": 424
+        }
+      ]
+    },
+    {
+      "name": "Long An",
+      "vieclam24hId": 123,
+      "groupNameAliases": [
+        "long an"
+      ],
+      "mergedInto2025": "Tây Ninh",
+      "districts": [
+        {
+          "name": "Bến Lức",
+          "vieclam24hId": 433
+        },
+        {
+          "name": "Cần Đước",
+          "vieclam24hId": 436
+        },
+        {
+          "name": "Cần Giuộc",
+          "vieclam24hId": 437
+        },
+        {
+          "name": "Châu Thành",
+          "vieclam24hId": 438
+        },
+        {
+          "name": "Đức Hòa",
+          "vieclam24hId": 432
+        },
+        {
+          "name": "Đức Huệ",
+          "vieclam24hId": 431
+        },
+        {
+          "name": "Mộc Hóa",
+          "vieclam24hId": 428
+        },
+        {
+          "name": "Tân An",
+          "vieclam24hId": 425
+        },
+        {
+          "name": "Tân Hưng",
+          "vieclam24hId": 426
+        },
+        {
+          "name": "Tân Thạnh",
+          "vieclam24hId": 429
+        },
+        {
+          "name": "Tân Trụ",
+          "vieclam24hId": 435
+        },
+        {
+          "name": "Thạnh Hóa",
+          "vieclam24hId": 430
+        },
+        {
+          "name": "Thủ Thừa",
+          "vieclam24hId": 434
+        },
+        {
+          "name": "Vĩnh Hưng",
+          "vieclam24hId": 427
+        }
+      ]
+    },
+    {
+      "name": "Nam Định",
+      "vieclam24hId": 96,
+      "groupNameAliases": [
+        "nam dinh"
+      ],
+      "mergedInto2025": "Ninh Bình",
+      "districts": [
+        {
+          "name": "Giao Thủy",
+          "vieclam24hId": 447
+        },
+        {
+          "name": "Hải Hậu",
+          "vieclam24hId": 448
+        },
+        {
+          "name": "Mỹ Lộc",
+          "vieclam24hId": 440
+        },
+        {
+          "name": "Nam Định",
+          "vieclam24hId": 439
+        },
+        {
+          "name": "Nam Trực",
+          "vieclam24hId": 444
+        },
+        {
+          "name": "Nghĩa Hưng",
+          "vieclam24hId": 443
+        },
+        {
+          "name": "Trực Ninh",
+          "vieclam24hId": 445
+        },
+        {
+          "name": "Vụ Bản",
+          "vieclam24hId": 441
+        },
+        {
+          "name": "Xuân Trường",
+          "vieclam24hId": 446
+        },
+        {
+          "name": "Ý Yên",
+          "vieclam24hId": 442
+        }
+      ]
+    },
+    {
+      "name": "Nghệ An",
+      "vieclam24hId": 99,
+      "groupNameAliases": [
+        "nghe an",
+        "vinh"
+      ],
+      "districts": [
+        {
+          "name": "Anh Sơn",
+          "vieclam24hId": 461
+        },
+        {
+          "name": "Con Cuông",
+          "vieclam24hId": 459
+        },
+        {
+          "name": "Cửa Lò",
+          "vieclam24hId": 450
+        },
+        {
+          "name": "Diễn Châu",
+          "vieclam24hId": 462
+        },
+        {
+          "name": "Đô Lương",
+          "vieclam24hId": 464
+        },
+        {
+          "name": "Hưng Nguyên",
+          "vieclam24hId": 468
+        },
+        {
+          "name": "Kỳ Sơn",
+          "vieclam24hId": 454
+        },
+        {
+          "name": "Nam Đàn",
+          "vieclam24hId": 467
+        },
+        {
+          "name": "Nghi Lộc",
+          "vieclam24hId": 466
+        },
+        {
+          "name": "Nghĩa Đàn",
+          "vieclam24hId": 456
+        },
+        {
+          "name": "Quế Phong",
+          "vieclam24hId": 452
+        },
+        {
+          "name": "Quỳ Châu",
+          "vieclam24hId": 453
+        },
+        {
+          "name": "Quỳ Hợp",
+          "vieclam24hId": 457
+        },
+        {
+          "name": "Quỳnh Lưu",
+          "vieclam24hId": 458
+        },
+        {
+          "name": "Tân Kỳ",
+          "vieclam24hId": 460
+        },
+        {
+          "name": "Thái Hòa",
+          "vieclam24hId": 451
+        },
+        {
+          "name": "Thanh Chương",
+          "vieclam24hId": 465
+        },
+        {
+          "name": "Tương Dương",
+          "vieclam24hId": 455
+        },
+        {
+          "name": "Vinh",
+          "vieclam24hId": 449
+        },
+        {
+          "name": "Yên Thành",
+          "vieclam24hId": 463
+        }
+      ]
+    },
+    {
+      "name": "Ninh Bình",
+      "vieclam24hId": 97,
+      "groupNameAliases": [
+        "ninh binh"
+      ],
+      "districts": [
+        {
+          "name": "Gia Viễn",
+          "vieclam24hId": 472
+        },
+        {
+          "name": "Hoa Lư",
+          "vieclam24hId": 473
+        },
+        {
+          "name": "Kim Sơn",
+          "vieclam24hId": 475
+        },
+        {
+          "name": "Nho Quan",
+          "vieclam24hId": 471
+        },
+        {
+          "name": "Ninh Bình",
+          "vieclam24hId": 469
+        },
+        {
+          "name": "Tam Điệp",
+          "vieclam24hId": 470
+        },
+        {
+          "name": "Yên Khánh",
+          "vieclam24hId": 474
+        },
+        {
+          "name": "Yên Mô",
+          "vieclam24hId": 476
+        }
+      ]
+    },
+    {
+      "name": "Ninh Thuận",
+      "vieclam24hId": 110,
+      "groupNameAliases": [
+        "ninh thuan",
+        "phan rang"
+      ],
+      "mergedInto2025": "Khánh Hòa",
+      "districts": [
+        {
+          "name": "Bác Ái",
+          "vieclam24hId": 478
+        },
+        {
+          "name": "Ninh Hải",
+          "vieclam24hId": 480
+        },
+        {
+          "name": "Ninh Phước",
+          "vieclam24hId": 481
+        },
+        {
+          "name": "Ninh Sơn",
+          "vieclam24hId": 479
+        },
+        {
+          "name": "Phan Rang",
+          "vieclam24hId": 477
+        },
+        {
+          "name": "Thuận Bắc",
+          "vieclam24hId": 482
+        },
+        {
+          "name": "Thuận Nam",
+          "vieclam24hId": 483
+        }
+      ]
+    },
+    {
+      "name": "Nước ngoài",
+      "vieclam24hId": 140,
+      "districts": []
+    },
+    {
+      "name": "Phú Thọ",
+      "vieclam24hId": 88,
+      "groupNameAliases": [
+        "phu tho",
+        "viet tri"
+      ],
+      "districts": [
+        {
+          "name": "Cẩm Khê",
+          "vieclam24hId": 491
+        },
+        {
+          "name": "Đoan Hùng",
+          "vieclam24hId": 486
+        },
+        {
+          "name": "Hạ Hòa",
+          "vieclam24hId": 487
+        },
+        {
+          "name": "Lâm Thao",
+          "vieclam24hId": 493
+        },
+        {
+          "name": "Phù Ninh",
+          "vieclam24hId": 489
+        },
+        {
+          "name": "Phú Thọ",
+          "vieclam24hId": 485
+        },
+        {
+          "name": "Tam Nông",
+          "vieclam24hId": 492
+        },
+        {
+          "name": "Tân Sơn",
+          "vieclam24hId": 496
+        },
+        {
+          "name": "Thanh Ba",
+          "vieclam24hId": 488
+        },
+        {
+          "name": "Thanh Sơn",
+          "vieclam24hId": 494
+        },
+        {
+          "name": "Thanh Thủy",
+          "vieclam24hId": 495
+        },
+        {
+          "name": "Việt Trì",
+          "vieclam24hId": 484
+        },
+        {
+          "name": "Yên Lập",
+          "vieclam24hId": 490
+        }
+      ]
+    },
+    {
+      "name": "Phú Yên",
+      "vieclam24hId": 108,
+      "groupNameAliases": [
+        "phu yen",
+        "tuy hoa"
+      ],
+      "mergedInto2025": "Đắk Lắk",
+      "districts": [
+        {
+          "name": "Đông Hòa",
+          "vieclam24hId": 505
+        },
+        {
+          "name": "Đồng Xuân",
+          "vieclam24hId": 499
+        },
+        {
+          "name": "Phú Hòa",
+          "vieclam24hId": 504
+        },
+        {
+          "name": "Sơn Hòa",
+          "vieclam24hId": 501
+        },
+        {
+          "name": "Sông Cầu",
+          "vieclam24hId": 498
+        },
+        {
+          "name": "Sông Hinh",
+          "vieclam24hId": 502
+        },
+        {
+          "name": "Tây Hòa",
+          "vieclam24hId": 503
+        },
+        {
+          "name": "Tuy An",
+          "vieclam24hId": 500
+        },
+        {
+          "name": "Tuy Hòa",
+          "vieclam24hId": 497
+        }
+      ]
+    },
+    {
+      "name": "Quảng Bình",
+      "vieclam24hId": 101,
+      "groupNameAliases": [
+        "quang binh",
+        "dong hoi"
+      ],
+      "mergedInto2025": "Quảng Trị",
+      "districts": [
+        {
+          "name": "Ba Đồn",
+          "vieclam24hId": 100000003
+        },
+        {
+          "name": "Bố Trạch",
+          "vieclam24hId": 510
+        },
+        {
+          "name": "Đồng Hới",
+          "vieclam24hId": 506
+        },
+        {
+          "name": "Lệ Thủy",
+          "vieclam24hId": 512
+        },
+        {
+          "name": "Minh Hóa",
+          "vieclam24hId": 507
+        },
+        {
+          "name": "Quảng Ninh",
+          "vieclam24hId": 511
+        },
+        {
+          "name": "Quảng Trạch",
+          "vieclam24hId": 509
+        },
+        {
+          "name": "Tuyên Hóa",
+          "vieclam24hId": 508
+        }
+      ]
+    },
+    {
+      "name": "Quảng Nam",
+      "vieclam24hId": 105,
+      "groupNameAliases": [
+        "quang nam",
+        "hoi an",
+        "tam ky"
+      ],
+      "mergedInto2025": "Đà Nẵng",
+      "districts": [
+        {
+          "name": "Bắc Trà My",
+          "vieclam24hId": 526
+        },
+        {
+          "name": "Duy Xuyên",
+          "vieclam24hId": 519
+        },
+        {
+          "name": "Đại Lộc",
+          "vieclam24hId": 517
+        },
+        {
+          "name": "Điện Bàn",
+          "vieclam24hId": 518
+        },
+        {
+          "name": "Đông Giang",
+          "vieclam24hId": 516
+        },
+        {
+          "name": "Hiệp Đức",
+          "vieclam24hId": 523
+        },
+        {
+          "name": "Hội An",
+          "vieclam24hId": 514
+        },
+        {
+          "name": "Nam Giang",
+          "vieclam24hId": 521
+        },
+        {
+          "name": "Nam Trà My",
+          "vieclam24hId": 527
+        },
+        {
+          "name": "Nông Sơn",
+          "vieclam24hId": 530
+        },
+        {
+          "name": "Núi Thành",
+          "vieclam24hId": 528
+        },
+        {
+          "name": "Phú Ninh",
+          "vieclam24hId": 529
+        },
+        {
+          "name": "Phước Sơn",
+          "vieclam24hId": 522
+        },
+        {
+          "name": "Quế Sơn",
+          "vieclam24hId": 520
+        },
+        {
+          "name": "Tam Kỳ",
+          "vieclam24hId": 513
+        },
+        {
+          "name": "Tây Giang",
+          "vieclam24hId": 515
+        },
+        {
+          "name": "Thăng Bình",
+          "vieclam24hId": 524
+        },
+        {
+          "name": "Tiên Phước",
+          "vieclam24hId": 525
+        }
+      ]
+    },
+    {
+      "name": "Quảng Ngãi",
+      "vieclam24hId": 106,
+      "groupNameAliases": [
+        "quang ngai"
+      ],
+      "districts": [
+        {
+          "name": "Ba Tơ",
+          "vieclam24hId": 543
+        },
+        {
+          "name": "Bình Sơn",
+          "vieclam24hId": 532
+        },
+        {
+          "name": "Đức Phổ",
+          "vieclam24hId": 542
+        },
+        {
+          "name": "Lý Sơn",
+          "vieclam24hId": 544
+        },
+        {
+          "name": "Minh Long",
+          "vieclam24hId": 539
+        },
+        {
+          "name": "Mộ Đức",
+          "vieclam24hId": 541
+        },
+        {
+          "name": "Nghĩa Hành",
+          "vieclam24hId": 540
+        },
+        {
+          "name": "Quảng Ngãi",
+          "vieclam24hId": 531
+        },
+        {
+          "name": "Sơn Hà",
+          "vieclam24hId": 537
+        },
+        {
+          "name": "Sơn Tây",
+          "vieclam24hId": 538
+        },
+        {
+          "name": "Sơn Tịnh",
+          "vieclam24hId": 535
+        },
+        {
+          "name": "Tây Trà",
+          "vieclam24hId": 534
+        },
+        {
+          "name": "Trà Bồng",
+          "vieclam24hId": 533
+        },
+        {
+          "name": "Tư Nghĩa",
+          "vieclam24hId": 536
+        }
+      ]
+    },
+    {
+      "name": "Quảng Ninh",
+      "vieclam24hId": 86,
+      "groupNameAliases": [
+        "quang ninh",
+        "ha long",
+        "mong cai"
+      ],
+      "districts": [
+        {
+          "name": "Ba Chẽ",
+          "vieclam24hId": 553
+        },
+        {
+          "name": "Bình Liêu",
+          "vieclam24hId": 549
+        },
+        {
+          "name": "Cẩm Phả",
+          "vieclam24hId": 547
+        },
+        {
+          "name": "Cô Tô",
+          "vieclam24hId": 558
+        },
+        {
+          "name": "Đầm Hà",
+          "vieclam24hId": 551
+        },
+        {
+          "name": "Đông Triều",
+          "vieclam24hId": 556
+        },
+        {
+          "name": "Hạ Long",
+          "vieclam24hId": 545
+        },
+        {
+          "name": "Hải Hà",
+          "vieclam24hId": 552
+        },
+        {
+          "name": "Hoành Bồ",
+          "vieclam24hId": 555
+        },
+        {
+          "name": "Móng Cái",
+          "vieclam24hId": 546
+        },
+        {
+          "name": "Quảng Yên",
+          "vieclam24hId": 559
+        },
+        {
+          "name": "Tiên Yên",
+          "vieclam24hId": 550
+        },
+        {
+          "name": "Uông Bí",
+          "vieclam24hId": 548
+        },
+        {
+          "name": "Vân Đồn",
+          "vieclam24hId": 554
+        },
+        {
+          "name": "Yên Hưng",
+          "vieclam24hId": 557
+        }
+      ]
+    },
+    {
+      "name": "Quảng Trị",
+      "vieclam24hId": 102,
+      "groupNameAliases": [
+        "quang tri"
+      ],
+      "districts": [
+        {
+          "name": "Cam Lộ",
+          "vieclam24hId": 566
+        },
+        {
+          "name": "Cồn Cỏ",
+          "vieclam24hId": 569
+        },
+        {
+          "name": "Đakrông",
+          "vieclam24hId": 565
+        },
+        {
+          "name": "Đông Hà",
+          "vieclam24hId": 560
+        },
+        {
+          "name": "Gio Linh",
+          "vieclam24hId": 564
+        },
+        {
+          "name": "Hải Lăng",
+          "vieclam24hId": 568
+        },
+        {
+          "name": "Hướng Hóa",
+          "vieclam24hId": 563
+        },
+        {
+          "name": "Quảng Trị",
+          "vieclam24hId": 561
+        },
+        {
+          "name": "Triệu Phong",
+          "vieclam24hId": 567
+        },
+        {
+          "name": "Vĩnh Linh",
+          "vieclam24hId": 562
+        }
+      ]
+    },
+    {
+      "name": "Sóc Trăng",
+      "vieclam24hId": 133,
+      "groupNameAliases": [
+        "soc trang"
+      ],
+      "mergedInto2025": "Cần Thơ",
+      "districts": [
+        {
+          "name": "Châu Thành",
+          "vieclam24hId": 571
+        },
+        {
+          "name": "Cù Lao Dung",
+          "vieclam24hId": 574
+        },
+        {
+          "name": "Kế Sách",
+          "vieclam24hId": 572
+        },
+        {
+          "name": "Long Phú",
+          "vieclam24hId": 575
+        },
+        {
+          "name": "Mỹ Tú",
+          "vieclam24hId": 573
+        },
+        {
+          "name": "Mỹ Xuyên",
+          "vieclam24hId": 576
+        },
+        {
+          "name": "Ngã Năm",
+          "vieclam24hId": 577
+        },
+        {
+          "name": "Sóc Trăng",
+          "vieclam24hId": 570
+        },
+        {
+          "name": "Thạnh Trị",
+          "vieclam24hId": 578
+        },
+        {
+          "name": "Trần Đề",
+          "vieclam24hId": 580
+        },
+        {
+          "name": "Vĩnh Châu",
+          "vieclam24hId": 579
+        }
+      ]
+    },
+    {
+      "name": "Sơn La",
+      "vieclam24hId": 81,
+      "groupNameAliases": [
+        "son la"
+      ],
+      "districts": [
+        {
+          "name": "Bắc Yên",
+          "vieclam24hId": 585
+        },
+        {
+          "name": "Mai Sơn",
+          "vieclam24hId": 589
+        },
+        {
+          "name": "Mộc Châu",
+          "vieclam24hId": 587
+        },
+        {
+          "name": "Mường La",
+          "vieclam24hId": 584
+        },
+        {
+          "name": "Phù Yên",
+          "vieclam24hId": 586
+        },
+        {
+          "name": "Quỳnh Nhai",
+          "vieclam24hId": 582
+        },
+        {
+          "name": "Sơn La",
+          "vieclam24hId": 581
+        },
+        {
+          "name": "Sông Mã",
+          "vieclam24hId": 590
+        },
+        {
+          "name": "Sốp Cộp",
+          "vieclam24hId": 591
+        },
+        {
+          "name": "Thuận Châu",
+          "vieclam24hId": 583
+        },
+        {
+          "name": "Yên Châu",
+          "vieclam24hId": 588
+        }
+      ]
+    },
+    {
+      "name": "Tây Ninh",
+      "vieclam24hId": 118,
+      "groupNameAliases": [
+        "tay ninh"
+      ],
+      "districts": [
+        {
+          "name": "Bến Cầu",
+          "vieclam24hId": 599
+        },
+        {
+          "name": "Châu Thành",
+          "vieclam24hId": 596
+        },
+        {
+          "name": "Dương Minh Châu",
+          "vieclam24hId": 595
+        },
+        {
+          "name": "Gò Dầu",
+          "vieclam24hId": 598
+        },
+        {
+          "name": "Hòa Thành",
+          "vieclam24hId": 597
+        },
+        {
+          "name": "Tân Biên",
+          "vieclam24hId": 593
+        },
+        {
+          "name": "Tân Châu",
+          "vieclam24hId": 594
+        },
+        {
+          "name": "Tây Ninh",
+          "vieclam24hId": 592
+        },
+        {
+          "name": "Trảng Bàng",
+          "vieclam24hId": 600
+        }
+      ]
+    },
+    {
+      "name": "Thái Bình",
+      "vieclam24hId": 94,
+      "groupNameAliases": [
+        "thai binh"
+      ],
+      "mergedInto2025": "Hưng Yên",
+      "districts": [
+        {
+          "name": "Đông Hưng",
+          "vieclam24hId": 604
+        },
+        {
+          "name": "Hưng Hà",
+          "vieclam24hId": 603
+        },
+        {
+          "name": "Kiến Xương",
+          "vieclam24hId": 607
+        },
+        {
+          "name": "Quỳnh Phụ",
+          "vieclam24hId": 602
+        },
+        {
+          "name": "Thái Bình",
+          "vieclam24hId": 601
+        },
+        {
+          "name": "Thái Thụy",
+          "vieclam24hId": 605
+        },
+        {
+          "name": "Tiền Hải",
+          "vieclam24hId": 606
+        },
+        {
+          "name": "Vũ Thư",
+          "vieclam24hId": 608
+        }
+      ]
+    },
+    {
+      "name": "Thái Nguyên",
+      "vieclam24hId": 84,
+      "groupNameAliases": [
+        "thai nguyen"
+      ],
+      "districts": [
+        {
+          "name": "Đại Từ",
+          "vieclam24hId": 615
+        },
+        {
+          "name": "Định Hóa",
+          "vieclam24hId": 611
+        },
+        {
+          "name": "Đồng Hỷ",
+          "vieclam24hId": 613
+        },
+        {
+          "name": "Phổ Yên",
+          "vieclam24hId": 616
+        },
+        {
+          "name": "Phú Bình",
+          "vieclam24hId": 617
+        },
+        {
+          "name": "Phú Lương",
+          "vieclam24hId": 612
+        },
+        {
+          "name": "Sông Công",
+          "vieclam24hId": 610
+        },
+        {
+          "name": "Thái Nguyên",
+          "vieclam24hId": 609
+        },
+        {
+          "name": "Võ Nhai",
+          "vieclam24hId": 614
+        }
+      ]
+    },
+    {
+      "name": "Thanh Hóa",
+      "vieclam24hId": 98,
+      "groupNameAliases": [
+        "thanh hoa"
+      ],
+      "districts": [
+        {
+          "name": "Bá Thước",
+          "vieclam24hId": 623
+        },
+        {
+          "name": "Bỉm Sơn",
+          "vieclam24hId": 619
+        },
+        {
+          "name": "Cẩm Thủy",
+          "vieclam24hId": 627
+        },
+        {
+          "name": "Đông Sơn",
+          "vieclam24hId": 642
+        },
+        {
+          "name": "Hà Trung",
+          "vieclam24hId": 629
+        },
+        {
+          "name": "Hậu Lộc",
+          "vieclam24hId": 637
+        },
+        {
+          "name": "Hoằng Hóa",
+          "vieclam24hId": 636
+        },
+        {
+          "name": "Lang Chánh",
+          "vieclam24hId": 625
+        },
+        {
+          "name": "Mường Lát",
+          "vieclam24hId": 621
+        },
+        {
+          "name": "Nga Sơn",
+          "vieclam24hId": 638
+        },
+        {
+          "name": "Ngọc Lặc",
+          "vieclam24hId": 626
+        },
+        {
+          "name": "Như Thanh",
+          "vieclam24hId": 640
+        },
+        {
+          "name": "Như Xuân",
+          "vieclam24hId": 639
+        },
+        {
+          "name": "Nông Cống",
+          "vieclam24hId": 641
+        },
+        {
+          "name": "Quan Hóa",
+          "vieclam24hId": 622
+        },
+        {
+          "name": "Quan Sơn",
+          "vieclam24hId": 624
+        },
+        {
+          "name": "Quảng Xương",
+          "vieclam24hId": 643
+        },
+        {
+          "name": "Sầm Sơn",
+          "vieclam24hId": 620
+        },
+        {
+          "name": "Thạch Thành",
+          "vieclam24hId": 628
+        },
+        {
+          "name": "Thanh Hóa",
+          "vieclam24hId": 618
+        },
+        {
+          "name": "Thiệu Hóa",
+          "vieclam24hId": 635
+        },
+        {
+          "name": "Thọ Xuân",
+          "vieclam24hId": 632
+        },
+        {
+          "name": "Thường Xuân",
+          "vieclam24hId": 633
+        },
+        {
+          "name": "Tĩnh Gia",
+          "vieclam24hId": 644
+        },
+        {
+          "name": "Triệu Sơn",
+          "vieclam24hId": 634
+        },
+        {
+          "name": "Vĩnh Lộc",
+          "vieclam24hId": 630
+        },
+        {
+          "name": "Yên Định",
+          "vieclam24hId": 631
+        }
+      ]
+    },
+    {
+      "name": "Thừa Thiên Huế",
+      "vieclam24hId": 103,
+      "aliases": [
+        "Huế",
+        "TP Huế"
+      ],
+      "groupNameAliases": [
+        "thua thien hue",
+        "hue"
+      ],
+      "districts": [
+        {
+          "name": "A Lưới",
+          "vieclam24hId": 651
+        },
+        {
+          "name": "Huế",
+          "vieclam24hId": 645
+        },
+        {
+          "name": "Hương Thủy",
+          "vieclam24hId": 649
+        },
+        {
+          "name": "Hương Trà",
+          "vieclam24hId": 650
+        },
+        {
+          "name": "Nam Đông",
+          "vieclam24hId": 653
+        },
+        {
+          "name": "Phong Điền",
+          "vieclam24hId": 646
+        },
+        {
+          "name": "Phú Lộc",
+          "vieclam24hId": 652
+        },
+        {
+          "name": "Phú Vang",
+          "vieclam24hId": 648
+        },
+        {
+          "name": "Quảng Điền",
+          "vieclam24hId": 647
+        }
+      ]
+    },
+    {
+      "name": "Tiền Giang",
+      "vieclam24hId": 124,
+      "groupNameAliases": [
+        "tien giang",
+        "my tho"
+      ],
+      "mergedInto2025": "Đồng Tháp",
+      "districts": [
+        {
+          "name": "Cái Bè",
+          "vieclam24hId": 657
+        },
+        {
+          "name": "Cai Lậy",
+          "vieclam24hId": 658
+        },
+        {
+          "name": "Châu Thành",
+          "vieclam24hId": 659
+        },
+        {
+          "name": "Chợ Gạo",
+          "vieclam24hId": 660
+        },
+        {
+          "name": "Gò Công",
+          "vieclam24hId": 655
+        },
+        {
+          "name": "Gò Công Đông",
+          "vieclam24hId": 662
+        },
+        {
+          "name": "Gò Công Tây",
+          "vieclam24hId": 661
+        },
+        {
+          "name": "Mỹ Tho",
+          "vieclam24hId": 654
+        },
+        {
+          "name": "Tân Phú Đông",
+          "vieclam24hId": 663
+        },
+        {
+          "name": "Tân Phước",
+          "vieclam24hId": 656
+        }
+      ]
+    },
+    {
+      "name": "Toàn quốc",
+      "vieclam24hId": 136,
+      "districts": []
+    },
+    {
+      "name": "Trà Vinh",
+      "vieclam24hId": 126,
+      "groupNameAliases": [
+        "tra vinh"
+      ],
+      "mergedInto2025": "Vĩnh Long",
+      "districts": [
+        {
+          "name": "Càng Long",
+          "vieclam24hId": 665
+        },
+        {
+          "name": "Cầu Kè",
+          "vieclam24hId": 666
+        },
+        {
+          "name": "Cầu Ngang",
+          "vieclam24hId": 669
+        },
+        {
+          "name": "Châu Thành",
+          "vieclam24hId": 668
+        },
+        {
+          "name": "Duyên Hải",
+          "vieclam24hId": 671
+        },
+        {
+          "name": "Tiểu Cần",
+          "vieclam24hId": 667
+        },
+        {
+          "name": "Trà Cú",
+          "vieclam24hId": 670
+        },
+        {
+          "name": "Trà Vinh",
+          "vieclam24hId": 664
+        }
+      ]
+    },
+    {
+      "name": "Tuyên Quang",
+      "vieclam24hId": 77,
+      "groupNameAliases": [
+        "tuyen quang"
+      ],
+      "districts": [
+        {
+          "name": "Chiêm Hóa",
+          "vieclam24hId": 674
+        },
+        {
+          "name": "Hàm Yên",
+          "vieclam24hId": 675
+        },
+        {
+          "name": "Lâm Bình",
+          "vieclam24hId": 678
+        },
+        {
+          "name": "Nà Hang",
+          "vieclam24hId": 673
+        },
+        {
+          "name": "Sơn Dương",
+          "vieclam24hId": 677
+        },
+        {
+          "name": "Tuyên Quang",
+          "vieclam24hId": 672
+        },
+        {
+          "name": "Yên Sơn",
+          "vieclam24hId": 676
+        }
+      ]
+    },
+    {
+      "name": "Vĩnh Long",
+      "vieclam24hId": 127,
+      "groupNameAliases": [
+        "vinh long"
+      ],
+      "districts": [
+        {
+          "name": "Bình Minh",
+          "vieclam24hId": 684
+        },
+        {
+          "name": "Bình Tân",
+          "vieclam24hId": 686
+        },
+        {
+          "name": "Long Hồ",
+          "vieclam24hId": 680
+        },
+        {
+          "name": "Mang Thít",
+          "vieclam24hId": 681
+        },
+        {
+          "name": "Tam Bình",
+          "vieclam24hId": 683
+        },
+        {
+          "name": "Trà Ôn",
+          "vieclam24hId": 685
+        },
+        {
+          "name": "Vĩnh Long",
+          "vieclam24hId": 679
+        },
+        {
+          "name": "Vũng Liêm",
+          "vieclam24hId": 682
+        }
+      ]
+    },
+    {
+      "name": "Vĩnh Phúc",
+      "vieclam24hId": 89,
+      "groupNameAliases": [
+        "vinh phuc",
+        "vinh yen"
+      ],
+      "mergedInto2025": "Phú Thọ",
+      "districts": [
+        {
+          "name": "Bình Xuyên",
+          "vieclam24hId": 692
+        },
+        {
+          "name": "Lập Thạch",
+          "vieclam24hId": 689
+        },
+        {
+          "name": "Mê Linh",
+          "vieclam24hId": 696
+        },
+        {
+          "name": "Phúc Yên",
+          "vieclam24hId": 688
+        },
+        {
+          "name": "Sông Lô",
+          "vieclam24hId": 695
+        },
+        {
+          "name": "Tam Dương",
+          "vieclam24hId": 690
+        },
+        {
+          "name": "Tam Đảo",
+          "vieclam24hId": 691
+        },
+        {
+          "name": "Vĩnh Tường",
+          "vieclam24hId": 694
+        },
+        {
+          "name": "Vĩnh Yên",
+          "vieclam24hId": 687
+        },
+        {
+          "name": "Yên Lạc",
+          "vieclam24hId": 693
+        }
+      ]
+    },
+    {
+      "name": "Yên Bái",
+      "vieclam24hId": 82,
+      "groupNameAliases": [
+        "yen bai"
+      ],
+      "mergedInto2025": "Lào Cai",
+      "districts": [
+        {
+          "name": "Lục Yên",
+          "vieclam24hId": 699
+        },
+        {
+          "name": "Mù Cang Chải",
+          "vieclam24hId": 701
+        },
+        {
+          "name": "Nghĩa Lộ",
+          "vieclam24hId": 698
+        },
+        {
+          "name": "Trạm Tấu",
+          "vieclam24hId": 703
+        },
+        {
+          "name": "Trấn Yên",
+          "vieclam24hId": 702
+        },
+        {
+          "name": "Văn Chấn",
+          "vieclam24hId": 704
+        },
+        {
+          "name": "Văn Yên",
+          "vieclam24hId": 700
+        },
+        {
+          "name": "Yên Bái",
+          "vieclam24hId": 697
+        },
+        {
+          "name": "Yên Bình",
+          "vieclam24hId": 705
+        }
+      ]
+    },
+    {
+      "name": "Đà Nẵng",
+      "vieclam24hId": 104,
+      "aliases": [
+        "Da Nang",
+        "Thành phố Đà Nẵng"
+      ],
+      "groupNameAliases": [
+        "da nang",
+        "danang",
+        "dn"
+      ],
+      "districts": [
+        {
+          "name": "Cẩm Lệ",
+          "vieclam24hId": 135
+        },
+        {
+          "name": "Hải Châu",
+          "vieclam24hId": 132
+        },
+        {
+          "name": "Hòa Vang",
+          "vieclam24hId": 136
+        },
+        {
+          "name": "Hoàng Sa",
+          "vieclam24hId": 137
+        },
+        {
+          "name": "Liên Chiểu",
+          "vieclam24hId": 130
+        },
+        {
+          "name": "Ngũ Hành Sơn",
+          "vieclam24hId": 134
+        },
+        {
+          "name": "Sơn Trà",
+          "vieclam24hId": 133
+        },
+        {
+          "name": "Thanh Khê",
+          "vieclam24hId": 131
+        }
+      ]
+    },
+    {
+      "name": "Đắk Lắk",
+      "vieclam24hId": 114,
+      "groupNameAliases": [
+        "dak lak",
+        "daklak",
+        "buon ma thuot"
+      ],
+      "districts": [
+        {
+          "name": "Buôn Ðôn",
+          "vieclam24hId": 142
+        },
+        {
+          "name": "Buôn Hồ",
+          "vieclam24hId": 139
+        },
+        {
+          "name": "Buôn Ma Thuột",
+          "vieclam24hId": 138
+        },
+        {
+          "name": "Cư Jút",
+          "vieclam24hId": 156
+        },
+        {
+          "name": "Cư Kuin",
+          "vieclam24hId": 152
+        },
+        {
+          "name": "Cư M\u0027gar",
+          "vieclam24hId": 143
+        },
+        {
+          "name": "Đak Mil",
+          "vieclam24hId": 155
+        },
+        {
+          "name": "Đak Nông",
+          "vieclam24hId": 154
+        },
+        {
+          "name": "Đắk R\u0027lấp",
+          "vieclam24hId": 165
+        },
+        {
+          "name": "Ea H\u0027leo",
+          "vieclam24hId": 140
+        },
+        {
+          "name": "Ea Kar",
+          "vieclam24hId": 146
+        },
+        {
+          "name": "Ea Súp",
+          "vieclam24hId": 141
+        },
+        {
+          "name": "Krông Ana",
+          "vieclam24hId": 150
+        },
+        {
+          "name": "Krông Bông",
+          "vieclam24hId": 148
+        },
+        {
+          "name": "Krông Buk",
+          "vieclam24hId": 144
+        },
+        {
+          "name": "Krông Năng",
+          "vieclam24hId": 145
+        },
+        {
+          "name": "Krông Nô",
+          "vieclam24hId": 153
+        },
+        {
+          "name": "Krông Pắc",
+          "vieclam24hId": 149
+        },
+        {
+          "name": "Lak",
+          "vieclam24hId": 151
+        },
+        {
+          "name": "M\u0027Drăk",
+          "vieclam24hId": 147
+        }
+      ]
+    },
+    {
+      "name": "Đắk Nông",
+      "vieclam24hId": 115,
+      "groupNameAliases": [
+        "dak nong",
+        "daknong"
+      ],
+      "mergedInto2025": "Lâm Đồng",
+      "districts": [
+        {
+          "name": "Cư Jút",
+          "vieclam24hId": 159
+        },
+        {
+          "name": "Dak Rlấp",
+          "vieclam24hId": 163
+        },
+        {
+          "name": "Đắk Glong",
+          "vieclam24hId": 158
+        },
+        {
+          "name": "Đắk Mil",
+          "vieclam24hId": 160
+        },
+        {
+          "name": "Đắk Song",
+          "vieclam24hId": 162
+        },
+        {
+          "name": "Gia Nghĩa",
+          "vieclam24hId": 157
+        },
+        {
+          "name": "Krông Nô",
+          "vieclam24hId": 161
+        },
+        {
+          "name": "Tuy Đức",
+          "vieclam24hId": 164
+        }
+      ]
+    },
+    {
+      "name": "Điện Biên",
+      "vieclam24hId": 79,
+      "groupNameAliases": [
+        "dien bien"
+      ],
+      "districts": [
+        {
+          "name": "Điện Biên",
+          "vieclam24hId": 171
+        },
+        {
+          "name": "Điện Biên Đông",
+          "vieclam24hId": 172
+        },
+        {
+          "name": "Mường Ảng",
+          "vieclam24hId": 173
+        },
+        {
+          "name": "Mường Chà",
+          "vieclam24hId": 168
+        },
+        {
+          "name": "Mường Lay",
+          "vieclam24hId": 166
+        },
+        {
+          "name": "Mường Nhé",
+          "vieclam24hId": 167
+        },
+        {
+          "name": "Nậm Pồ",
+          "vieclam24hId": 174
+        },
+        {
+          "name": "Tủa Chùa",
+          "vieclam24hId": 169
+        },
+        {
+          "name": "Tuần Giáo",
+          "vieclam24hId": 170
+        }
+      ]
+    },
+    {
+      "name": "Đồng Nai",
+      "vieclam24hId": 120,
+      "groupNameAliases": [
+        "dong nai",
+        "bien hoa",
+        "long thanh",
+        "nhon trach"
+      ],
+      "districts": [
+        {
+          "name": "Biên Hòa",
+          "vieclam24hId": 175
+        },
+        {
+          "name": "Cẩm Mỹ",
+          "vieclam24hId": 182
+        },
+        {
+          "name": "Định Quán",
+          "vieclam24hId": 179
+        },
+        {
+          "name": "Long Khánh",
+          "vieclam24hId": 176
+        },
+        {
+          "name": "Long Thành",
+          "vieclam24hId": 183
+        },
+        {
+          "name": "Nhơn Trạch",
+          "vieclam24hId": 185
+        },
+        {
+          "name": "Tân Phú",
+          "vieclam24hId": 177
+        },
+        {
+          "name": "Thống Nhất",
+          "vieclam24hId": 181
+        },
+        {
+          "name": "Trảng Bom",
+          "vieclam24hId": 180
+        },
+        {
+          "name": "Vĩnh Cửu",
+          "vieclam24hId": 178
+        },
+        {
+          "name": "Xuân Lộc",
+          "vieclam24hId": 184
+        }
+      ]
+    },
+    {
+      "name": "Đồng Tháp",
+      "vieclam24hId": 128,
+      "groupNameAliases": [
+        "dong thap",
+        "cao lanh",
+        "sa dec"
+      ],
+      "districts": [
+        {
+          "name": "Cao Lãnh",
+          "vieclam24hId": 186
+        },
+        {
+          "name": "Cao Lãnh",
+          "vieclam24hId": 193
+        },
+        {
+          "name": "Châu Thành",
+          "vieclam24hId": 197
+        },
+        {
+          "name": "Hồng Ngự",
+          "vieclam24hId": 188
+        },
+        {
+          "name": "Hồng Ngự",
+          "vieclam24hId": 190
+        },
+        {
+          "name": "Lai Vung",
+          "vieclam24hId": 196
+        },
+        {
+          "name": "Lấp Vò",
+          "vieclam24hId": 195
+        },
+        {
+          "name": "Sa Đéc",
+          "vieclam24hId": 187
+        },
+        {
+          "name": "Tam Nông",
+          "vieclam24hId": 191
+        },
+        {
+          "name": "Tân Hồng",
+          "vieclam24hId": 189
+        },
+        {
+          "name": "Thanh Bình",
+          "vieclam24hId": 194
+        },
+        {
+          "name": "Tháp Mười",
+          "vieclam24hId": 192
+        }
+      ]
+    }
+  ]
+}

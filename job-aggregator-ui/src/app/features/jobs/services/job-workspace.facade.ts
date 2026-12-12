@@ -52,6 +52,15 @@ export class JobWorkspaceFacade implements OnDestroy {
     this.running = true;
     this.dispatch(this.api.getSearchStatus(requestId), false);
   }
+  /** Reprocesses one run's saved data (no new scrape) and follows it until it settles. */
+  retryRun(requestId: string): void {
+    if (this.destroyed) return;
+    this.cancel();
+    this.requestId = requestId;
+    this.startedAt = Date.now();
+    this.running = true;
+    this.dispatch(this.api.retryProcessing(requestId), false);
+  }
   retry(): void {
     if (!this.requestId || this.running || this.destroyed) return;
     this.startedAt = Date.now();

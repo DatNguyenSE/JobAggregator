@@ -56,7 +56,9 @@
                     <span> / {{ job.groupName }}</span>
                   }
                 </p>
-                <h2>{{ job.title }}</h2>
+                <h2>
+                  <a class="job-link" [routerLink]="['/jobs', job.id]">{{ job.title }}</a>
+                </h2>
                 @if (job.employerName) {
                   <p>{{ job.employerName }}</p>
                 }

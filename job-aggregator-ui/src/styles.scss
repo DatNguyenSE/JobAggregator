@@ -533,3 +533,40 @@ button.secondary-btn:hover:not(:disabled) {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Skeleton placeholders ("sk"): grey shapes in the layout of the content that is on its way.
+   One moving sheen so every placeholder on the page pulses together. */
+.sk {
+  display: block;
+  border-radius: 6px;
+  background:
+    linear-gradient(
+        90deg,
+        transparent 0%,
+        color-mix(in srgb, var(--surface-color) 70%, transparent) 50%,
+        transparent 100%
+      )
+      0 0 / 200% 100% no-repeat,
+    color-mix(in srgb, var(--text-muted) 16%, transparent);
+  animation: sk-sheen 1.5s ease-in-out infinite;
+}
+.sk-round {
+  border-radius: 999px;
+}
+@keyframes sk-sheen {
+  from {
+    background-position:
+      150% 0,
+      0 0;
+  }
+  to {
+    background-position:
+      -50% 0,
+      0 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sk {
+    animation: none;
+  }
+}

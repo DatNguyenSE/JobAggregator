@@ -22,6 +22,7 @@ public static class FacebookJobKeyword
                 (job.JobInfo ?? "").ToLower().Contains(alias));
         }
 
-        return job => job.Title.ToLower().Contains(term) || job.Roles.Any(role => role.ToLower().Contains(term));
+        return job => job.Title.ToLower().Contains(term) || job.Roles.Any(role => role.ToLower().Contains(term))
+            || (job.EmployerName ?? "").ToLower().Contains(term);
     }
 }
