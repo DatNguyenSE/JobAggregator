@@ -25,6 +25,10 @@ public sealed class CvService(AppDbContext db, ICvStorage storage)
 
     public static string KeyPrefix(Guid accountId) => $"cvs/{accountId:N}/";
 
+    /// <summary>Only a key this account could have been given: its own folder, a server-made name.</summary>
+    public static bool IsOwnKey(Guid accountId, string? key) =>
+        key is not null && KeyShape.IsMatch(key) && key.StartsWith(KeyPrefix(accountId), StringComparison.Ordinal);
+
     public Task<CvInfo?> GetAsync(Guid accountId, CancellationToken ct = default) =>
         db.UserCvs.AsNoTracking().Where(cv => cv.AppUserId == accountId)
             .Select(cv => new CvInfo(cv.FileName, cv.SizeBytes, cv.UploadedAt)).SingleOrDefaultAsync(ct);
@@ -41,9 +45,7 @@ public sealed class CvService(AppDbContext db, ICvStorage storage)
         CancellationToken ct = default)
     {
         if (!storage.IsConfigured) return (CvConfirm.NotConfigured, null);
-        // Only a key this account was given: its own folder, a server-made name.
-        if (key is null || !KeyShape.IsMatch(key) || !key.StartsWith(KeyPrefix(accountId), StringComparison.Ordinal))
-            return (CvConfirm.InvalidKey, null);
+        if (!IsOwnKey(accountId, key)) return (CvConfirm.InvalidKey, null);
         var size = await storage.SizeAsync(key, ct);
         if (size is null) return (CvConfirm.NotUploaded, null);
         var problem = size == 0 ? CvConfirm.Empty : size > MaxBytes ? CvConfirm.TooLarge : (CvConfirm?)null;
