@@ -167,6 +167,10 @@
   margin-top: 16px;
 }
 
+.hero-status {
+  margin-top: 12px;
+}
+
 .salary {
   display: inline-flex;
   align-items: center;
@@ -309,14 +313,6 @@
     font-weight: 600;
     overflow-wrap: anywhere;
   }
-}
-
-.phone {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 1.05rem;
-  font-weight: 700;
 }
 
 .chips {

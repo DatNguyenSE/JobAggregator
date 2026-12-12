@@ -28,6 +28,30 @@
   &.linked:active {
     transform: translateY(-1px);
   }
+  // A job the user turned down stays listed but steps back.
+  &.is-rejected {
+    opacity: 0.55;
+    &:hover,
+    &:focus-within {
+      opacity: 1;
+    }
+  }
+}
+
+.mark {
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  white-space: nowrap;
+  &.applied {
+    background: var(--success-bg);
+    color: var(--success-text);
+  }
+  &.rejected {
+    background: var(--danger-bg);
+    color: var(--danger-text);
+  }
 }
 
 .head {

@@ -30,6 +30,11 @@ export interface JobPost {
   /** Employer logo (HTTPS). Absent when the source has none. */
   employerLogoUrl?: string | null;
   contactPhone?: string;
+  /** How to apply, as the post states it (Facebook only). */
+  contactEmail?: string | null;
+  /** Required email subject; `{{ho_ten}}` and `{{vi_tri}}` mark the parts the applicant fills in. */
+  applySubject?: string | null;
+  applyNote?: string | null;
   specificAddress?: string;
   locations?: Array<{ province?: string; district?: string; exactAddress?: string }>;
   workingHours?: string;
@@ -54,7 +59,19 @@ export interface JobPost {
   /** Application deadline (ISO, UTC). `expiryIsEstimated` is true when it is posting date + the admin-set default. */
   expiresAt?: string | null;
   expiryIsEstimated?: boolean;
+  /** The signed-in user's own mark on this job; null or absent means unmarked. */
+  userStatus?: JobUserStatus | null;
 }
+
+/** A user's own mark on a job. */
+export type JobUserStatus = 'applied' | 'rejected';
+/** Search filter values: a mark, or `none` for jobs the user has not marked. */
+export type JobUserStatusFilter = JobUserStatus | 'none';
+
+export const JOB_USER_STATUS_LABELS: Record<JobUserStatus, string> = {
+  applied: 'Đã ứng tuyển',
+  rejected: 'Đã từ chối',
+};
 
 // Dedicated DTOs for Vieclam24h
 export interface Vieclam24hScrapeDto {
@@ -84,6 +101,7 @@ export interface Vieclam24hSearchDto {
   salaryMinVnd?: number;
   salaryMaxVnd?: number;
   salaryPeriod?: string;
+  userStatuses?: JobUserStatusFilter[];
 }
 
 // Dedicated DTOs for Facebook Groups
@@ -115,6 +133,7 @@ export interface FacebookSearchDto {
   salaryMinVnd?: number;
   salaryMaxVnd?: number;
   salaryPeriod?: string;
+  userStatuses?: JobUserStatusFilter[];
 }
 
 export interface OccupationCount {
@@ -153,6 +172,8 @@ export interface SearchCriteriaDto {
   SalaryMinVnd?: number;
   SalaryMaxVnd?: number;
   SalaryPeriod?: string;
+  /** Stored-job search only: keep jobs with these marks of the current user. Empty = every job. */
+  UserStatuses?: JobUserStatusFilter[];
 }
 
 export interface JobSearchResponse {

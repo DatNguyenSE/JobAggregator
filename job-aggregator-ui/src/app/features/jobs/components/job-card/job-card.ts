@@ -1,10 +1,13 @@
 import { DatePipe } from '@angular/common';
-import { Component, input, output } from '@angular/core';
+import { Component, input, linkedSignal, output } from '@angular/core';
 import { CompanyAvatarComponent } from '../../../../shared/components/company-avatar/company-avatar';
 import { IconComponent } from '../../../../shared/components/icon/icon';
-import { JobPost } from '../../models/job.model';
+import { JobPost, JobUserStatus } from '../../models/job.model';
 import { describeExpiry, formatSalary } from '../../utils/job-format';
 import { primaryOccupation } from '../../utils/job-occupation';
+import { ApplicationStatusComponent } from '../application-status/application-status';
+import { ApplyInfoComponent } from '../apply-info/apply-info';
+import { hasApplyInfo } from '../../utils/apply-contact';
 
 interface JobDetailItem {
   label: string;
@@ -14,7 +17,13 @@ interface JobDetailItem {
 @Component({
   selector: 'app-job-card',
   standalone: true,
-  imports: [IconComponent, DatePipe, CompanyAvatarComponent],
+  imports: [
+    IconComponent,
+    DatePipe,
+    CompanyAvatarComponent,
+    ApplicationStatusComponent,
+    ApplyInfoComponent,
+  ],
   templateUrl: './job-card.html',
   styleUrl: './job-card.scss',
 })
@@ -23,6 +32,8 @@ export class JobCardComponent {
   readonly expanded = input(false);
   readonly isNew = input(false);
   readonly toggled = output<void>();
+  /** The user's own mark. Starts from the job and follows the buttons until a new job comes in. */
+  readonly status = linkedSignal<JobUserStatus | null>(() => this.job().userStatus ?? null);
 
   get salary(): string {
     return formatSalary(this.job().salaryInfo);
@@ -59,8 +70,13 @@ export class JobCardComponent {
   get hasEmployerInfo(): boolean {
     const j = this.job();
     return Boolean(
-      j.employerName || j.industry || j.contactPhone || j.locations?.length || j.specificAddress,
+      // The phone is shown under "Cách ứng tuyển".
+      j.employerName || j.industry || j.locations?.length || j.specificAddress,
     );
+  }
+
+  get hasApplyInfo(): boolean {
+    return hasApplyInfo(this.job());
   }
 
   get hasRequirements(): boolean {

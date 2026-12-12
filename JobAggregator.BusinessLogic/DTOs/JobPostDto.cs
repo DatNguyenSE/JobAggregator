@@ -14,6 +14,10 @@ namespace JobAggregator.BusinessLogic.DTOs
         public string? EmployerName { get; set; }
         public string? EmployerLogoUrl { get; set; }
         public string? ContactPhone { get; set; }
+        // How to apply, as stated in the post (Facebook only). See ApplyContact for the rules.
+        public string? ContactEmail { get; set; }
+        public string? ApplySubject { get; set; }
+        public string? ApplyNote { get; set; }
         public string? SpecificAddress { get; set; }
 
         public List<JobLocationDto> Locations { get; set; } = new List<JobLocationDto>();
@@ -50,5 +54,8 @@ namespace JobAggregator.BusinessLogic.DTOs
         public string? ApplicationDeadline { get; set; }
 
         public string PostedDate { get; set; } = string.Empty;
+
+        /// <summary>The caller's own mark: "applied", "rejected" or null (unmarked). Never stored on the job.</summary>
+        public string? UserStatus { get; set; }
     }
 }

@@ -21,6 +21,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<ScrapeRun> ScrapeRuns => Set<ScrapeRun>();
     public DbSet<JobPost> JobPosts => Set<JobPost>();
     public DbSet<UserScrapedJob> UserScrapedJobs => Set<UserScrapedJob>();
+    public DbSet<UserJobStatus> UserJobStatuses => Set<UserJobStatus>();
     public DbSet<JobLocation> JobLocations => Set<JobLocation>();
     public DbSet<WebSocketConnection> WebSocketConnections => Set<WebSocketConnection>();
     public DbSet<NonJobVerdict> NonJobVerdicts => Set<NonJobVerdict>();
@@ -45,6 +46,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         modelBuilder.ApplyConfiguration(new FacebookGroupConfiguration());
         modelBuilder.ApplyConfiguration(new JobPostConfiguration());
         modelBuilder.ApplyConfiguration(new UserScrapedJobConfiguration());
+        modelBuilder.ApplyConfiguration(new UserJobStatusConfiguration());
         modelBuilder.ApplyConfiguration(new ScrapeRunConfiguration());
         modelBuilder.ApplyConfiguration(new WebSocketConnectionConfiguration());
         modelBuilder.ApplyConfiguration(new JobLocationConfiguration());

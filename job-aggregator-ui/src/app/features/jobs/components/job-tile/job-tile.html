@@ -1,4 +1,4 @@
-<article class="tile linked">
+<article class="tile linked" [class.is-rejected]="status() === 'rejected'">
   <div class="head">
     <app-company-avatar
       class="logo"
@@ -71,6 +71,9 @@
     <span class="source" [class.fb]="isFacebook()">
       <span class="dot" aria-hidden="true"></span>{{ sourceLabel() }}
     </span>
+    @if (status(); as mark) {
+      <span class="mark" [class]="mark">{{ statusLabels[mark] }}</span>
+    }
     @if (expiry(); as info) {
       <span class="expiry" [class]="info.state">{{ info.text }}</span>
     }

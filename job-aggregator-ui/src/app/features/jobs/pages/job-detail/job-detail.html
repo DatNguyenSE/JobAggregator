@@ -60,6 +60,7 @@
             </a>
           }
         </div>
+        <app-application-status class="hero-status" [jobId]="j.id" [(status)]="status" />
       </div>
     </header>
 
@@ -155,12 +156,10 @@
           }
         </section>
 
-        @if (j.contactPhone) {
+        @if (hasApplyInfo()) {
           <section class="block">
-            <h2>Liên hệ</h2>
-            <a class="phone" [href]="'tel:' + j.contactPhone">
-              <app-icon name="phone" [size]="16" /> {{ j.contactPhone }}
-            </a>
+            <h2>Cách ứng tuyển</h2>
+            <app-apply-info [job]="j" />
           </section>
         }
 

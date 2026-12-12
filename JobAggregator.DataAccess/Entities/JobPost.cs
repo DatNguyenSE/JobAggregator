@@ -32,6 +32,13 @@ public class JobPost
     /// <summary>HTTPS URL of the employer's logo. Null when the source has none; the UI then draws an initials avatar.</summary>
     public string? EmployerLogoUrl { get; set; }
     public string? ContactPhone { get; set; }
+    // How to apply, as stated in the post (Facebook only). Null when the post does not say.
+    /// <summary>Lower-case email that receives applications; only an address actually written in the post.</summary>
+    public string? ContactEmail { get; set; }
+    /// <summary>Required email subject with {{ho_ten}} / {{vi_tri}} placeholders, e.g. "[D&amp;J - {{ho_ten}}]".</summary>
+    public string? ApplySubject { get; set; }
+    /// <summary>Other application instructions from the post, e.g. "gửi CV PDF kèm ảnh".</summary>
+    public string? ApplyNote { get; set; }
     public string? Location { get; set; }
     public virtual ICollection<JobLocation> Locations { get; set; } = new List<JobLocation>();
 

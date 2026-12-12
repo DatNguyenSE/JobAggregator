@@ -5,6 +5,7 @@ import {
   loadHomeFilters,
   readHomeFilters,
   saveHomeFilters,
+  statusFilterValues,
 } from './home-filters';
 
 describe('home filters storage', () => {
@@ -26,6 +27,7 @@ describe('home filters storage', () => {
         district: 'Rạch Giá',
         groupId: 'g1',
         profileParams: ['province', 'nonsense'],
+        userStatus: 'hide-rejected',
       }),
     );
     expect(filters).toEqual({
@@ -38,8 +40,16 @@ describe('home filters storage', () => {
       district: 'Rạch Giá',
       groupId: 'g1',
       profileParams: ['province'],
+      userStatus: 'hide-rejected',
     });
     expect(readHomeFilters(JSON.stringify({ source: 'tiktok' })).source).toBe('all');
+    expect(readHomeFilters(JSON.stringify({ userStatus: 'maybe' })).userStatus).toBeNull();
+  });
+
+  it('turns a status choice into search values', () => {
+    expect(statusFilterValues(null)).toEqual([]);
+    expect(statusFilterValues('hide-rejected')).toEqual(['none', 'applied']);
+    expect(statusFilterValues('rejected')).toEqual(['rejected']);
   });
 
   it('drops a district without its province', () => {

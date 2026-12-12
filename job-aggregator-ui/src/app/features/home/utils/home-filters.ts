@@ -1,3 +1,4 @@
+import { JobUserStatusFilter } from '../../jobs/models/job.model';
 import { PROFILE_PARAM_LABELS, ProfileFilterParam } from '../../profile/utils/profile-filter';
 
 export type HomeSource = 'all' | 'vieclam24h' | 'facebook';
@@ -14,6 +15,24 @@ export interface HomeFilters {
   groupId: string | null;
   /** The "Lọc theo hồ sơ" parts in effect, or null when that filter is off. */
   profileParams: ProfileFilterParam[] | null;
+  /** The "Trạng thái" filter on the user's own marks, or null for every job. */
+  userStatus: HomeStatusFilter | null;
+}
+
+/** "Trạng thái" choices. `hide-rejected` keeps unmarked and applied jobs. */
+export type HomeStatusFilter = 'hide-rejected' | JobUserStatusFilter;
+
+export const HOME_STATUS_OPTIONS: { value: HomeStatusFilter; label: string }[] = [
+  { value: 'hide-rejected', label: 'Ẩn tin đã từ chối' },
+  { value: 'none', label: 'Chưa đánh dấu' },
+  { value: 'applied', label: 'Đã ứng tuyển' },
+  { value: 'rejected', label: 'Đã từ chối' },
+];
+
+/** The search API values behind a "Trạng thái" choice. */
+export function statusFilterValues(choice: HomeStatusFilter | null): JobUserStatusFilter[] {
+  if (!choice) return [];
+  return choice === 'hide-rejected' ? ['none', 'applied'] : [choice];
 }
 
 export const DEFAULT_HOME_FILTERS: HomeFilters = {
@@ -26,6 +45,7 @@ export const DEFAULT_HOME_FILTERS: HomeFilters = {
   district: null,
   groupId: null,
   profileParams: null,
+  userStatus: null,
 };
 
 const SOURCES: readonly HomeSource[] = ['all', 'vieclam24h', 'facebook'];
@@ -69,6 +89,8 @@ export function readHomeFilters(raw: string | null): HomeFilters {
     district: province ? text('district') : null,
     groupId: text('groupId'),
     profileParams: Array.isArray(saved['profileParams']) && params.length ? params : null,
+    userStatus:
+      HOME_STATUS_OPTIONS.find((option) => option.value === saved['userStatus'])?.value ?? null,
   };
 }
 

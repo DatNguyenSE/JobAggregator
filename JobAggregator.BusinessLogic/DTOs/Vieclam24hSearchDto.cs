@@ -57,9 +57,12 @@ public class Vieclam24hSearchDto
     public long? SalaryMaxVnd { get; set; }
     /// <summary>month hoặc hour</summary>
     public string? SalaryPeriod { get; set; }
+    /// <summary>Lọc theo trạng thái của chính người dùng: none, applied, rejected (bỏ trống = không lọc)</summary>
+    public string[] UserStatuses { get; set; } = Array.Empty<string>();
     public SearchCriteriaDto ToSearchCriteria() => new()
     {
         Sources = new[] { "vieclam24h" },
+        UserStatuses = UserStatuses ?? Array.Empty<string>(),
         Keyword = Keyword,
         Location = Location,
         JobType = JobType,

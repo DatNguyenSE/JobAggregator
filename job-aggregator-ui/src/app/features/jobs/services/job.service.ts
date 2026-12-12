@@ -17,6 +17,8 @@ import {
   ScrapedJobsPage,
   UsageResponse,
   OccupationCount,
+  JobUserStatus,
+  JobUserStatusFilter,
 } from '../models/job.model';
 
 /** Experience/seniority filters, only present when non-empty. */
@@ -42,6 +44,11 @@ function levelFields(criteria: SearchCriteriaDto): {
     ...(criteria.SalaryMaxVnd !== undefined ? { salaryMaxVnd: criteria.SalaryMaxVnd } : {}),
     ...(hasSalary && criteria.SalaryPeriod ? { salaryPeriod: criteria.SalaryPeriod } : {}),
   };
+}
+
+/** The stored-job status filter, only present when non-empty. Never sent with a scrape. */
+function statusFields(criteria: SearchCriteriaDto): { userStatuses?: JobUserStatusFilter[] } {
+  return criteria.UserStatuses?.length ? { userStatuses: criteria.UserStatuses } : {};
 }
 
 @Injectable({
@@ -134,6 +141,7 @@ export class JobService {
         occupation: criteria.Occupation,
         includeExpired: criteria.IncludeExpired,
         ...levelFields(criteria),
+        ...statusFields(criteria),
       });
     }
     if (source === 'facebook') {
@@ -150,9 +158,21 @@ export class JobService {
         occupation: criteria.Occupation,
         includeExpired: criteria.IncludeExpired,
         ...levelFields(criteria),
+        ...statusFields(criteria),
       });
     }
     return this.http.post<JobSearchResponse>(`${this.apiUrl}/search`, criteria);
+  }
+
+  /** Sets the current user's own mark on a job; null clears it. */
+  setUserStatus(
+    id: string,
+    status: JobUserStatus | null,
+  ): Observable<{ jobId: string; status: JobUserStatus | null }> {
+    return this.http.put<{ jobId: string; status: JobUserStatus | null }>(
+      `${this.apiUrl}/${encodeURIComponent(id)}/status`,
+      { status },
+    );
   }
 
   scrapeJobs(criteria: SearchCriteriaDto, key: string): Observable<JobSearchResponse> {

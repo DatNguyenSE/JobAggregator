@@ -356,6 +356,18 @@ namespace JobAggregator.DataAccess.Migrations
                     b.Property<string>("AgeRequirement")
                         .HasColumnType("text");
 
+                    b.Property<string>("ApplyNote")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<string>("ApplySubject")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<string>("ContactEmail")
+                        .HasMaxLength(254)
+                        .HasColumnType("character varying(254)");
+
                     b.Property<string>("ContactPhone")
                         .HasColumnType("text");
 
@@ -669,6 +681,35 @@ namespace JobAggregator.DataAccess.Migrations
                     b.ToTable("SearchKeywords");
                 });
 
+            modelBuilder.Entity("JobAggregator.DataAccess.Entities.UserJobStatus", b =>
+                {
+                    b.Property<Guid>("AppUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("JobPostId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("AppUserId", "JobPostId");
+
+                    b.HasIndex("JobPostId");
+
+                    b.ToTable("UserJobStatuses", t =>
+                        {
+                            t.HasCheckConstraint("CK_UserJobStatuses_Status", "\"Status\" IN ('applied', 'rejected')");
+                        });
+                });
+
             modelBuilder.Entity("JobAggregator.DataAccess.Entities.UserProfile", b =>
                 {
                     b.Property<Guid>("AppUserId")
@@ -870,6 +911,21 @@ namespace JobAggregator.DataAccess.Migrations
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("FacebookGroup");
+                });
+
+            modelBuilder.Entity("JobAggregator.DataAccess.Entities.UserJobStatus", b =>
+                {
+                    b.HasOne("JobAggregator.DataAccess.Entities.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("AppUserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("JobAggregator.DataAccess.Entities.JobPost", null)
+                        .WithMany()
+                        .HasForeignKey("JobPostId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("JobAggregator.DataAccess.Entities.UserProfile", b =>

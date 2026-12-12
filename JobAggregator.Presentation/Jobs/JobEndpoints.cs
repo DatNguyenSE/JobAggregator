@@ -16,8 +16,8 @@ internal static class JobEndpoints
         .WithSummary("Kích hoạt phiên cào việc làm từ Vieclam24h")
         .WithDescription("Khởi chạy tác vụ thu thập dữ liệu việc làm từ Vieclam24h theo từ khóa và địa điểm (chỉ nhận các trường của Vieclam24h).");
 
-        vl24.MapPost("/search/vieclam24h", (Vieclam24hSearchDto dto, JobCatalogService catalog) =>
-            ReadAsync(dto.ToSearchCriteria(), catalog))
+        vl24.MapPost("/search/vieclam24h", (Vieclam24hSearchDto dto, HttpContext context, JobCatalogService catalog) =>
+            ReadAsync(dto.ToSearchCriteria(), context, catalog))
         .RequireAuthorization()
         .WithSummary("Tìm kiếm tin việc làm Vieclam24h đã lưu")
         .WithDescription("Tra cứu dữ liệu việc làm đã thu thập từ trước từ nguồn Vieclam24h theo từ khóa và khu vực.");
@@ -31,8 +31,8 @@ internal static class JobEndpoints
         .WithSummary("Kích hoạt phiên cào việc làm từ Nhóm Facebook")
         .WithDescription("Khởi chạy tác vụ thu thập bài viết tuyển dụng từ nhóm Facebook chỉ định (chỉ nhận các trường của Facebook).");
 
-        fb.MapPost("/search/facebook", (FacebookSearchDto dto, JobCatalogService catalog) =>
-            ReadAsync(dto.ToSearchCriteria(), catalog))
+        fb.MapPost("/search/facebook", (FacebookSearchDto dto, HttpContext context, JobCatalogService catalog) =>
+            ReadAsync(dto.ToSearchCriteria(), context, catalog))
         .RequireAuthorization()
         .WithSummary("Tìm kiếm bài đăng tuyển dụng Facebook đã lưu")
         .WithDescription("Tra cứu các bài đăng tuyển dụng đã cào từ nhóm Facebook trong cơ sở dữ liệu.");
@@ -63,14 +63,32 @@ internal static class JobEndpoints
             .WithSummary("Nhãn nghề phổ biến nhất của một nguồn")
             .WithDescription("Danh sách nhãn nghề kèm số tin đã lưu, dùng làm bộ lọc ở trang chủ. Mặc định bỏ qua tin đã hết hạn.");
 
-        tracking.MapGet("/{id:guid}", async (Guid id, JobCatalogService catalog, CancellationToken ct) =>
+        tracking.MapGet("/{id:guid}", async (Guid id, HttpContext context, JobCatalogService catalog, CancellationToken ct) =>
         {
-            var job = await catalog.GetJobAsync(id, ct);
+            var job = await catalog.GetJobAsync(id, ct, context.User.FindFirst("sub")?.Value);
             return job is null ? Results.NotFound() : Results.Ok(job);
         })
             .RequireAuthorization()
             .WithSummary("Chi tiết một tin việc làm đã lưu")
-            .WithDescription("Trả đầy đủ các trường của một tin theo mã, dùng cho trang chi tiết.");
+            .WithDescription("Trả đầy đủ các trường của một tin theo mã, dùng cho trang chi tiết, kèm trạng thái ứng tuyển của chính người gọi (userStatus).");
+
+        tracking.MapPut("/{id:guid}/status", async (Guid id, JobStatusInput input, HttpContext context,
+            JobUserStatusService statuses, CancellationToken ct) =>
+        {
+            var result = await statuses.SetAsync(context.User.FindFirst("sub")?.Value ?? "", id, input.Status, ct);
+            return result switch
+            {
+                JobStatusChange.Saved or JobStatusChange.Cleared =>
+                    Results.Ok(new { jobId = id, status = result == JobStatusChange.Saved ? input.Status!.Trim().ToLowerInvariant() : null }),
+                JobStatusChange.InvalidStatus => Results.ValidationProblem(new Dictionary<string, string[]>
+                    { ["status"] = ["Trạng thái phải là applied, rejected hoặc null."] }),
+                JobStatusChange.JobNotFound => Results.NotFound(),
+                _ => Results.Forbid()
+            };
+        })
+            .RequireAuthorization()
+            .WithSummary("Đánh dấu đã ứng tuyển hoặc đã từ chối")
+            .WithDescription("Đặt trạng thái của chính người gọi cho một tin: applied, rejected, hoặc null để bỏ đánh dấu.");
         tracking.MapGet("/usage", async (int? days, HttpContext context, JobCatalogService catalog) =>
             Results.Ok(await catalog.UsageAsync(context.User.FindFirst("sub")!.Value, days ?? 30, context.RequestAborted)))
             .RequireAuthorization()
@@ -114,8 +132,8 @@ internal static class JobEndpoints
         .WithSummary("Kích hoạt phiên cào (Tương thích ngược)")
         .WithDescription("Endpoint cào dữ liệu dùng chung DTO (Legacy).");
 
-        tracking.MapPost("/search", (SearchCriteriaDto criteria, JobCatalogService catalog) =>
-            ReadAsync(criteria, catalog))
+        tracking.MapPost("/search", (SearchCriteriaDto criteria, HttpContext context, JobCatalogService catalog) =>
+            ReadAsync(criteria, context, catalog))
         .RequireAuthorization()
         .WithSummary("Tìm kiếm tin tuyển dụng (Tương thích ngược)")
         .WithDescription("Endpoint tìm kiếm dữ liệu dùng chung DTO (Legacy).");
@@ -148,11 +166,13 @@ internal static class JobEndpoints
         }
     }
 
-    private static async Task<IResult> ReadAsync(SearchCriteriaDto criteria, JobCatalogService catalog)
+    internal sealed record JobStatusInput(string? Status);
+
+    private static async Task<IResult> ReadAsync(SearchCriteriaDto criteria, HttpContext context, JobCatalogService catalog)
     {
         try
         {
-            return Results.Ok(await catalog.ReadAsync(criteria));
+            return Results.Ok(await catalog.ReadAsync(criteria, context.User.FindFirst("sub")?.Value));
         }
         catch (ScrapeAccessException error)
         {
