@@ -93,7 +93,7 @@ internal static class ApplyEndpoints
             };
             // The redirect target is fixed by configuration, never taken from the request.
             var origin = configuration["Frontend:Origin"] ?? "http://localhost:4200";
-            return Results.Redirect($"{origin}/apply-settings?gmail={outcome}");
+            return Results.Redirect($"{origin}/profile?tab=apply&gmail={outcome}");
         })
             .AllowAnonymous()
             .WithTags("Apply by email")

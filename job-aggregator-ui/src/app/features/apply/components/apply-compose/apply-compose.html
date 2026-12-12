@@ -53,8 +53,8 @@
               <li [class.blocking]="needs[need].blocks">
                 <app-icon [name]="needs[need].blocks ? 'alert' : 'info'" [size]="14" />
                 <span>{{ needs[need].text }}</span>
-                @if (needs[need].link; as link) {
-                  <a [routerLink]="link">Thiết lập</a>
+                @if (needs[need].link) {
+                  <a [routerLink]="settings.path" [queryParams]="settings.queryParams">Thiết lập</a>
                 }
               </li>
             }

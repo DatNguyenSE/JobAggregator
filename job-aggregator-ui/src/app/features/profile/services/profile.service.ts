@@ -18,9 +18,6 @@ export interface ProfileView {
   fullName?: string | null;
 }
 
-/** What the profile page saves: the search profile plus the name used when applying. */
-export type ProfileSave = ProfilePayload & { fullName: string };
-
 export interface ProfileResponse {
   /** Every active account can edit. Kept for older clients. */
   canEdit: boolean;
@@ -53,7 +50,13 @@ export class ProfileService {
     return this.http.get<ProfileResponse>(this.url);
   }
 
-  save(payload: ProfileSave): Observable<ProfileResponse> {
+  /** The search profile. The name used when applying is not sent, so it stays as stored. */
+  save(payload: ProfilePayload): Observable<ProfileResponse> {
     return this.http.put<ProfileResponse>(this.url, payload);
+  }
+
+  /** Only the name used when applying by email; "" clears it. */
+  saveFullName(fullName: string): Observable<{ fullName: string | null }> {
+    return this.http.put<{ fullName: string | null }>(`${this.url}/full-name`, { fullName });
   }
 }

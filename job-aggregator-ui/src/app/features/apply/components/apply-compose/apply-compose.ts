@@ -15,6 +15,7 @@ import { AppError } from '../../../../core/errors/app-error';
 import { IconComponent } from '../../../../shared/components/icon/icon';
 import {
   APPLY_NEEDS,
+  APPLY_SETTINGS_LINK,
   ApplyNeed,
   ApplyPreview,
   ApplyService,
@@ -55,6 +56,7 @@ export class ApplyComposeComponent implements OnInit {
   readonly error = signal('');
   readonly fieldErrors = signal<Record<string, string>>({});
   readonly needs = APPLY_NEEDS;
+  readonly settings = APPLY_SETTINGS_LINK;
   readonly formatBytes = formatBytes;
 
   readonly blocking = computed(() => this.missing().filter((need) => APPLY_NEEDS[need].blocks));

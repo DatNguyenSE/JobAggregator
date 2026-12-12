@@ -87,7 +87,7 @@ describe('Apply compose window', () => {
     const needs = host().querySelectorAll('.needs li');
     expect(needs.length).toBe(3);
     expect(host().querySelector('.needs li.blocking a')?.getAttribute('href')).toBe(
-      '/apply-settings',
+      '/profile?tab=apply',
     );
     expect(host().querySelector('.from')?.textContent).toContain('Chưa kết nối Gmail');
     expect(sendButton().disabled).toBeTrue();
