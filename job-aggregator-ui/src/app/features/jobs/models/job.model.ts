@@ -233,6 +233,8 @@ export interface RunHistoryItem {
   id: string;
   platform: string;
   groupName: string | null;
+  keyword?: string | null;
+  location?: string | null;
   createdAt: string;
   completedAt: string | null;
   status: JobSearchResponse['status'];
@@ -253,7 +255,42 @@ export interface RunHistoryResponse {
   hasMore: boolean;
 }
 
-/** One scrape run in the usage history. `usedGroupSlot` is true when it consumed a daily Facebook group slot. */
+/** Scrape statistics of the current account (GET /api/jobs/runs/stats?days=N). */
+export interface RunStatsTotals {
+  runs: number;
+  newJobs: number;
+  updatedJobs: number;
+  /** Jobs that fit the runs' criteria: new + updated + unchanged. */
+  matchedJobs: number;
+  /** Over finished runs: the jobs asked for, and matched jobs capped at each run's request. */
+  requestedJobs: number;
+  filledJobs: number;
+  runsReachedTarget: number;
+  failedRuns: number;
+  runningRuns: number;
+}
+/** One Vietnam-time day (yyyy-MM-dd); every day of the range is present. */
+export interface RunStatsDay {
+  date: string;
+  runs: number;
+  newJobs: number;
+  updatedJobs: number;
+  matchedJobs: number;
+}
+export interface RunStatsCount {
+  name: string;
+  runs: number;
+  newJobs: number;
+}
+export interface RunStatsResponse {
+  days: number;
+  totals: RunStatsTotals;
+  daily: RunStatsDay[];
+  bySource: RunStatsCount[];
+  topGroups: RunStatsCount[];
+  topKeywords: RunStatsCount[];
+  stopReasons: RunStatsCount[];
+} /** One scrape run in the usage history. `usedGroupSlot` is true when it consumed a daily Facebook group slot. */
 export interface UsageRunItem {
   id: string;
   platform: string;

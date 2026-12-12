@@ -71,38 +71,9 @@
       <ul class="runs">
         @for (run of day.runs; track run.id) {
           <li class="run">
-            <span class="source" [class.fb]="isFacebook(run)" aria-hidden="true">
-              <app-icon [name]="isFacebook(run) ? 'users' : 'briefcase'" [size]="18" />
-            </span>
-
-            <div class="what">
-              <div class="title-row">
-                <strong [title]="target(run)">{{ target(run) }}</strong>
-                <time [attr.datetime]="run.createdAt">{{
-                  run.createdAt | date: 'HH:mm' : '+0700'
-                }}</time>
-              </div>
-              <span class="detail">{{ detail(run) }}</span>
-            </div>
-
-            <div class="result">
-              <span class="numbers">
-                @if (matched(run)) {
-                  Đọc {{ run.fetchedCount }} bài · <b>{{ matched(run) }}</b> ·
-                  {{ run.insertedCount }} tin mới · {{ run.updatedCount }} cập nhật
-                } @else {
-                  Đọc {{ run.fetchedCount }}/{{ run.requestedLimit }} bài ·
-                  <b>{{ run.insertedCount }} tin mới</b> · {{ run.updatedCount }} cập nhật
-                }
-              </span>
-              @if (stopReason(run)) {
-                <span class="reason">{{ stopReason(run) }}</span>
-              }
-              <span class="pills">
-                <span class="status" [class]="run.status">{{ statusText(run.status) }}</span>
-                <span class="slot" [class.used]="run.usedGroupSlot">{{ slotNote(run) }}</span>
-              </span>
-            </div>
+            <app-run-row [run]="run">
+              <span class="slot" [class.used]="run.usedGroupSlot">{{ slotNote(run) }}</span>
+            </app-run-row>
           </li>
         }
       </ul>

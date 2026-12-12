@@ -19,6 +19,7 @@ static class ProfileFilterChecks
         Shifts();
         Salary();
         Provinces();
+        Catalog();
         Translation();
         Console.WriteLine($"{checks} profile filter checks passed.");
         return Task.CompletedTask;
@@ -124,6 +125,51 @@ static class ProfileFilterChecks
         Check(In("An Giang", Job("Rạch Giá")), "Province: the new province includes the old one merged into it");
         Check(!In("Hà Nội", Job(null, "Đà Nẵng", "12 Hai Bà Trưng, Đà Nẵng")), "Province: a street name in another tagged province does not match");
         Check(!In("Kiên Giang", Job("Quận 1, TP.HCM")), "Province: another province does not match");
+        var tagged = Job("Rạch Giá, Kiên Giang", "Kiên Giang");
+        tagged.Locations.First().District = "Rạch Giá";
+        Check(In("Rạch Giá, Kiên Giang", tagged), "District: structured province and district match");
+        Check(In("Rạch Giá, Kiên Giang", Job("Trung tâm Rạch Giá")), "District: the district named in the text matches");
+        Check(In("Rạch Giá, Kiên Giang", Job(null, "Kiên Giang", "Phường An Hòa, TP. Rạch Giá, Tỉnh Kiên Giang")), "District: the district in the address matches");
+        Check(In("Rạch Giá, An Giang", Job(null, "An Giang", "Lê Hồng Phong, Rạch Giá, An Giang (Kiên Giang cũ)")),
+            "District: the district under the merged province matches");
+        Check(!In("Hà Tiên, Kiên Giang", Job("Trung tâm Rạch Giá")), "District: another district of the province does not match");
+        Check(!In("Rạch Giá, Kiên Giang", Job(null, "Đà Nẵng", "12 Rạch Giá, Đà Nẵng")), "District: the name in another province does not match");
+        Check(In("Quận 1, TP.HCM", Job("Quận 1, TP.HCM")), "District: Quận 1 matches itself");
+        Check(!In("Quận 1, TP.HCM", Job("Quận 10, TP.HCM")), "District: Quận 1 does not match Quận 10");
+        Check(!In("Quận 1, TP.HCM", Job("Số 1 Lê Lợi, TP.HCM")), "District: a house number is not Quận 1");
+        // Keyword search also reads the company name (the search box says "Tìm việc, công ty, địa điểm…").
+        var hasaki = Job("Rạch Giá");
+        hasaki.Title = "Nhân viên mỹ phẩm";
+        hasaki.EmployerName = "Hasaki";
+        Check(JobAggregator.DataAccess.Repositories.JobSearchQuery.Apply(new[] { hasaki }.AsQueryable(), "hasaki", "", "", null, null).Any(),
+            "Keyword: the company name matches");
+        Check(new[] { hasaki }.AsQueryable().Where(JobAggregator.DataAccess.Repositories.FacebookJobKeyword.Build("Hasaki")).Any(),
+            "Keyword: the company name matches Facebook posts");
+        Check(!JobAggregator.DataAccess.Repositories.JobSearchQuery.Apply(new[] { hasaki }.AsQueryable(), "vikkafe", "", "", null, null).Any(),
+            "Keyword: another company does not match");
+    }
+
+    static void Catalog()
+    {
+        // The single location list (locations.json) behind the scraper ids, filters and group guesses.
+        var catalog = JobAggregator.DataAccess.Locations.LocationCatalog.Provinces;
+        Check(catalog.Count == 65 && catalog.Sum(p => p.Districts.Length) == 707, "Catalog: 65 provinces and 707 districts load");
+        Check(catalog.SelectMany(p => p.Districts).Select(d => d.Vieclam24hId).Distinct().Count() == 707, "Catalog: every district has its own Vieclam24h id");
+        Check(JobAggregator.DataAccess.Locations.LocationCatalog.Vieclam24hProvinceIds["Sài Gòn"] == 122, "Catalog: aliases map to the Vieclam24h id");
+        var dongDa = JobAggregator.DataAccess.Locations.LocationCatalog.FindDistrict(73, "Đống Đa")!.Value;
+        Check(JobAggregator.DataAccess.Locations.LocationCatalog.Vieclam24hDistrictPath(dongDa.Province, dongDa.District) == "viec-lam-dong-da-ha-noi-d237.html",
+            "Catalog: the district URL is built from its id");
+        Check(JobAggregator.DataAccess.Locations.LocationCatalog.FindDistrict(124, "Châu Thành")!.Value.District.Vieclam24hId == 659,
+            "Catalog: a shared district name picks the one in the chosen province");
+        Check(JobAggregator.DataAccess.Locations.LocationCatalog.Vieclam24hProvincePath(73) == "viec-lam-ha-noi-p73.html", "Catalog: the province URL is built from its id");
+        const string page = "<head><link rel=\"canonical\" href=\"https://vieclam24h.vn/viec-lam-quan-dong-da-ha-noi-d237.html\"/></head>";
+        Check(JobAggregator.BusinessLogic.Services.Scrapers.ViecLam24hScraper.LocationMarker("https://vieclam24h.vn/viec-lam-dong-da-ha-noi-d237.html?q=x") == "-d237.html", "Scraper: the URL id is read");
+        Check(JobAggregator.BusinessLogic.Services.Scrapers.ViecLam24hScraper.PageMatchesLocation(page, "-d237.html"), "Scraper: the right area page passes");
+        Check(!JobAggregator.BusinessLogic.Services.Scrapers.ViecLam24hScraper.PageMatchesLocation(page, "-d999.html"), "Scraper: another area page is flagged");
+        Check(!JobAggregator.BusinessLogic.Services.Scrapers.ViecLam24hScraper.PageMatchesLocation("<head></head>", "-d237.html"), "Scraper: a page without canonical is flagged");
+        Check(JobAggregator.BusinessLogic.Services.Scraping.GroupProvinceInference.Infer("Việc làm Vĩnh Long") == "Vĩnh Long",
+            "Catalog: the longer group alias wins (Vĩnh Long is not Nghệ An)");
+        Check(JobAggregator.BusinessLogic.Services.Scraping.GroupProvinceInference.Infer("Việc làm Vinh Nghệ An") == "Nghệ An", "Catalog: Vinh still means Nghệ An");
     }
 
     static void Translation()

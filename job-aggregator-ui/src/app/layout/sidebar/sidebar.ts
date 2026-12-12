@@ -125,16 +125,6 @@ export class SidebarComponent {
     return !this.auth.isAdmin() && this.auth.user()?.plan !== 'Pro';
   }
 
-  get limits() {
-    return this.auth.user()?.limits;
-  }
-
-  /** Free-tier accounts have no scrape quota, so they see a plain label instead of a count. */
-  get remainingGroups(): number | null {
-    const limits = this.limits;
-    return limits ? Math.max(0, limits.facebookGroupLimit - limits.groupsUsed) : null;
-  }
-
   toggleCollapsed(): void {
     this.collapsed.update((value) => !value);
     this.closeMenu();

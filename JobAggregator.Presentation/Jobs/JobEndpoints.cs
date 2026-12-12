@@ -76,6 +76,11 @@ internal static class JobEndpoints
             .RequireAuthorization()
             .WithSummary("Lịch sử sử dụng hạn mức cào theo ngày")
             .WithDescription("Các lượt cào của tài khoản hiện tại trong N ngày gần nhất (giờ Việt Nam), kèm lượt nào đã dùng một suất nhóm Facebook.");
+        tracking.MapGet("/runs/stats", async (int? days, HttpContext context, JobCatalogService catalog) =>
+            Results.Ok(await catalog.RunStatsAsync(context.User.FindFirst("sub")!.Value, days ?? 30, context.RequestAborted)))
+            .RequireAuthorization()
+            .WithSummary("Thống kê các lượt cào của tài khoản hiện tại")
+            .WithDescription("Tổng số lượt, tin mới, tin phù hợp, số liệu theo ngày (giờ Việt Nam) và theo nguồn, nhóm, từ khóa, lý do dừng trong N ngày gần nhất (1 đến 90).");
         tracking.MapGet("/runs", async (int? page, HttpContext context, JobCatalogService catalog) =>
             Results.Ok(await catalog.HistoryAsync(context.User.FindFirst("sub")!.Value, page ?? 1, context.RequestAborted)))
             .RequireAuthorization()

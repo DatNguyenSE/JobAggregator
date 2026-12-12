@@ -13,6 +13,7 @@ import {
   JobSearchResponse,
   FacebookGroup,
   RunHistoryResponse,
+  RunStatsResponse,
   ScrapedJobsPage,
   UsageResponse,
   OccupationCount,
@@ -64,6 +65,9 @@ export class JobService {
     return this.http.get<RunHistoryResponse>(`${this.apiUrl}/runs`, { params: { page } });
   }
 
+  getRunStats(days: number): Observable<RunStatsResponse> {
+    return this.http.get<RunStatsResponse>(`${this.apiUrl}/runs/stats`, { params: { days } });
+  }
   getMyScrapedJobs(page: number, platform: string, keyword: string): Observable<ScrapedJobsPage> {
     return this.http.get<ScrapedJobsPage>(`${this.apiUrl}/my-scraped-jobs`, {
       params: { page, platform, keyword },
@@ -119,8 +123,7 @@ export class JobService {
   // --- Unified / Legacy Endpoints (Tự động điều phối theo Source hoặc dùng legacy) ---
   searchJobs(criteria: SearchCriteriaDto): Observable<JobSearchResponse> {
     // Several sources (the "Tất cả" tab) only work on the shared route, which reads them together.
-    const source =
-      criteria.Sources?.length === 1 ? criteria.Sources[0].toLowerCase() : undefined;
+    const source = criteria.Sources?.length === 1 ? criteria.Sources[0].toLowerCase() : undefined;
     if (source === 'vieclam24h') {
       return this.searchVieclam24h({
         keyword: criteria.Keyword,
@@ -135,7 +138,9 @@ export class JobService {
     }
     if (source === 'facebook') {
       // No group picked = every group, which only the shared search route reads.
-      if (!criteria.FacebookGroupId) return this.http.post<JobSearchResponse>(`/search`, criteria);
+      if (!criteria.FacebookGroupId) {
+        return this.http.post<JobSearchResponse>(`${this.apiUrl}/search`, criteria);
+      }
       return this.searchFacebook({
         facebookGroupId: criteria.FacebookGroupId,
         keyword: criteria.Keyword,

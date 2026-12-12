@@ -120,27 +120,10 @@
             </span>
           </div>
           <hr />
-          <a
-            class="menu-item usage"
-            role="menuitem"
-            routerLink="/usage"
-            (click)="closeMenu()"
-          >
+          <a class="menu-item usage" role="menuitem" routerLink="/usage" (click)="closeMenu()">
             <app-icon name="usage" [size]="18" />
             <span class="label">Lượt còn lại</span>
-            <span class="value">
-              @if (remainingGroups !== null && limits) {
-                {{ remainingGroups }}/{{ limits.facebookGroupLimit }} nhóm
-              } @else {
-                Chưa có
-              }
-            </span>
           </a>
-          @if (limits) {
-            <p class="usage-note">
-              Tối đa {{ limits.postsPerRun }} tin phù hợp mỗi lượt. Làm mới lúc 00:00 giờ Việt Nam.
-            </p>
-          }
           <a class="menu-item" role="menuitem" routerLink="/profile" (click)="closeMenu()">
             <app-icon name="profile" [size]="18" />
             <span class="label">Hồ sơ</span>

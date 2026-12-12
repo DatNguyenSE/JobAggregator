@@ -3,7 +3,10 @@
     {{ notice.message() }} <button (click)="notice.dismiss()">Đóng</button>
   </div>
 }
-<div class="app" [class.with-shell]="auth.user()">
+@if (booting()) {
+  <app-skeleton />
+}
+<div class="app" [class.with-shell]="auth.user()" [hidden]="booting()">
   @if (auth.user()) {
     <app-sidebar [signingOut]="signingOut" (logout)="logout()" />
   }
