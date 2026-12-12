@@ -2,11 +2,54 @@
   <header>
     <div>
       <a routerLink="/">Về tìm việc</a>
-      <h1>Lịch sử cào của bạn</h1>
-      <p>Xem lại các lượt đã gửi và tiếp tục theo dõi lượt đang chạy.</p>
+      <h1>Thống kê cào</h1>
+      <p>Bạn đã cào bao nhiêu, được bao nhiêu tin và vì sao các lượt dừng.</p>
     </div>
-    <button type="button" (click)="load()" [disabled]="loading()">Làm mới danh sách</button>
+    <div class="header-actions">
+      <div class="range" role="group" aria-label="Khoảng thời gian">
+        @for (range of ranges; track range) {
+          <button
+            type="button"
+            [class.active]="days() === range"
+            [attr.aria-pressed]="days() === range"
+            (click)="setDays(range)"
+          >
+            {{ range }} ngày
+          </button>
+        }
+      </div>
+      <button
+        type="button"
+        class="refresh"
+        (click)="refresh()"
+        [disabled]="loading() || statsLoading()"
+      >
+        Làm mới
+      </button>
+    </div>
   </header>
+  <section class="stats" aria-label="Thống kê" [attr.aria-busy]="statsLoading()">
+    @if (statsError()) {
+      <p class="notice error" role="alert">
+        {{ statsError() }}
+        <button type="button" (click)="loadStats()">Thử lại</button>
+      </p>
+    } @else if (stats(); as data) {
+      <app-run-stats [stats]="data" [class.reloading]="statsLoading()" />
+    } @else {
+      <div class="stats-skeleton" aria-hidden="true">
+        <div class="kpi-row">
+          @for (n of [1, 2, 3, 4, 5]; track n) {
+            <span class="sk"></span>
+          }
+        </div>
+        <span class="sk chart"></span>
+        <div class="split-row"><span class="sk"></span><span class="sk"></span></div>
+      </div>
+      <span class="visually-hidden">Đang tải thống kê…</span>
+    }
+  </section>
+  <h2 class="section-title">Các lượt gần đây</h2>
 
   @if (selected(); as run) {
     <section class="detail" aria-label="Chi tiết lượt cào" [attr.aria-busy]="detailBusy()">

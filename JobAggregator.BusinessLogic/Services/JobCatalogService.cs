@@ -97,6 +97,59 @@ public sealed class JobCatalogService(AppDbContext db, IAmazonSQS sqs, IServiceP
         return new UsageResponse(result);
     }
 
+    /// <summary>
+    /// Scrape statistics of the caller's runs in the last <paramref name="days"/> Vietnam-time days: totals, one row
+    /// per day, and breakdowns by source, Facebook group, keyword and stop reason. Owner-scoped, admins included.
+    /// </summary>
+    public async Task<RunStatsResponse> RunStatsAsync(string ownerId, int days, CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(ownerId)) throw new ScrapeAccessException("Thiếu danh tính người dùng.");
+        days = Math.Clamp(days, 1, 90);
+        var offset = TimeSpan.FromHours(7); // Vietnam has no daylight saving.
+        var today = DateOnly.FromDateTime(DateTime.UtcNow + offset);
+        var first = today.AddDays(-(days - 1));
+        var since = DateTime.SpecifyKind(first.ToDateTime(TimeOnly.MinValue) - offset, DateTimeKind.Utc);
+        // One account's runs over at most 90 days is a small set; the keyword lives in CriteriaJson, so group here.
+        var runs = await db.ScrapeRuns.AsNoTracking()
+            .Where(r => r.OwnerId == ownerId && r.CreatedAt >= since)
+            .OrderBy(r => r.CreatedAt).Take(5000)
+            .Select(r => new
+            {
+                r.Platform, GroupName = r.FacebookGroup == null ? null : r.FacebookGroup.Name, r.CriteriaJson,
+                r.CreatedAt, r.Status, r.RequestedLimit, r.InsertedCount, r.UpdatedCount, r.UnchangedCount, r.StopReason
+            }).ToListAsync(ct);
+        var rows = runs.Select(r =>
+        {
+            var running = r.Status is ScrapeRunStatus.Pending or ScrapeRunStatus.Scraping or ScrapeRunStatus.Processing;
+            var matched = r.InsertedCount + r.UpdatedCount + r.UnchangedCount;
+            var reason = r.StopReason ?? (r.Status == ScrapeRunStatus.Failed ? "failed" : running ? "running" : "unknown");
+            return (Day: DateOnly.FromDateTime(r.CreatedAt + offset), Source: r.Platform.ToLowerInvariant(), r.GroupName,
+                Keyword: ReadCriteria(r.CriteriaJson).Keyword, Running: running, Failed: r.Status == ScrapeRunStatus.Failed,
+                r.RequestedLimit, New: r.InsertedCount, Updated: r.UpdatedCount, Matched: matched, Reason: reason);
+        }).ToList();
+        var finished = rows.Where(r => !r.Running && r.RequestedLimit > 0).ToList();
+        var totals = new RunStatsTotals(rows.Count, rows.Sum(r => r.New), rows.Sum(r => r.Updated), rows.Sum(r => r.Matched),
+            finished.Sum(r => r.RequestedLimit), finished.Sum(r => Math.Min(r.Matched, r.RequestedLimit)),
+            rows.Count(r => r.Reason == "target_reached"), rows.Count(r => r.Failed), rows.Count(r => r.Running));
+        var byDay = rows.GroupBy(r => r.Day).ToDictionary(g => g.Key, g => g.ToList());
+        var daily = Enumerable.Range(0, days).Select(i => first.AddDays(i)).Select(day =>
+        {
+            var list = byDay.GetValueOrDefault(day) ?? [];
+            return new RunStatsDay(day.ToString("yyyy-MM-dd"), list.Count, list.Sum(r => r.New), list.Sum(r => r.Updated),
+                list.Sum(r => r.Matched));
+        }).ToArray();
+        static RunStatsCount[] Buckets<T>(IEnumerable<T> items, Func<T, string?> name, Func<T, int> added, int take) =>
+            items.Select(item => (Name: name(item)?.Trim(), New: added(item)))
+                .Where(x => !string.IsNullOrEmpty(x.Name))
+                .GroupBy(x => x.Name!, StringComparer.OrdinalIgnoreCase)
+                .Select(g => new RunStatsCount(g.First().Name!, g.Count(), g.Sum(x => x.New)))
+                .OrderByDescending(x => x.Runs).ThenByDescending(x => x.NewJobs).ThenBy(x => x.Name).Take(take).ToArray();
+        return new RunStatsResponse(days, totals, daily,
+            Buckets(rows, r => r.Source, r => r.New, 10),
+            Buckets(rows.Where(r => r.Source == "facebook"), r => r.GroupName, r => r.New, 5),
+            Buckets(rows, r => r.Keyword, r => r.New, 5),
+            Buckets(rows, r => r.Reason, r => r.New, 10));
+    }
     /// <summary>Reads the search keyword and location a run was started with. Unknown shapes give nulls.</summary>
     private static (string? Keyword, string? Location) ReadCriteria(string? json)
     {

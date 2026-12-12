@@ -36,11 +36,33 @@ describe('Personal run history', () => {
   beforeEach(() => {
     api = jasmine.createSpyObj<JobService>('JobService', [
       'getRunHistory',
+      'getRunStats',
       'getSearchStatus',
       'retryProcessing',
       'scrapeJobs',
     ]);
     api.getRunHistory.and.returnValue(of({ runs: [run], page: 1, hasMore: true }));
+    api.getRunStats.and.returnValue(
+      of({
+        days: 30,
+        totals: {
+          runs: 1,
+          newJobs: 2,
+          updatedJobs: 1,
+          matchedJobs: 3,
+          requestedJobs: 20,
+          filledJobs: 3,
+          runsReachedTarget: 0,
+          failedRuns: 1,
+          runningRuns: 0,
+        },
+        daily: [{ date: '2026-09-19', runs: 1, newJobs: 2, updatedJobs: 1, matchedJobs: 3 }],
+        bySource: [{ name: 'facebook', runs: 1, newJobs: 2 }],
+        topGroups: [{ name: 'Nhóm việc làm', runs: 1, newJobs: 2 }],
+        topKeywords: [],
+        stopReasons: [{ name: 'failed', runs: 1, newJobs: 2 }],
+      }),
+    );
     api.getSearchStatus.and.returnValue(of(response));
     api.retryProcessing.and.returnValue(
       of({ ...response, status: 'processing', isScraping: true, canRetry: false }),
@@ -58,6 +80,18 @@ describe('Personal run history', () => {
     expect(fixture.nativeElement.textContent).toContain('Nhóm việc làm');
     expect(api.getSearchStatus).not.toHaveBeenCalled();
     expect(api.scrapeJobs).not.toHaveBeenCalled();
+  });
+  it('shows the statistics for 30 days and reloads them for another range', () => {
+    const text: string = fixture.nativeElement.textContent;
+    expect(api.getRunStats).toHaveBeenCalledWith(30);
+    expect(text).toContain('Thống kê cào');
+    expect(text).toContain('Tin mới vào kho');
+    expect(text).toContain('15%');
+    expect(text).toContain('Có lỗi khi xử lý');
+    fixture.componentInstance.setDays(7);
+    expect(api.getRunStats).toHaveBeenCalledWith(7);
+    fixture.componentInstance.setDays(7);
+    expect(api.getRunStats).toHaveBeenCalledTimes(2);
   });
   it('opens and resumes a running job, stopping polling on close', fakeAsync(() => {
     api.getSearchStatus.and.returnValue(
