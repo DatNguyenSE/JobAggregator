@@ -13,18 +13,32 @@ public class Functions
 {
     private readonly IServiceProvider _services = LambdaServices.Create(services => services.AddBusinessLogic());
 
+    // The fetch step runs without the database. Only older messages that carry just a run id fall back to _services.
+    private readonly IServiceProvider _fetchServices = LambdaServices.CreateFetchOnly();
+
     public async Task DataFetcherHandler(SQSEvent sqsEvent, ILambdaContext context)
     {
         foreach (var record in sqsEvent.Records)
         {
-            using var scope = _services.CreateScope();
             try
             {
-                if (!string.IsNullOrEmpty(record.Body))
+                if (string.IsNullOrEmpty(record.Body))
                 {
-                    await scope.ServiceProvider.GetRequiredService<IDataFetcherService>()
-                        .ProcessScrapingRequestAsync(record.Body);
+                    continue;
                 }
+
+                using (var fetchScope = _fetchServices.CreateScope())
+                {
+                    if (await fetchScope.ServiceProvider.GetRequiredService<IScrapeFetchService>()
+                        .TryProcessAsync(record.Body))
+                    {
+                        continue;
+                    }
+                }
+
+                using var scope = _services.CreateScope();
+                await scope.ServiceProvider.GetRequiredService<IDataFetcherService>()
+                    .ProcessScrapingRequestAsync(record.Body);
             }
             catch (Exception error)
             {

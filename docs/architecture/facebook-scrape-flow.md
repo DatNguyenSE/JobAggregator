@@ -7,7 +7,7 @@ Ví dụ xuyên suốt: user Pro nhập nhóm A và yêu cầu **20 tin phù h�
 ```text
 User bấm Thu thập Facebook (nhóm A, N = 20)
   → API kiểm tra quyền, quota, tiêu chí; chốt Read_Cap = 60 và các mốc ngày
-  → PostgreSQL lưu ScrapeRun ở trạng thái pending
+  → PostgreSQL lưu ScrapeRun (trạng thái scraping khi có queue, pending khi chạy local)
   → API gửi RunId vào ScrapingQueue
   → DataFetcher gọi Apify đọc tối đa 60 bài và lưu đủ các bài đã đọc vào S3
   → DataFetcher gửi RunId và RawDataKey vào AIProcessingQueue
@@ -63,10 +63,13 @@ API có thể trả mã lượt cho Angular sau bước gửi mà user không ph
 
 1. Nhận `RunId` từ message rồi tìm `ScrapeRun` trong PostgreSQL.
 2. Nếu chưa có dữ liệu gốc, nhận việc bằng cách chuyển `pending` sang `scraping`. Điều kiện `pending` giúp hai lần giao cùng một message tránh cùng bắt đầu cào.
+
+   **Đường không dùng DB.** Với message có sẵn `Platform` và `CriteriaJson` (cách `JobCatalogService` gửi từ nay), `DataFetcherFunction` không đọc hay ghi DB. API đã đặt lượt ở `scraping` ngay khi tạo và đưa tiêu chí vào message. Fetcher cào, lưu dữ liệu gốc và ảnh vào S3, rồi gửi vào `AIProcessingQueue`: `{ RunId, RawDataKey, ScrapedAt }` khi thành công, hoặc `{ RunId, Errors }` khi lỗi đã bắt được (Apify hay Vieclam24h lỗi). `AIProcessorFunction` ghi `RawDataKey` vào lượt, và với `Errors` thì chốt lượt `failed` kèm thông báo cho người dùng. Hệ quả: hai lần giao cùng một message có thể cùng cào (dữ liệu vẫn không trùng vì bước xử lý có khóa theo lượt), và `ApifyRunId` không còn được ghi. Message cũ chỉ có `RunId` vẫn chạy bằng đường có DB ở trên. Lượt kẹt quá 20 phút được `StartAsync` của User API đặt `failed` khi người dùng cào lượt mới.
 3. Dựa vào `Platform` của lượt, chọn `FacebookScrapeWorkflow`. `FetchAsync` đọc cấu hình đã lưu rồi gọi `FacebookGroupScraper` với giới hạn là Read_Cap (60), không phải N. Scraper chọn actor Apify theo ô từ khóa:
    - Không có từ khóa: `apify~facebook-groups-scraper` quét bảng tin, gửi thứ tự bài và, khi có Freshness_Cutoff, `onlyPostsNewerThan` để Apify không trả bài cũ.
    - Có từ khóa: `scrapysocial~facebook-scraper` (endpoint tìm bài trong nhóm), không có thứ tự và không có ngày.
 4. Lưu nội dung gốc vào S3. Raw giữ đủ mọi bài đã đọc (tối đa 60), kể cả bài mà bước sau không xét tới. `RawDataKey` là khóa của object chứa dữ liệu gốc, còn `RunId` là mã của lượt trong PostgreSQL.
+   Ngay sau khi đọc nhóm, DataFetcherFunction (đang có internet) tải ảnh của các bài cần đọc bằng Vision (NeedsVision), thu nhỏ còn tối đa 1024x1024, nén JPEG rồi lưu vào aw-images/{RunId}/ trong cùng bucket. Khóa ảnh ghi vào ImageKeys của từng bài. Việc này làm tối đa 40 giây và không bao giờ làm lượt lỗi: bài nào không lưu được thì giữ ImageUrls và bước xử lý tải lại từ URL như trước. Nhờ vậy AIProcessorFunction không cần internet, và retry vẫn có ảnh khi link CDN của Facebook đã hết hạn. Ảnh tự xóa sau 30 ngày (lifecycle của bucket).
 5. Ghi `RawDataKey` vào lượt, chuyển trạng thái thành `processing` và gửi `RunId` cùng `RawDataKey` vào `AIProcessingQueue`.
 
 DataFetcher phụ trách đọc và lưu bài gốc. Ví dụ, một bài trong dữ liệu gốc có thể là bài hỏi tìm việc hoặc bài thực sự đăng tuyển. Việc phân loại thuộc bước tiếp theo.

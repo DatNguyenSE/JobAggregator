@@ -54,8 +54,17 @@ namespace JobAggregator.BusinessLogic
                 catch { return new AmazonBedrockRuntimeClient(new AnonymousAWSCredentials(), Amazon.RegionEndpoint.APSoutheast1); }
             });
             services.AddScoped<IDataFetcherService, DataFetcherService>();
-            services.AddScoped<IS3StorageService, S3StorageService>();
-            
+            services.AddFetchServices();
+
+            return services;
+        }
+
+        /// <summary>
+        /// Everything the fetch step needs and nothing that touches the database: the AWS clients, storage and the
+        /// platform fetchers. DataFetcherFunction runs on this alone, so it can stay outside the VPC.
+        /// </summary>
+        public static IServiceCollection AddFetchServices(this IServiceCollection services)
+        {
             // Đăng ký AWS Clients an toàn (Tự động fallback AnonymousCredentials khi local chưa có credentials)
             services.AddSingleton<IAmazonSQS>(sp =>
             {
@@ -69,6 +78,10 @@ namespace JobAggregator.BusinessLogic
                 catch { return new AmazonS3Client(new AnonymousAWSCredentials(), Amazon.RegionEndpoint.APSoutheast1); }
             });
 
+            services.AddScoped<IS3StorageService, S3StorageService>();
+            services.AddScoped<IPlatformFetcher, FacebookFetcher>();
+            services.AddScoped<IPlatformFetcher, Vieclam24hFetcher>();
+            services.AddScoped<IScrapeFetchService, ScrapeFetchService>();
             return services;
         }
     }

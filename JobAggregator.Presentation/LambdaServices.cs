@@ -1,3 +1,4 @@
+using JobAggregator.BusinessLogic;
 using JobAggregator.DataAccess;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -13,6 +14,16 @@ internal static class LambdaServices
         services.AddSingleton<IConfiguration>(configuration);
         services.AddDataAccess(configuration);
         configure?.Invoke(services);
+        return services.BuildServiceProvider();
+    }
+
+    /// <summary>Services for a function that must not reach the database: no data access is registered at all.</summary>
+    public static IServiceProvider CreateFetchOnly()
+    {
+        var configuration = new ConfigurationBuilder().AddEnvironmentVariables().Build();
+        var services = new ServiceCollection();
+        services.AddSingleton<IConfiguration>(configuration);
+        services.AddFetchServices();
         return services.BuildServiceProvider();
     }
 }

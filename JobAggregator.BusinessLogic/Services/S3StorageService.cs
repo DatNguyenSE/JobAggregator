@@ -64,6 +64,55 @@ namespace JobAggregator.BusinessLogic.Services
             }
         }
 
+        private static readonly System.Text.RegularExpressions.Regex ImageKey =
+            new("^raw-images/[0-9a-f]{32}/[0-9a-f]{32}\\.jpg$", System.Text.RegularExpressions.RegexOptions.Compiled);
+
+        public static bool IsImageKey(string? key) => key is not null && ImageKey.IsMatch(key);
+
+        private static string LocalImagePath(string key) =>
+            Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "temp-storage", key.Replace('/', Path.DirectorySeparatorChar));
+
+        public async Task<string> UploadImageAsync(Guid runId, byte[] jpeg)
+        {
+            var key = $"raw-images/{runId:N}/{Guid.NewGuid():N}.jpg";
+            try
+            {
+                using var body = new MemoryStream(jpeg, writable: false);
+                await _s3Client.PutObjectAsync(new PutObjectRequest
+                {
+                    BucketName = _bucketName, Key = key, InputStream = body, ContentType = "image/jpeg"
+                });
+            }
+            catch (Exception ex)
+            {
+                // Local development without AWS credentials: keep the image on disk, like the raw JSON.
+                var localFile = LocalImagePath(key);
+                Directory.CreateDirectory(Path.GetDirectoryName(localFile)!);
+                await File.WriteAllBytesAsync(localFile, jpeg);
+                Console.WriteLine($"[S3 Local Fallback] Saved image locally: {localFile} (AWS Notice: {ex.Message})");
+            }
+            return key;
+        }
+
+        public async Task<byte[]> DownloadImageAsync(string key)
+        {
+            if (!IsImageKey(key))
+                throw new ArgumentException("Invalid Facebook image key.", nameof(key));
+            try
+            {
+                using var response = await _s3Client.GetObjectAsync(_bucketName, key);
+                using var buffer = new MemoryStream();
+                await response.ResponseStream.CopyToAsync(buffer);
+                return buffer.ToArray();
+            }
+            catch (Exception)
+            {
+                var localFile = LocalImagePath(key);
+                if (File.Exists(localFile)) return await File.ReadAllBytesAsync(localFile);
+                throw;
+            }
+        }
+
         public async Task<string> UploadRawDataAsync(string keyword, string rawText, string? imageUrl)
         {
             var payload = new

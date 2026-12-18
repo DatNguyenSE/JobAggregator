@@ -1,6 +1,5 @@
 using Amazon.ApiGatewayManagementApi;
 using Amazon.ApiGatewayManagementApi.Model;
-using JobAggregator.BusinessLogic.Services.Scrapers;
 using System.Text.Json;
 using JobAggregator.BusinessLogic.DTOs;
 using JobAggregator.BusinessLogic.Mappings;
@@ -26,11 +25,7 @@ internal sealed class Vieclam24hScrapeWorkflow(AppDbContext db, IJobRepository r
         public string? Hint { get; set; }
     }
 
-    public Task<string> FetchAsync(ScrapeRun run)
-    {
-        var input = Vieclam24hScrapeInput.Read(run);
-        return new ViecLam24hScraper().ScrapeJobsAsJsonAsync(input, input.MaxJobs > 0 ? input.MaxJobs : 5);
-    }
+    public Task<string> FetchAsync(ScrapeRun run) => new Vieclam24hFetcher().FetchAsync(run);
 
     public async Task<int?> ProcessAsync(string raw, ScrapeRun run, DateTime observedAt)
     {

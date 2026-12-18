@@ -27,6 +27,12 @@ public sealed class ScrapeProcessingService(IServiceProvider services, AppDbCont
             var observedAt = message.ScrapedAt ?? publishedAt ?? run.StartedAt ?? run.CreatedAt;
             if (message.RawDataKey is { } key)
             {
+                if (run.RawDataKey is null)
+                {
+                    // The fetch step has no database; keep the key so the run can be retried from its raw data.
+                    run.RawDataKey = key;
+                    await db.SaveChangesAsync();
+                }
                 sourceItemCount = await ProcessSourceAsync(await storage.DownloadJsonAsync(key), run, observedAt);
             }
             else

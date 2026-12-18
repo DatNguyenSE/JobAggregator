@@ -9,6 +9,9 @@ internal sealed class ScrapeQueueMessage
     public Guid? RunId { get; init; }
     public string? RawDataKey { get; init; }
     public DateTime? ScrapedAt { get; init; }
+    // Set on a scraping queue message so the fetch step needs no database: the run's platform and criteria.
+    public string? Platform { get; init; }
+    public string? CriteriaJson { get; init; }
 
     // Fields carried by messages published before the queue contract used RunId.
     public LegacyCriteria? Criteria { get; init; }
