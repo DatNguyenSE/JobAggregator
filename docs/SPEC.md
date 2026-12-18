@@ -249,7 +249,7 @@ Tìm kiếm và cào là hai thao tác riêng: tìm kiếm chỉ đọc PostgreS
 | Điều phối cào | `Task.Run` trực tiếp khi `SCRAPING_QUEUE_URL` rỗng | SQS và Lambda |
 | Dữ liệu gốc | Thư mục `temp-storage/` nếu không có S3 | S3 `RawDataBucket` |
 | Cơ sở dữ liệu | PostgreSQL local | Amazon RDS for PostgreSQL |
-| Giao diện | `ng serve` cổng 4200 | AWS Amplify Hosting |
+| Giao diện | `ng serve` cổng 4200 | S3 riêng tư + Amazon CloudFront |
 
 Xem [Chạy local](operations/local-development.md) và [Hướng dẫn phát hành](operations/release-guide.md).
 
