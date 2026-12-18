@@ -11,6 +11,8 @@ using JobAggregator.BusinessLogic.Services.Scrapers;
 using JobAggregator.BusinessLogic.Services.Scraping;
 using JobAggregator.DataAccess.Repositories;
 
+if (args.Contains("--image-staging")) { await ImageStagingChecks.RunAsync(); return; }
+if (args.Contains("--fetch-split")) { await FetchSplitChecks.RunAsync(); return; }
 if (args.Contains("--history")) { await HistoryChecks.RunAsync(); return; }
 if (args.Contains("--pro")) { await ProChecks.RunAsync(); return; }
 if (args.Contains("--catalog")) { await CatalogChecks.RunAsync(); return; }

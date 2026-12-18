@@ -18,6 +18,12 @@ namespace JobAggregator.BusinessLogic.Services;
 public sealed class JobCatalogService(AppDbContext db, IAmazonSQS sqs, IServiceProvider? serviceProvider)
 {
     private readonly JobUserStatusService statuses = new(db);
+    /// <summary>
+    /// A run still pending, scraping or processing this long after it started is closed as failed when its owner
+    /// starts another. It must exceed the slowest healthy run: the fetch step (5 minutes at most) followed by the
+    /// processing step (15 minute function limit).
+    /// </summary>
+    public const int StaleRunMinutes = 20;
 
     public async Task<ScrapedJobsPage> MyScrapedJobsAsync(string ownerId, int page, string? platform,
         string? keyword, CancellationToken ct)
@@ -426,6 +432,7 @@ public sealed class JobCatalogService(AppDbContext db, IAmazonSQS sqs, IServiceP
         }
 
         var queue = Environment.GetEnvironmentVariable("SCRAPING_QUEUE_URL");
+        var queued = !string.IsNullOrWhiteSpace(queue);
         if(string.IsNullOrWhiteSpace(queue) && serviceProvider == null)
             throw new InvalidOperationException("Dịch vụ cào chưa được cấu hình.");
 
@@ -451,7 +458,7 @@ public sealed class JobCatalogService(AppDbContext db, IAmazonSQS sqs, IServiceP
 
         // Expire abandoned paid runs instead of holding the test UI forever. Never auto-recrawl.
         await db.ScrapeRuns.Where(r => r.OwnerId == ownerId && (r.Status == ScrapeRunStatus.Pending || r.Status == ScrapeRunStatus.Scraping || r.Status == ScrapeRunStatus.Processing)
-            && (r.StartedAt ?? r.CreatedAt) < now.AddMinutes(-30))
+            && (r.StartedAt ?? r.CreatedAt) < now.AddMinutes(-StaleRunMinutes))
             .ExecuteUpdateAsync(update => update.SetProperty(r => r.Status, ScrapeRunStatus.Failed)
                 .SetProperty(r => r.CompletedAt, now).SetProperty(r => r.Message, "Lượt hết thời gian. Kiểm tra dữ liệu gốc hoặc Apify trước khi cào lại."));
         if (await db.ScrapeRuns.AnyAsync(r => r.OwnerId == ownerId && (r.Status == ScrapeRunStatus.Pending || r.Status == ScrapeRunStatus.Scraping || r.Status == ScrapeRunStatus.Processing)))
@@ -503,6 +510,9 @@ public sealed class JobCatalogService(AppDbContext db, IAmazonSQS sqs, IServiceP
         criteria.RequestId = Guid.NewGuid();
         var run = new ScrapeRun { Id = criteria.RequestId.Value, Platform = source, FacebookGroupId = criteria.FacebookGroupId,
             OwnerId = ownerId, ScopeKey = scope, IdempotencyKey = idempotencyKey, CreatedAt = now,
+            // With a queue the fetch step has no database, so this run is marked scraping here. Local runs keep the
+            // pending state that the in-process fetcher claims.
+            Status = queued ? ScrapeRunStatus.Scraping : ScrapeRunStatus.Pending, StartedAt = queued ? now : null,
             RequestedLimit = criteria.MaxJobs,
             CriteriaJson = source == "facebook"
                 ? JsonSerializer.Serialize(facebookInput! with { FacebookGroupUrl = criteria.FacebookGroupUrl })
@@ -515,7 +525,8 @@ public sealed class JobCatalogService(AppDbContext db, IAmazonSQS sqs, IServiceP
         {
             try
             {
-                await sqs.SendMessageAsync(new SendMessageRequest { QueueUrl = queue, MessageBody = JsonSerializer.Serialize(new ScrapeQueueMessage { RunId = run.Id }) });
+                await sqs.SendMessageAsync(new SendMessageRequest { QueueUrl = queue, MessageBody = JsonSerializer.Serialize(new ScrapeQueueMessage
+                { RunId = run.Id, Platform = run.Platform, CriteriaJson = run.CriteriaJson }) });
             }
             catch
             {
