@@ -17,9 +17,5 @@ namespace JobAggregator.DataAccess.Repositories
         
         Task<ScrapeRun?> GetRequestAsync(Guid id);
         Task AddRequestAsync(ScrapeRun request);
-        // WebSocket Connections
-        Task AddConnectionAsync(string connectionId);
-        Task RemoveConnectionAsync(string connectionId);
-        Task<IEnumerable<string>> GetAllConnectionIdsAsync();
     }
 }

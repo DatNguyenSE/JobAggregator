@@ -1,5 +1,3 @@
-using Amazon.ApiGatewayManagementApi;
-using Amazon.ApiGatewayManagementApi.Model;
 using System.Text.Json;
 using JobAggregator.BusinessLogic.DTOs;
 using JobAggregator.BusinessLogic.Mappings;
@@ -89,50 +87,6 @@ internal sealed class Vieclam24hScrapeWorkflow(AppDbContext db, IJobRepository r
         }
 
         await db.SaveChangesAsync();
-        await NotifyAsync(run.Id);
         return null;
-    }
-
-    private async Task NotifyAsync(Guid runId)
-    {
-        var endpoint = Environment.GetEnvironmentVariable("WEBSOCKET_ENDPOINT");
-        if (string.IsNullOrWhiteSpace(endpoint))
-        {
-            return;
-        }
-        var config = new AmazonApiGatewayManagementApiConfig { ServiceURL = endpoint, RegionEndpoint = Amazon.RegionEndpoint.APSoutheast1 };
-        using var client = new AmazonApiGatewayManagementApiClient(config);
-        var connectionIds = await repository.GetAllConnectionIdsAsync();
-
-        var options = new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
-        var broadcastMessage = JsonSerializer.Serialize(new
-        {
-            Type = "SEARCH_UPDATED",
-            RequestId = runId
-        }, options);
-
-        var messageBytes = System.Text.Encoding.UTF8.GetBytes(broadcastMessage);
-
-        foreach (var connId in connectionIds)
-        {
-            try
-            {
-                var request = new PostToConnectionRequest
-                {
-                    ConnectionId = connId,
-                    Data = new System.IO.MemoryStream(messageBytes)
-                };
-                await client.PostToConnectionAsync(request);
-            }
-            catch (Amazon.ApiGatewayManagementApi.Model.GoneException)
-            {
-                // User đã tắt trình duyệt nhưng chưa kịp gọi disconnect, xóa rác
-                await repository.RemoveConnectionAsync(connId);
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"[Broadcast Error] Lỗi khi gửi cho {connId}: {ex.Message}");
-            }
-        }
     }
 }

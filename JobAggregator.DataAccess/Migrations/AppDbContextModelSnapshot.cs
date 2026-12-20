@@ -961,19 +961,6 @@ namespace JobAggregator.DataAccess.Migrations
                         });
                 });
 
-            modelBuilder.Entity("JobAggregator.DataAccess.Entities.WebSocketConnection", b =>
-                {
-                    b.Property<string>("ConnectionId")
-                        .HasColumnType("text");
-
-                    b.Property<DateTime>("ConnectedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.HasKey("ConnectionId");
-
-                    b.ToTable("WebSocketConnections");
-                });
-
             modelBuilder.Entity("JobAggregator.DataAccess.Entities.AccountIdentity", b =>
                 {
                     b.HasOne("JobAggregator.DataAccess.Entities.AppUser", null)

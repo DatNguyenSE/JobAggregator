@@ -101,31 +101,5 @@ namespace JobAggregator.DataAccess.Repositories
             await _context.SaveChangesAsync();
         }
 
-        public async Task AddConnectionAsync(string connectionId)
-        {
-            await _context.WebSocketConnections.AddAsync(new WebSocketConnection 
-            { 
-                ConnectionId = connectionId, 
-                ConnectedAt = DateTime.UtcNow 
-            });
-            await _context.SaveChangesAsync();
-        }
-
-        public async Task RemoveConnectionAsync(string connectionId)
-        {
-            var conn = await _context.WebSocketConnections.FindAsync(connectionId);
-            if (conn != null)
-            {
-                _context.WebSocketConnections.Remove(conn);
-                await _context.SaveChangesAsync();
-            }
-        }
-
-        public async Task<IEnumerable<string>> GetAllConnectionIdsAsync()
-        {
-            return await _context.WebSocketConnections
-                .Select(w => w.ConnectionId)
-                .ToListAsync();
-        }
     }
 }

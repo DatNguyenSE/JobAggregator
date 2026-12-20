@@ -28,7 +28,6 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<GmailOAuthState> GmailOAuthStates => Set<GmailOAuthState>();
     public DbSet<ApplicationEmail> ApplicationEmails => Set<ApplicationEmail>();
     public DbSet<JobLocation> JobLocations => Set<JobLocation>();
-    public DbSet<WebSocketConnection> WebSocketConnections => Set<WebSocketConnection>();
     public DbSet<NonJobVerdict> NonJobVerdicts => Set<NonJobVerdict>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -55,7 +54,6 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         modelBuilder.ApplyConfiguration(new UserJobStatusConfiguration());
         ApplyByEmailConfiguration.Configure(modelBuilder);
         modelBuilder.ApplyConfiguration(new ScrapeRunConfiguration());
-        modelBuilder.ApplyConfiguration(new WebSocketConnectionConfiguration());
         modelBuilder.ApplyConfiguration(new JobLocationConfiguration());
         modelBuilder.ApplyConfiguration(new NonJobVerdictConfiguration());
     }
