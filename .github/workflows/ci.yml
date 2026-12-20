@@ -111,7 +111,10 @@ jobs:
         run: cfn-lint template.yaml infra/*.yaml --non-zero-exit-code error
 
       - name: Checkov (report only)
-        run: checkov --framework cloudformation -f template.yaml -f infra/ci-bootstrap.yaml --compact --quiet --soft-fail
+        run: checkov --framework cloudformation -f template.yaml -d infra --compact --quiet --soft-fail
+
+      - name: shellcheck
+        run: shellcheck scripts/*.sh
 
   secrets:
     name: Secret scan

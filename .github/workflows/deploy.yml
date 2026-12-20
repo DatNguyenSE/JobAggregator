@@ -54,6 +54,10 @@ jobs:
           --role-arn "${{ vars.CFN_EXECUTION_ROLE_ARN }}"
           --no-confirm-changeset --no-fail-on-empty-changeset
 
+      # Backward-compatible migrations only (add first, remove in a later release): the new code is already live.
+      - name: Migrate the database
+        run: scripts/migrate-database.sh job-aggregator-dev
+
   prod:
     name: Deploy prod
     needs: dev
@@ -90,6 +94,10 @@ jobs:
           sam deploy --config-env prod
           --role-arn "${{ vars.CFN_EXECUTION_ROLE_ARN }}"
           --no-confirm-changeset --no-fail-on-empty-changeset
+
+      # Backward-compatible migrations only (add first, remove in a later release): the new code is already live.
+      - name: Migrate the database
+        run: scripts/migrate-database.sh job-aggregator-prod
 
       - name: Publish the frontend
         shell: pwsh

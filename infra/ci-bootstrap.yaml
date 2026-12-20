@@ -98,6 +98,9 @@ Resources:
                 Resource:
                   - !Sub 'arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/${StackPrefix}-dev/*'
                   - !Sub 'arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/${StackPrefix}-prod/*'
+                  # scripts/migrate-database.sh reads the RDS instance of the database stacks.
+                  - !Sub 'arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/${StackPrefix}-dev-db/*'
+                  - !Sub 'arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/${StackPrefix}-prod-db/*'
                   # sam deploy --resolve-s3 reads the artifact bucket from this stack (created by the first manual deploy).
                   - !Sub 'arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/aws-sam-cli-managed-default/*'
               - Sid: SamTransform
@@ -137,6 +140,25 @@ Resources:
                 Resource:
                   - !Sub 'arn:${AWS::Partition}:s3:::${StackPrefix}-prod-frontend-${AWS::AccountId}-${AWS::Region}'
                   - !Sub 'arn:${AWS::Partition}:s3:::${StackPrefix}-prod-frontend-${AWS::AccountId}-${AWS::Region}/*'
+              - Sid: RunMigrations
+                Effect: Allow
+                Action: lambda:InvokeFunction
+                Resource:
+                  - !Sub 'arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:${StackPrefix}-dev-MigrationFunction-*'
+                  - !Sub 'arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:${StackPrefix}-prod-MigrationFunction-*'
+              - Sid: SnapshotBeforeMigrations
+                Effect: Allow
+                Action:
+                  - rds:CreateDBSnapshot
+                  - rds:AddTagsToResource
+                Resource:
+                  - !Sub 'arn:${AWS::Partition}:rds:${AWS::Region}:${AWS::AccountId}:db:${StackPrefix}-dev'
+                  - !Sub 'arn:${AWS::Partition}:rds:${AWS::Region}:${AWS::AccountId}:db:${StackPrefix}-prod'
+                  - !Sub 'arn:${AWS::Partition}:rds:${AWS::Region}:${AWS::AccountId}:snapshot:${StackPrefix}-*'
+              - Sid: WaitForSnapshots
+                Effect: Allow
+                Action: rds:DescribeDBSnapshots
+                Resource: '*'
               - Sid: InvalidateFrontend
                 Effect: Allow
                 Action:
