@@ -61,6 +61,14 @@ public static partial class DatabaseMigrator
         return new Result(pending.Except(stillPending).ToList(), stillPending);
     }
 
+    /// <summary>Migrations not yet applied, without changing anything (the pipeline snapshots RDS only when there are some).</summary>
+    public static async Task<IReadOnlyList<string>> PendingAsync(string ownerConnectionString, CancellationToken cancellationToken = default)
+    {
+        var options = new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(ownerConnectionString).Options;
+        await using var db = new AppDbContext(options);
+        return (await db.Database.GetPendingMigrationsAsync(cancellationToken)).ToList();
+    }
+
     private static async Task ExecuteAsync(NpgsqlConnection connection, string sql, CancellationToken cancellationToken)
     {
         await using var command = new NpgsqlCommand(sql, connection);

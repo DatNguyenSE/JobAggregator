@@ -104,10 +104,12 @@ static class OperationsChecks
         try
         {
             var owner = Server + ";Database=" + database + ";Pooling=false";
+            Check((await DatabaseMigrator.PendingAsync(owner)).Count > 0, "Check-only mode lists the migrations of a fresh database");
             var first = await DatabaseMigrator.RunAsync(owner, appUser, "first-password");
             Check(first.Applied.Count > 0 && first.Pending.Count == 0, "A fresh database gets every migration");
             var second = await DatabaseMigrator.RunAsync(owner, appUser, "rotated-password");
-            Check(second.Applied.Count == 0 && second.Pending.Count == 0, "Running again applies nothing and only updates the login");
+            Check(second.Applied.Count == 0 && second.Pending.Count == 0 && (await DatabaseMigrator.PendingAsync(owner)).Count == 0,
+                "Running again applies nothing and only updates the login");
 
             await using var app = new NpgsqlConnection(Server.Replace("catalog_test", appUser) + ";Database=" + database + ";Pooling=false");
             await app.OpenAsync();

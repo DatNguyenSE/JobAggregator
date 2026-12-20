@@ -6,13 +6,16 @@ using Npgsql;
 
 namespace JobAggregator.Presentation;
 
+/// <summary>Input of the migration function. CheckOnly lists pending migrations without applying them.</summary>
+public sealed record MigrationRequest(bool CheckOnly = false);
+
 /// <summary>
 /// Runs inside the VPC after each deploy (the pipeline invokes it): applies pending EF Core migrations with the
 /// database owner, then keeps the application login (DB_SECRET_ARN) in step with its secret and grants.
 /// </summary>
 public class MigrationFunctions
 {
-    public async Task<string> MigrateHandler(ILambdaContext context)
+    public async Task<string> MigrateHandler(MigrationRequest? request, ILambdaContext context)
     {
         var ownerSecretId = Environment.GetEnvironmentVariable("DB_OWNER_SECRET_ARN")
             ?? throw new InvalidOperationException("DB_OWNER_SECRET_ARN is not set.");
@@ -28,6 +31,13 @@ public class MigrationFunctions
             Password = RuntimeSecrets.Required(owner.RootElement, "password"),
             Pooling = false,
         }.ConnectionString;
+
+        if (request?.CheckOnly == true)
+        {
+            var pending = await DatabaseMigrator.PendingAsync(ownerConnection);
+            context.Logger.LogInformation("Pending migrations: {Pending}", pending.Count);
+            return JsonSerializer.Serialize(new { Pending = pending });
+        }
 
         var result = await DatabaseMigrator.RunAsync(ownerConnection,
             RuntimeSecrets.Required(app.RootElement, "username"), RuntimeSecrets.Required(app.RootElement, "password"));
