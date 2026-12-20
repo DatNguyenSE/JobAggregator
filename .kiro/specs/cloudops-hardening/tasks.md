@@ -72,6 +72,7 @@ Kích thước ước lượng tương đối: **S** dưới nửa ngày, **M** 
   - [x] 1.3 Tag `Project` và `Environment` qua `tags` trong `samconfig.toml` (lan xuống các tài nguyên hỗ trợ tag), rồi bật cost allocation tag trong Billing. (S)
     - Còn làm tay sau lần deploy đầu: bật hai tag này trong **Billing → Cost allocation tags**.
   - [x] 1.4 Tách `samconfig.toml` thành `[dev]` và `[prod]` theo D1: tên stack, URL, tham số riêng. Deploy bằng `sam deploy --config-env <env>`. (S)
+    - Tên bucket (`raw-data`, `cvs`, `frontend`) và tên queue có tiền tố là tên stack, để hai stack cùng tài khoản không trùng tên.
   - [x] 1.5 AWS Budgets theo tháng (`AWS::Budgets::Budget`, báo ở 80% thực tế và 100% dự báo, gửi tới `AlarmEmail`). Cost Anomaly Detection tạo một lần cho cả tài khoản, không theo từng môi trường. (S)
     - Budget bật bằng tham số `MonthlyBudgetUsd`, chỉ đặt ở `prod`. Cost Anomaly Detection bật tay trong console (release-guide mục 6).
   - [x] 1.6 `Architectures: [arm64]` trong `Globals`. Chạy lại toàn bộ kiểm tra, đặc biệt phần resize ảnh (ImageSharp) và gọi Bedrock. (S)
@@ -93,14 +94,18 @@ Kích thước ước lượng tương đối: **S** dưới nửa ngày, **M** 
   - _Kết quả mong đợi: template có lịch sử trong git, có hai môi trường, log tự hết hạn, có cảnh báo chi phí, hệ thống không mở quá nhiều kết nối DB, không còn WebSocket._
 
 - [ ] 2. CI/CD và vận hành
-  - [ ] 2.1 Stack khởi tạo cho CI (`infra/ci-bootstrap.yaml`, admin deploy một lần): `AWS::IAM::OIDCProvider` cho `token.actions.githubusercontent.com`, một role cho GitHub chỉ tin repo và environment cụ thể, một CloudFormation service role mang quyền tạo tài nguyên. Nhờ vậy role của GitHub chỉ cần quyền gọi CloudFormation và tải artifact. Không dùng access key. (M)
-  - [ ] 2.2 `.github/workflows/ci.yml` chạy cho mỗi pull request: build .NET, chạy `tests/*.Checks` (Postgres chạy dạng service container), `npm ci`, lint, test, build Angular, `sam validate --lint`, `cfn-lint`, Checkov (ban đầu chỉ báo, chưa chặn merge). (M)
-  - [ ] 2.3 `.github/workflows/deploy.yml`: merge vào nhánh chính thì tự deploy lên dev. Prod chạy qua GitHub Environment `prod` có người duyệt. Deploy frontend bằng `scripts/deploy-frontend.ps1`. (M)
+  - [x] 2.1 Stack khởi tạo cho CI (`infra/ci-bootstrap.yaml`, admin deploy một lần): `AWS::IAM::OIDCProvider` cho `token.actions.githubusercontent.com`, một role cho GitHub chỉ tin repo và environment cụ thể, một CloudFormation service role mang quyền tạo tài nguyên. Nhờ vậy role của GitHub chỉ cần quyền gọi CloudFormation và tải artifact. Không dùng access key. (M)
+  - [x] 2.2 `.github/workflows/ci.yml` chạy cho mỗi pull request: build .NET, chạy `tests/*.Checks` (Postgres chạy dạng service container), `npm ci`, lint, test, build Angular, `sam validate --lint`, `cfn-lint`, Checkov (ban đầu chỉ báo, chưa chặn merge). (M)
+    - Thêm gitleaks quét toàn bộ lịch sử và báo gói NuGet có lỗ hổng. Chưa chạy `npm run format:check` vì 14 file chưa đúng định dạng Prettier.
+    - Sửa hai assertion cũ trong `CatalogChecks` (câu thông báo đã đổi) và ngày cố định trong fixture (đã quá hạn mặc định 30 ngày). Mọi check qua trên Postgres sạch.
+  - [x] 2.3 `.github/workflows/deploy.yml`: merge vào nhánh chính thì tự deploy lên dev. Prod chạy qua GitHub Environment `prod` có người duyệt. Deploy frontend bằng `scripts/deploy-frontend.ps1`. (M)
+    - Tắt cho tới khi biến `DEPLOY_ENABLED` = `true`. Các bước bật ở release-guide mục 8. Còn làm tay: deploy stack `infra/ci-bootstrap.yaml`, tạo environment `dev` và `prod` (prod có người duyệt), thêm biến repo.
   - [ ] 2.4 Migration trong pipeline: `dotnet ef migrations bundle` tạo artifact, tạo snapshot RDS rồi chạy bundle trước bước `sam deploy`. Migration phải tương thích ngược (thêm trước, xóa ở bản sau). Khi RDS đã private, chuyển việc chạy bundle vào VPC theo D6. (M)
   - [ ] 2.5 Deploy dần cho User API: `AutoPublishAlias: live`, `DeploymentPreference: Canary10Percent5Minutes` gắn `UserApiErrorsAlarm` và `Api5xxAlarm` để tự rollback. Thử trên dev bằng một bản cố ý lỗi. (M)
   - [ ] 2.6 Log có cấu trúc: dùng `ILogger` với JSON console formatter hoặc Powertools for AWS Lambda (.NET), đưa `RunId` và `UserId` vào scope, thay dần `Console.WriteLine`. Lưu sẵn vài truy vấn CloudWatch Logs Insights, ví dụ "mọi log của một `RunId`". (M)
   - [ ] 2.7 Một CloudWatch dashboard (`AWS::CloudWatch::Dashboard`): độ sâu queue và DLQ, lỗi và thời gian chạy của Lambda, độ trễ và 5XX của API, các chỉ số RDS. (S)
-  - [ ] 2.8 `.github/dependabot.yml` cho NuGet, npm và GitHub Actions. (S)
+  - [x] 2.8 `.github/dependabot.yml` cho NuGet, npm và GitHub Actions. (S)
+    - Đã nâng ImageSharp 2.1.11 lên 2.1.13 (hết các lỗ hổng mức cao), EF Core 8.0.8 lên 8.0.34 và Npgsql EF 8.0.8 lên 8.0.11 (hết lỗ hổng cao ở `System.Text.Json`, `Microsoft.Extensions.Caching.Memory`). Còn GHSA-gwg2-r3hj-4w44 (mức trung bình, mọi bản tới 4.1.1): ở bản 2.x chỉ chạm tới khi đọc `IccProfile.Entries`, code không dùng.
   - [ ] 2.9 `docs/operations/runbooks.md`: redrive DLQ, rollback (CodeDeploy và CloudFormation), khôi phục RDS từ snapshot hoặc theo thời điểm, đổi secret, xử lý lượt kẹt. (M)
   - _Kết quả mong đợi: mỗi pull request có kết quả kiểm tra; deploy không cần máy cá nhân; bản lỗi tự rollback; mỗi alarm có runbook đi kèm._
 

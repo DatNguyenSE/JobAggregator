@@ -111,3 +111,25 @@ AlarmEmail="<email>" DatabaseInstanceId="<id RDS>" DatabaseConnectionsAlarmThres
 Tăng `MaximumConcurrency` thì mỗi lượt bắt đầu sớm hơn khi đông người, đổi lại tốn thêm kết nối RDS, lời gọi Apify và Bedrock cùng lúc, và dễ chạm giới hạn concurrency của tài khoản (tài khoản mới có thể chỉ có khoảng 10). Tăng cùng lúc với alarm `db-connections-high` và `*-throttles`.
 
 Hàm chạy trên Graviton (`arm64`). `sam build` đóng gói cho `linux-arm64`; mọi thư viện đều là .NET thuần, không có phần native.
+
+## 8. CI/CD (GitHub Actions)
+| Workflow | Chạy khi | Làm gì |
+|---|---|---|
+| `.github/workflows/ci.yml` | Mỗi push lên `main` và mỗi pull request | Build .NET; chạy `tests/Auth.Checks` và mọi cờ của `tests/FacebookFlow.Checks` (Postgres 17 chạy dạng service ở cổng 55439); lint, test, build Angular; `cfn-lint` (cảnh báo không làm fail); Checkov (chỉ báo cáo); gitleaks quét toàn bộ lịch sử; báo gói NuGet có lỗ hổng |
+| `.github/workflows/deploy.yml` | CI thành công trên `main`, hoặc bấm **Run workflow** | Deploy `dev`, rồi chờ duyệt ở environment `prod` để deploy `prod` và đẩy frontend. **Tắt** cho tới khi biến `DEPLOY_ENABLED` là `true` |
+| `.github/dependabot.yml` | Thứ Hai hằng tuần | Mở PR nâng bản minor và patch cho NuGet, npm và GitHub Actions. Bản major (ví dụ .NET 10, ImageSharp 3+) làm theo kế hoạch, không tự mở |
+
+GitHub đăng nhập AWS bằng OIDC, không lưu access key. Bật deploy tự động theo thứ tự:
+1. Admin tạo stack khởi tạo một lần:
+   ```powershell
+   aws cloudformation deploy --template-file infra/ci-bootstrap.yaml --stack-name job-aggregator-ci --capabilities CAPABILITY_NAMED_IAM --region ap-southeast-1
+   ```
+   Nếu tài khoản đã có identity provider `token.actions.githubusercontent.com`, thêm `--parameter-overrides CreateOidcProvider=false`.
+2. Trong GitHub, **Settings → Environments**: tạo `dev` và `prod`. Ở `prod`, bật **Required reviewers** và chọn chính bạn.
+3. **Settings → Secrets and variables → Actions → Variables**: thêm `AWS_DEPLOY_ROLE_ARN` và `CFN_EXECUTION_ROLE_ARN` (lấy từ Output của stack khởi tạo).
+4. Deploy tay lần đầu mỗi môi trường bằng `sam deploy --config-env <env>` (mục 3). Lần này tạo luôn stack `aws-sam-cli-managed-default` chứa bucket artifact mà pipeline dùng lại.
+5. Thêm biến `DEPLOY_ENABLED` = `true`. Từ đây merge vào `main` sẽ tự deploy.
+
+`parameter_overrides` của từng môi trường trong `samconfig.toml` phải có đủ tham số bắt buộc (`DatabaseSecretName`, `ApifySecretName`). Đó là **tên** secret, không phải giá trị, nên ghi vào file được. Migration DB vẫn chạy tay trước khi deploy bản có migration mới.
+
+Trong **Settings → Code security**, bật **Dependabot alerts**, **Dependabot security updates**, **Secret scanning** và **Push protection**.
