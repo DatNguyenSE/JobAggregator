@@ -16,7 +16,7 @@ Lý do:
 ## 2. Điểm yếu hiện tại
 
 1. Hai tầng queue (`ScrapingQueue` rồi `AIProcessingQueue`) có thể nhiều hơn mức cần.
-2. WebSocket API cùng 2 Lambda connect/disconnect là phần nặng nhất. Có thể thay bằng polling qua `GET /api/jobs/search/{requestId}`.
+2. (Đã xử lý) WebSocket API cùng 2 Lambda connect/disconnect đã được gỡ. Angular poll `GET /api/jobs/search/{requestId}`, giãn nhịp khi tiến độ không đổi và dừng khi tab ẩn.
 3. Cold start của .NET 8.
 4. Khó debug local luồng SQS + Lambda.
 5. RDS PostgreSQL là chi phí cố định lớn nhất, dù chọn hướng nào.
@@ -29,22 +29,21 @@ Lý do:
 | API Gateway REST | Bỏ. Thay bằng Nginx hoặc Caddy. |
 | `DataFetcherFunction`, `AIProcessorFunction` | Bỏ Lambda, giữ logic. Chạy trong `BackgroundService`. |
 | SQS và DLQ | Tùy chọn: giữ (server poll), gộp còn 1 queue, hoặc thay bằng Hangfire/Channel. |
-| WebSocket API và 2 Lambda | Bỏ. Dùng SignalR hoặc polling. |
 | S3, Cognito, Bedrock, RDS, Secrets Manager | Giữ. |
 
 ## 4. Điểm nghẽn khi nhiều user (theo mức ưu tiên)
 
 1. **Kết nối PostgreSQL.** Mỗi Lambda instance mở kết nối riêng. Dùng RDS Proxy, đặt `Maximum Pool Size` nhỏ trong connection string, giới hạn đồng thời cho Lambda.
 2. **Giới hạn đồng thời của tài khoản AWS.** Tài khoản mới có thể chỉ có khoảng 10 đồng thời (template đã bỏ `ReservedConcurrentExecutions` vì lý do này). Gửi yêu cầu tăng quota qua Service Quotas sớm vì cần thời gian duyệt.
-3. **Apify và Bedrock.** Có giới hạn tốc độ và chi phí riêng. Đặt `MaximumConcurrency` trên event source mapping của SQS, dùng cache, giữ giới hạn gói Free/Pro.
+3. **Apify và Bedrock.** Có giới hạn tốc độ và chi phí riêng. Template đã đặt `MaximumConcurrency` trên event source mapping của SQS (Data Fetcher 3, AI Processor 2). Dùng cache, giữ giới hạn gói Free/Pro.
 4. **Cold start API.** Bật SnapStart hoặc Provisioned Concurrency, tăng `MemorySize` lên 512–1024MB.
-5. **API Gateway.** Bật throttling theo từng route.
+5. **API Gateway.** Template đã bật throttling cho cả stage (20 request mỗi giây, burst 40). Tách theo route nếu một route cần mức khác.
 6. **Frontend.** Host Angular trên S3 + CloudFront.
 
 ## 5. Giám sát cần có trước khi tăng user
 
-- CloudWatch Alarm: lỗi Lambda, throttle, độ sâu DLQ, số kết nối RDS.
-- AWS Budgets: cảnh báo chi phí Bedrock và Apify.
+- CloudWatch Alarm: lỗi Lambda, throttle, độ sâu DLQ, lỗi 5XX của API, CPU, dung lượng và số kết nối RDS. Đã có trong template, xem [release-guide mục 6](../operations/release-guide.md#6-cảnh-báo-cloudwatch).
+- AWS Budgets: ngân sách tháng qua tham số `MonthlyBudgetUsd`. Apify tính tiền ngoài AWS nên phải đặt cảnh báo trên trang Apify.
 
 ## 6. Thứ tự thực hiện đề xuất
 
@@ -54,7 +53,7 @@ Lý do:
 4. Cảnh báo và giám sát.
 5. SnapStart hoặc tăng bộ nhớ cho API.
 6. CloudFront cho frontend.
-7. (Tùy chọn) Bỏ WebSocket sang polling, gộp 2 queue.
+7. (Tùy chọn) Gộp 2 queue. Phần bỏ WebSocket sang polling đã làm.
 
 ## 7. Khi nào cần xem lại hạ tầng
 
@@ -67,4 +66,3 @@ Lý do:
 
 - Số người dùng đồng thời mục tiêu: vài chục, vài trăm hay hàng nghìn?
 - Frontend Angular host ở đâu?
-- Frontend có phụ thuộc WebSocket không, và có chấp nhận polling không?

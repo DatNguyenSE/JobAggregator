@@ -106,7 +106,7 @@ Giá trị mặc định lấy từ `PlanPolicy` của gói Pro. Admin sửa đ�
 | RUN-02 | Trạng thái lượt: `pending` → `scraping` → `processing` → `complete`, `partial` hoặc `failed`. Lý do dừng (`Stop_Reason`) ghi ở `ScrapeRuns.StopReason`. Hết thời gian xử lý (`SCRAPE_PROCESS_BUDGET_SECONDS`) khi chưa đủ N thì dừng với `time_limit_reached` và trạng thái `partial`, xử lý lại sẽ tiếp tục từ bài chưa xét. |
 | RUN-03 | Angular hỏi trạng thái theo mã lượt qua `GET /api/jobs/search/{requestId}` (polling HTTP). |
 | RUN-04 | Trang `/history` liệt kê lượt của chính người dùng, mới nhất trước, kèm số tin phù hợp trên số yêu cầu, số bài đã đọc, số tin mới, số tin cập nhật và lý do dừng: `target_reached` (đủ N), `source_exhausted` (hết bài), `read_cap_reached` (chạm trần đọc), `time_limit_reached` (hết thời gian xử lý), `failed`. Trong lúc xử lý, `GET /api/jobs/search/{requestId}` trả tiến độ và phân loại bài bị loại. |
-| RUN-05 | Lượt `failed` hoặc `partial` còn dữ liệu gốc (`RawDataKey`) được **Xử lý lại**. Việc này đọc lại dữ liệu gốc đã lưu, không gọi Apify lần nữa. Lượt `complete` không có nút này. |
+| RUN-05 | Lượt `failed` hoặc `partial` còn dữ liệu gốc (`RawDataKey`) và tạo chưa quá 30 ngày được **Xử lý lại**. Việc này đọc lại dữ liệu gốc đã lưu, không gọi Apify lần nữa. Dữ liệu gốc tự xóa sau 30 ngày (lifecycle của `RawDataBucket`), nên lượt cũ hơn và lượt `complete` không có nút này. |
 | RUN-06 | Gọi xem hoặc xử lý lại lượt của người khác bị từ chối (403/404). |
 
 ### 3.6 Tin tôi đã cào (MINE)
@@ -174,7 +174,6 @@ Chi tiết hợp đồng khóa/mở khóa: [Admin account status API](architectu
 | `ApplicationEmails` | Thư ứng tuyển đã gửi (người nhận, tiêu đề, mã thư Gmail, trạng thái), dùng cho hạn 20 thư mỗi ngày. Xóa tin thì giữ bản ghi, `JobPostId` thành null. |
 | `JobLocations`, `SearchKeywords` | Danh mục địa điểm và từ khóa phục vụ tìm kiếm. |
 | `AdminAudits` | Nhật ký thao tác quản trị. |
-| `WebSocketConnections` | Kết nối WebSocket của hạ tầng thông báo worker (UI hiện dùng polling). |
 
 Ràng buộc chính: mỗi tài khoản có tối đa một `UserProfile`. `ScrapeRuns` duy nhất theo cặp (chủ lượt, `IdempotencyKey`). `AccountIdentities` duy nhất theo cặp (tài khoản, nhà cung cấp).
 
