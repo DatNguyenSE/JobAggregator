@@ -74,6 +74,52 @@ describe('Workspace run orchestration', () => {
     expect(api.getSearchStatus).toHaveBeenCalledTimes(1);
     expect(api.scrapeJobs).not.toHaveBeenCalled();
   }));
+  it('slows polling while the run shows no progress and speeds up again on progress', fakeAsync(() => {
+    const answers = [result, result, result, result, { ...result, fetchedCount: 1 }];
+    api.getSearchStatus.and.callFake(() => of(answers.shift() ?? { ...result, fetchedCount: 1 }));
+    facade.execute(input, true);
+    tick(1800 * 3); // three unchanged answers at the normal rate
+    expect(api.getSearchStatus).toHaveBeenCalledTimes(3);
+    tick(2699);
+    expect(api.getSearchStatus).toHaveBeenCalledTimes(3);
+    tick(1); // fourth answer after 2.7 s
+    expect(api.getSearchStatus).toHaveBeenCalledTimes(4);
+    tick(4050); // fifth after 4.05 s, and it shows progress
+    expect(api.getSearchStatus).toHaveBeenCalledTimes(5);
+    tick(1800); // back to the normal rate
+    expect(api.getSearchStatus).toHaveBeenCalledTimes(6);
+    facade.cancel();
+  }));
+  it('never waits more than 5 s between polls', fakeAsync(() => {
+    api.getSearchStatus.and.returnValue(of(result));
+    facade.execute(input, true);
+    tick(1800 * 3 + 2700 + 4050);
+    const before = api.getSearchStatus.calls.count();
+    tick(5000);
+    expect(api.getSearchStatus.calls.count()).toBe(before + 1);
+    tick(5000);
+    expect(api.getSearchStatus.calls.count()).toBe(before + 2);
+    facade.cancel();
+  }));
+  it('pauses polling in a hidden tab and resumes without spending the time budget', fakeAsync(() => {
+    let visibility: DocumentVisibilityState = 'visible';
+    spyOnProperty(document, 'visibilityState').and.callFake(() => visibility);
+    api.getSearchStatus.and.returnValue(of(result));
+    const errors: string[] = [];
+    facade.events.subscribe((event) => {
+      if (event.kind === 'error') errors.push(event.message);
+    });
+    facade.execute(input, true);
+    visibility = 'hidden';
+    tick(11 * 60000); // longer than the 10 minute polling budget
+    expect(api.getSearchStatus).not.toHaveBeenCalled();
+    visibility = 'visible';
+    document.dispatchEvent(new Event('visibilitychange'));
+    tick(0);
+    expect(api.getSearchStatus).toHaveBeenCalledTimes(1);
+    expect(errors).toEqual([]);
+    facade.cancel();
+  }));
   it('ignores cancelled retry responses', () => {
     facade.execute(input, true);
     facade.cancel();

@@ -103,7 +103,7 @@ Chuỗi request: apiErrorInterceptor → authInterceptor → API. Lỗi đi ngư
 - Redirect hiện là localhost:4200, phục vụ môi trường kiểm thử. Trước publish, khai báo URL HTTPS thật ở Cognito/SAM và cập nhật environment; không suy ra redirect tùy ý từ query URL.
 - Token trong sessionStorage vẫn có thể bị đọc nếu xảy ra XSS; đây không phải HttpOnly cookie/BFF. Không tuyên bố chống XSS tuyệt đối.
 - Giữ Angular escaping/sanitization; không dùng bypassSecurityTrust cho dữ liệu bài viết. Link mở tab mới có noopener/noreferrer.
-- WebSocket chưa xác thực đã bỏ khỏi frontend; backend WebSocket vẫn cần bảo vệ trước production.
+- Không dùng WebSocket: tiến độ lượt cào lấy bằng polling theo mã lượt. Nhịp 1,8 giây, giãn dần tới 5 giây khi tiến độ không đổi, và dừng khi tab bị ẩn (hỏi lại ngay khi tab hiện).
 - CSP, HSTS, frame-ancestors và các header triển khai phải cấu hình ở nơi host frontend/API khi chọn hạ tầng; chưa được cấu hình bởi bước refactor này.
 - Đăng nhập thật, Google callback và API /me trên AWS vẫn cần thử sau deploy. MFA enrollment/selection và liên kết tài khoản đã có code ngày 20/09; chờ người dùng nghiệm thu theo ACCOUNT-SECURITY-DEPLOY-STEP.md.
 - Pro/credit/policy không nằm trong bước refactor này.
