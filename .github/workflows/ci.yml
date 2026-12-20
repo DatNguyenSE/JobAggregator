@@ -49,7 +49,7 @@ jobs:
       - name: Unit checks (no database)
         run: |
           dotnet run --no-build -c Release --project tests/Auth.Checks
-          for flag in "" --image-staging --levels --profile-filter --apply-contact; do
+          for flag in "" --image-staging --levels --profile-filter --apply-contact --continuation; do
             echo "::group::FacebookFlow.Checks $flag"
             dotnet run --no-build -c Release --project tests/FacebookFlow.Checks -- $flag
             echo "::endgroup::"
@@ -57,7 +57,7 @@ jobs:
 
       - name: Integration checks (PostgreSQL)
         run: |
-          for flag in --catalog --history --pro --job-status --apply-email --fetch-split; do
+          for flag in --catalog --history --pro --job-status --apply-email --fetch-split --stale-sweep --migrator; do
             echo "::group::FacebookFlow.Checks $flag"
             dotnet run --no-build -c Release --project tests/FacebookFlow.Checks -- $flag
             echo "::endgroup::"

@@ -18,6 +18,8 @@ internal sealed class ScrapeQueueMessage
     public List<string>? SourceResults { get; init; }
     public List<string>? Errors { get; init; }
     public string? RawJsonData { get; init; }
+    // How many times the processing step already continued this run after its time budget ran out (ScrapeContinuation).
+    public int ContinueCount { get; init; }
 
     public Guid GetRunId() => RunId ?? Criteria?.RequestId ?? throw new JsonException("Missing scrape run ID.");
 

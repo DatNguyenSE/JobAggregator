@@ -1,3 +1,6 @@
+using System.Diagnostics;
+using System.Text.Json;
+using JobAggregator.BusinessLogic.Services;
 using JobAggregator.BusinessLogic.Services.Scraping;
 using Amazon.Lambda.Core;
 using Amazon.Lambda.SQSEvents;
@@ -9,6 +12,10 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace JobAggregator.Presentation;
 
+/// <summary>
+/// Queue and schedule handlers. Each SQS record is logged as structured JSON (LogFormat JSON in template.yaml) with its
+/// RunId, so one CloudWatch Logs Insights query follows a run across the fetch and processing functions.
+/// </summary>
 public class Functions
 {
     private readonly IServiceProvider _services = LambdaServices.Create(services => services.AddBusinessLogic());
@@ -20,31 +27,25 @@ public class Functions
     {
         foreach (var record in sqsEvent.Records)
         {
-            try
+            if (string.IsNullOrEmpty(record.Body))
             {
-                if (string.IsNullOrEmpty(record.Body))
-                {
-                    continue;
-                }
-
+                continue;
+            }
+            await TrackAsync(context, "fetch", record, async () =>
+            {
                 using (var fetchScope = _fetchServices.CreateScope())
                 {
                     if (await fetchScope.ServiceProvider.GetRequiredService<IScrapeFetchService>()
                         .TryProcessAsync(record.Body))
                     {
-                        continue;
+                        return;
                     }
                 }
 
                 using var scope = _services.CreateScope();
                 await scope.ServiceProvider.GetRequiredService<IDataFetcherService>()
                     .ProcessScrapingRequestAsync(record.Body);
-            }
-            catch (Exception error)
-            {
-                context.Logger.LogLine($"Data fetch failed for SQS message {record.MessageId}: {error}");
-                throw;
-            }
+            });
         }
     }
 
@@ -52,17 +53,67 @@ public class Functions
     {
         foreach (var record in sqsEvent.Records)
         {
-            using var scope = _services.CreateScope();
-            try
+            await TrackAsync(context, "process", record, async () =>
             {
+                using var scope = _services.CreateScope();
                 await ProcessRecordAsync(record, scope.ServiceProvider);
-            }
-            catch (Exception error)
-            {
-                context.Logger.LogLine($"Job processing failed for SQS message {record.MessageId}: {error}");
-                throw;
-            }
+            });
         }
+    }
+
+    /// <summary>
+    /// Scheduled every 15 minutes: closes runs stuck in pending, scraping or processing (a function that crashed or
+    /// timed out never updates its run), instead of waiting for the owner to start another run.
+    /// </summary>
+    public async Task StaleRunSweepHandler(ILambdaContext context)
+    {
+        using var scope = _services.CreateScope();
+        var closed = await scope.ServiceProvider.GetRequiredService<JobCatalogService>().CloseStaleRunsAsync(null, DateTime.UtcNow);
+        context.Logger.LogInformation("Stale run sweep closed {Closed} runs older than {Minutes} minutes",
+            closed, JobCatalogService.StaleRunMinutes);
+    }
+
+    private static async Task TrackAsync(ILambdaContext context, string step, SQSEvent.SQSMessage record, Func<Task> work)
+    {
+        var runId = RunIdOf(record.Body);
+        var attempt = record.Attributes is not null && record.Attributes.TryGetValue("ApproximateReceiveCount", out var count)
+            ? count : "1";
+        var started = Stopwatch.GetTimestamp();
+        context.Logger.LogInformation("Run {RunId}: {Step} started (message {MessageId}, attempt {Attempt})",
+            runId, step, record.MessageId, attempt);
+        try
+        {
+            await work();
+            context.Logger.LogInformation("Run {RunId}: {Step} finished in {ElapsedMs} ms",
+                runId, step, (long)Stopwatch.GetElapsedTime(started).TotalMilliseconds);
+        }
+        catch (Exception error)
+        {
+            context.Logger.LogError(error, "Run {RunId}: {Step} failed after {ElapsedMs} ms (message {MessageId}, attempt {Attempt})",
+                runId, step, (long)Stopwatch.GetElapsedTime(started).TotalMilliseconds, record.MessageId, attempt);
+            throw;
+        }
+    }
+
+    /// <summary>RunId of a queue message, including messages from before the RunId contract (Criteria.RequestId).</summary>
+    internal static string? RunIdOf(string? body)
+    {
+        if (string.IsNullOrWhiteSpace(body)) return null;
+        try
+        {
+            using var document = JsonDocument.Parse(body);
+            var root = document.RootElement;
+            if (root.ValueKind != JsonValueKind.Object) return null;
+            if (root.TryGetProperty("RunId", out var runId)) return runId.ToString();
+            if (root.TryGetProperty("Criteria", out var criteria) && criteria.ValueKind == JsonValueKind.Object &&
+                criteria.TryGetProperty("RequestId", out var requestId))
+                return requestId.ToString();
+        }
+        catch (JsonException)
+        {
+            // Not JSON: logged without a run id; the handler reports the real error.
+        }
+        return null;
     }
 
     private static Task ProcessRecordAsync(SQSEvent.SQSMessage record, IServiceProvider services)

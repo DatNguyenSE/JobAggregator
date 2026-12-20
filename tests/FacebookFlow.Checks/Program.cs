@@ -12,6 +12,9 @@ using JobAggregator.BusinessLogic.Services.Scraping;
 using JobAggregator.DataAccess.Repositories;
 
 if (args.Contains("--image-staging")) { await ImageStagingChecks.RunAsync(); return; }
+if (args.Contains("--continuation")) { await OperationsChecks.ContinuationAsync(); return; }
+if (args.Contains("--stale-sweep")) { await OperationsChecks.StaleSweepAsync(); return; }
+if (args.Contains("--migrator")) { await OperationsChecks.MigratorAsync(); return; }
 if (args.Contains("--fetch-split")) { await FetchSplitChecks.RunAsync(); return; }
 if (args.Contains("--history")) { await HistoryChecks.RunAsync(); return; }
 if (args.Contains("--pro")) { await ProChecks.RunAsync(); return; }

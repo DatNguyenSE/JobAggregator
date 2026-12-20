@@ -33,6 +33,19 @@ public sealed class JobCatalogService(AppDbContext db, IAmazonSQS sqs, IServiceP
 
     private static DateTime RetryCutoff => DateTime.UtcNow.AddDays(-RawDataRetentionDays);
 
+    /// <summary>
+    /// Fails runs still pending, scraping or processing <see cref="StaleRunMinutes"/> after they started: a function that
+    /// crashed or timed out never closes its run. One owner's runs when a new run starts, or every owner's runs from the
+    /// scheduled sweep (<paramref name="ownerId"/> null). Returns how many runs were closed.
+    /// </summary>
+    public Task<int> CloseStaleRunsAsync(string? ownerId, DateTime now) =>
+        db.ScrapeRuns.Where(r => (ownerId == null || r.OwnerId == ownerId)
+                && (r.Status == ScrapeRunStatus.Pending || r.Status == ScrapeRunStatus.Scraping || r.Status == ScrapeRunStatus.Processing)
+                && (r.StartedAt ?? r.CreatedAt) < now.AddMinutes(-StaleRunMinutes))
+            .ExecuteUpdateAsync(update => update.SetProperty(r => r.Status, ScrapeRunStatus.Failed)
+                .SetProperty(r => r.CompletedAt, now)
+                .SetProperty(r => r.Message, "Lượt hết thời gian. Kiểm tra dữ liệu gốc hoặc Apify trước khi cào lại."));
+
     public async Task<ScrapedJobsPage> MyScrapedJobsAsync(string ownerId, int page, string? platform,
         string? keyword, CancellationToken ct)
     {
@@ -467,10 +480,7 @@ public sealed class JobCatalogService(AppDbContext db, IAmazonSQS sqs, IServiceP
         }
 
         // Expire abandoned paid runs instead of holding the test UI forever. Never auto-recrawl.
-        await db.ScrapeRuns.Where(r => r.OwnerId == ownerId && (r.Status == ScrapeRunStatus.Pending || r.Status == ScrapeRunStatus.Scraping || r.Status == ScrapeRunStatus.Processing)
-            && (r.StartedAt ?? r.CreatedAt) < now.AddMinutes(-StaleRunMinutes))
-            .ExecuteUpdateAsync(update => update.SetProperty(r => r.Status, ScrapeRunStatus.Failed)
-                .SetProperty(r => r.CompletedAt, now).SetProperty(r => r.Message, "Lượt hết thời gian. Kiểm tra dữ liệu gốc hoặc Apify trước khi cào lại."));
+        await CloseStaleRunsAsync(ownerId, now);
         if (await db.ScrapeRuns.AnyAsync(r => r.OwnerId == ownerId && (r.Status == ScrapeRunStatus.Pending || r.Status == ScrapeRunStatus.Scraping || r.Status == ScrapeRunStatus.Processing)))
             throw new InvalidOperationException("Đang có lượt cào/xử lý. Chờ lượt hiện tại kết thúc trước khi cào tiếp.");
         string scope;

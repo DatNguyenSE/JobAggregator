@@ -1,4 +1,6 @@
 using System.Text.Json;
+using Amazon.SQS;
+using Amazon.SQS.Model;
 using JobAggregator.BusinessLogic.DTOs;
 using JobAggregator.BusinessLogic.Services.Interfaces;
 using JobAggregator.DataAccess.Data;
@@ -8,7 +10,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace JobAggregator.BusinessLogic.Services.Scraping;
 
 public sealed class ScrapeProcessingService(IServiceProvider services, AppDbContext db, IS3StorageService storage,
-    IJobSearchService search, IServiceScopeFactory scopes)
+    IJobSearchService search, IServiceScopeFactory scopes, IAmazonSQS sqs)
 {
     public async Task ProcessAsync(string body, DateTime? publishedAt = null)
     {
@@ -55,6 +57,7 @@ public sealed class ScrapeProcessingService(IServiceProvider services, AppDbCont
             }
 
             await search.FinishAsync(runId, message.Errors is { Count: > 0 } ? string.Join(" ", message.Errors) : null, sourceItemCount);
+            await ContinueIfTimeLimitedAsync(run, message, observedAt);
         }
         catch
         {
@@ -70,6 +73,38 @@ public sealed class ScrapeProcessingService(IServiceProvider services, AppDbCont
             }
 
             throw;
+        }
+    }
+
+    /// <summary>Queues the next part of a run that stopped on its time budget (see <see cref="ScrapeContinuation"/>).</summary>
+    private async Task ContinueIfTimeLimitedAsync(ScrapeRun run, ScrapeQueueMessage message, DateTime observedAt)
+    {
+        var queue = Environment.GetEnvironmentVariable("AI_PROCESSING_QUEUE_URL");
+        if (string.IsNullOrWhiteSpace(queue)) return;
+        await db.Entry(run).ReloadAsync();
+        if (!ScrapeContinuation.ShouldContinue(run, message.ContinueCount, ScrapeContinuation.MaxContinuations(Environment.GetEnvironmentVariable)))
+            return;
+        var next = message.ContinueCount + 1;
+        var finished = (run.Status, run.CompletedAt, run.StartedAt, run.Message);
+        ScrapeContinuation.Reopen(run, next, DateTime.UtcNow);
+        await db.SaveChangesAsync();
+        try
+        {
+            await sqs.SendMessageAsync(new SendMessageRequest
+            {
+                QueueUrl = queue,
+                MessageBody = JsonSerializer.Serialize(new ScrapeQueueMessage
+                {
+                    RunId = run.Id, RawDataKey = run.RawDataKey, ScrapedAt = observedAt, ContinueCount = next
+                })
+            });
+        }
+        catch (Exception error)
+        {
+            // Keep the partial result; the owner can still use "Xử lý lại".
+            (run.Status, run.CompletedAt, run.StartedAt, run.Message) = finished;
+            await db.SaveChangesAsync();
+            Console.WriteLine($"[ScrapeContinuationFailed] Run={run.Id}: {error.Message}");
         }
     }
 
