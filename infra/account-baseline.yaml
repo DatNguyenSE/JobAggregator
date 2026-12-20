@@ -1,0 +1,130 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >
+  JobAggregatorMVP account baseline, once per account: CloudTrail for every region (who changed what), IAM Access
+  Analyzer (resources shared outside the account) and Cost Anomaly Detection (unusual spend by service).
+  aws cloudformation deploy --template-file infra/account-baseline.yaml --stack-name job-aggregator-account
+  --parameter-overrides AlertEmail=<email> --region ap-southeast-1
+
+Parameters:
+  AlertEmail:
+    Type: String
+    AllowedPattern: '^[^@\s]+@[^@\s]+\.[^@\s]+$'
+    Description: Receives cost anomaly alerts.
+  TrailRetentionDays:
+    Type: Number
+    Default: 365
+    MinValue: 90
+  AnomalyThresholdUsd:
+    Type: Number
+    Default: 5
+    MinValue: 1
+    Description: Alert when an anomaly's total cost impact reaches this many USD.
+  CreateCostAnomalyMonitor:
+    Type: String
+    Default: 'true'
+    AllowedValues: ['true', 'false']
+    Description: "'false' if the account already has an AWS services cost monitor (only one is allowed)."
+
+Conditions:
+  CreateMonitor: !Equals [!Ref CreateCostAnomalyMonitor, 'true']
+
+Resources:
+  TrailBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BucketName: !Sub 'job-aggregator-trail-${AWS::AccountId}-${AWS::Region}'
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+      LifecycleConfiguration:
+        Rules:
+          - Id: ExpireTrailLogs
+            Status: Enabled
+            ExpirationInDays: !Ref TrailRetentionDays
+
+  TrailBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref TrailBucket
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: CloudTrailAclCheck
+            Effect: Allow
+            Principal: { Service: cloudtrail.amazonaws.com }
+            Action: s3:GetBucketAcl
+            Resource: !GetAtt TrailBucket.Arn
+            Condition:
+              StringEquals:
+                'aws:SourceArn': !Sub 'arn:${AWS::Partition}:cloudtrail:${AWS::Region}:${AWS::AccountId}:trail/job-aggregator'
+          - Sid: CloudTrailWrite
+            Effect: Allow
+            Principal: { Service: cloudtrail.amazonaws.com }
+            Action: s3:PutObject
+            Resource: !Sub '${TrailBucket.Arn}/AWSLogs/${AWS::AccountId}/*'
+            Condition:
+              StringEquals:
+                'aws:SourceArn': !Sub 'arn:${AWS::Partition}:cloudtrail:${AWS::Region}:${AWS::AccountId}:trail/job-aggregator'
+          - Sid: DenyInsecureTransport
+            Effect: Deny
+            Principal: '*'
+            Action: 's3:*'
+            Resource: [!GetAtt TrailBucket.Arn, !Sub '${TrailBucket.Arn}/*']
+            Condition:
+              Bool: { 'aws:SecureTransport': 'false' }
+
+  # Management events only: the first copy of management events is free; the bucket costs cents a month.
+  Trail:
+    Type: AWS::CloudTrail::Trail
+    DependsOn: TrailBucketPolicy
+    Properties:
+      TrailName: job-aggregator
+      S3BucketName: !Ref TrailBucket
+      IsLogging: true
+      IsMultiRegionTrail: true
+      IncludeGlobalServiceEvents: true
+      EnableLogFileValidation: true
+
+  # Free: reports roles, buckets, keys and secrets that another account or the internet can use.
+  AccessAnalyzer:
+    Type: AWS::AccessAnalyzer::Analyzer
+    Properties:
+      AnalyzerName: job-aggregator-account
+      Type: ACCOUNT
+
+  CostAnomalyMonitor:
+    Type: AWS::CE::AnomalyMonitor
+    Condition: CreateMonitor
+    Properties:
+      MonitorName: job-aggregator-services
+      MonitorType: DIMENSIONAL
+      MonitorDimension: SERVICE
+
+  CostAnomalySubscription:
+    Type: AWS::CE::AnomalySubscription
+    Condition: CreateMonitor
+    Properties:
+      SubscriptionName: job-aggregator-daily
+      Frequency: DAILY
+      MonitorArnList: [!Ref CostAnomalyMonitor]
+      Subscribers:
+        - Type: EMAIL
+          Address: !Ref AlertEmail
+      ThresholdExpression: !Sub '{"Dimensions":{"Key":"ANOMALY_TOTAL_IMPACT_ABSOLUTE","MatchOptions":["GREATER_THAN_OR_EQUAL"],"Values":["${AnomalyThresholdUsd}"]}}'
+
+Outputs:
+  TrailBucketName:
+    Value: !Ref TrailBucket
+  AccessAnalyzerArn:
+    Value: !Ref AccessAnalyzer

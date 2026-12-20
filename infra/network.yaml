@@ -1,0 +1,296 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >
+  JobAggregatorMVP network, one per account (dev and prod share it): VPC in 2 AZs, public subnets with a NAT instance,
+  private app subnets for the Lambda functions that use the database, private data subnets for RDS (no internet
+  route), and an S3 gateway endpoint. Deploy before infra/database.yaml and template.yaml:
+  aws cloudformation deploy --template-file infra/network.yaml --stack-name job-aggregator-network
+  --capabilities CAPABILITY_IAM --region ap-southeast-1
+
+# Cost: the NAT instance is a t4g.nano (about 3 USD a month) plus a public IPv4 address (about 3.6 USD a month).
+# A managed NAT Gateway costs about 40 USD a month before data, so this trades redundancy for cost: one instance in one AZ,
+# recovered automatically by EC2 when its host fails. Lambda calls to S3 go through the free gateway endpoint.
+
+Parameters:
+  VpcCidr:
+    Type: String
+    Default: 10.20.0.0/16
+    AllowedPattern: '^10\.[0-9]{1,3}\.0\.0/16$'
+    Description: A /16 in 10.0.0.0/8; the subnets use .0-.1 (public), .10-.11 (app) and .20-.21 (data).
+  NatInstanceType:
+    Type: String
+    Default: t4g.nano
+    AllowedValues: [t4g.nano, t4g.micro, t4g.small]
+  NatImageId:
+    Type: AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>
+    Default: /aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-arm64
+    Description: Amazon Linux 2023 for arm64, resolved from the public SSM parameter at deploy time.
+
+Resources:
+  Vpc:
+    Type: AWS::EC2::VPC
+    Properties:
+      CidrBlock: !Ref VpcCidr
+      EnableDnsSupport: true
+      EnableDnsHostnames: true
+      Tags: [{ Key: Name, Value: !Ref AWS::StackName }]
+
+  InternetGateway:
+    Type: AWS::EC2::InternetGateway
+    Properties:
+      Tags: [{ Key: Name, Value: !Ref AWS::StackName }]
+  InternetGatewayAttachment:
+    Type: AWS::EC2::VPCGatewayAttachment
+    Properties:
+      VpcId: !Ref Vpc
+      InternetGatewayId: !Ref InternetGateway
+
+  # Subnets: index 0 and 1 of the region's AZs. Third octet: 0-1 public, 10-11 app, 20-21 data.
+  PublicSubnetA:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      AvailabilityZone: !Select [0, !GetAZs '']
+      CidrBlock: !Select [0, !Cidr [!Ref VpcCidr, 32, 8]]
+      MapPublicIpOnLaunch: true # only the NAT instance runs here
+      Tags: [{ Key: Name, Value: !Sub '${AWS::StackName}-public-a' }]
+  PublicSubnetB:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      AvailabilityZone: !Select [1, !GetAZs '']
+      CidrBlock: !Select [1, !Cidr [!Ref VpcCidr, 32, 8]]
+      MapPublicIpOnLaunch: true
+      Tags: [{ Key: Name, Value: !Sub '${AWS::StackName}-public-b' }]
+  AppSubnetA:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      AvailabilityZone: !Select [0, !GetAZs '']
+      CidrBlock: !Select [10, !Cidr [!Ref VpcCidr, 32, 8]]
+      Tags: [{ Key: Name, Value: !Sub '${AWS::StackName}-app-a' }]
+  AppSubnetB:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      AvailabilityZone: !Select [1, !GetAZs '']
+      CidrBlock: !Select [11, !Cidr [!Ref VpcCidr, 32, 8]]
+      Tags: [{ Key: Name, Value: !Sub '${AWS::StackName}-app-b' }]
+  DataSubnetA:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      AvailabilityZone: !Select [0, !GetAZs '']
+      CidrBlock: !Select [20, !Cidr [!Ref VpcCidr, 32, 8]]
+      Tags: [{ Key: Name, Value: !Sub '${AWS::StackName}-data-a' }]
+  DataSubnetB:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      AvailabilityZone: !Select [1, !GetAZs '']
+      CidrBlock: !Select [21, !Cidr [!Ref VpcCidr, 32, 8]]
+      Tags: [{ Key: Name, Value: !Sub '${AWS::StackName}-data-b' }]
+
+  PublicRouteTable:
+    Type: AWS::EC2::RouteTable
+    Properties:
+      VpcId: !Ref Vpc
+      Tags: [{ Key: Name, Value: !Sub '${AWS::StackName}-public' }]
+  PublicDefaultRoute:
+    Type: AWS::EC2::Route
+    DependsOn: InternetGatewayAttachment
+    Properties:
+      RouteTableId: !Ref PublicRouteTable
+      DestinationCidrBlock: 0.0.0.0/0
+      GatewayId: !Ref InternetGateway
+  PublicSubnetARoutes:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties: { SubnetId: !Ref PublicSubnetA, RouteTableId: !Ref PublicRouteTable }
+  PublicSubnetBRoutes:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties: { SubnetId: !Ref PublicSubnetB, RouteTableId: !Ref PublicRouteTable }
+
+  # App subnets reach the internet (Bedrock, Cognito, SQS, Secrets Manager, KMS, Gmail) through the NAT instance.
+  AppRouteTable:
+    Type: AWS::EC2::RouteTable
+    Properties:
+      VpcId: !Ref Vpc
+      Tags: [{ Key: Name, Value: !Sub '${AWS::StackName}-app' }]
+  AppDefaultRoute:
+    Type: AWS::EC2::Route
+    Properties:
+      RouteTableId: !Ref AppRouteTable
+      DestinationCidrBlock: 0.0.0.0/0
+      InstanceId: !Ref NatInstance
+  AppSubnetARoutes:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties: { SubnetId: !Ref AppSubnetA, RouteTableId: !Ref AppRouteTable }
+  AppSubnetBRoutes:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties: { SubnetId: !Ref AppSubnetB, RouteTableId: !Ref AppRouteTable }
+
+  # Data subnets have no route out of the VPC.
+  DataRouteTable:
+    Type: AWS::EC2::RouteTable
+    Properties:
+      VpcId: !Ref Vpc
+      Tags: [{ Key: Name, Value: !Sub '${AWS::StackName}-data' }]
+  DataSubnetARoutes:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties: { SubnetId: !Ref DataSubnetA, RouteTableId: !Ref DataRouteTable }
+  DataSubnetBRoutes:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties: { SubnetId: !Ref DataSubnetB, RouteTableId: !Ref DataRouteTable }
+
+  S3GatewayEndpoint:
+    Type: AWS::EC2::VPCEndpoint
+    Properties:
+      VpcId: !Ref Vpc
+      VpcEndpointType: Gateway
+      ServiceName: !Sub 'com.amazonaws.${AWS::Region}.s3'
+      RouteTableIds: [!Ref AppRouteTable]
+
+  LambdaSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Lambda functions in the app subnets. No inbound rules; outbound to the NAT, RDS and the S3 endpoint.
+      VpcId: !Ref Vpc
+      SecurityGroupEgress:
+        - IpProtocol: '-1'
+          CidrIp: 0.0.0.0/0
+          Description: HTTPS to AWS services and the internet through the NAT instance, PostgreSQL to RDS
+      Tags: [{ Key: Name, Value: !Sub '${AWS::StackName}-lambda' }]
+
+  DatabaseSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: RDS PostgreSQL. Only the Lambda security group may connect.
+      VpcId: !Ref Vpc
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 5432
+          ToPort: 5432
+          SourceSecurityGroupId: !Ref LambdaSecurityGroup
+          Description: PostgreSQL from the Lambda functions
+      SecurityGroupEgress:
+        - IpProtocol: '-1'
+          CidrIp: 127.0.0.1/32
+          Description: No outbound traffic
+      Tags: [{ Key: Name, Value: !Sub '${AWS::StackName}-database' }]
+
+  NatSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: NAT instance. Forwards traffic from the VPC only; no SSH (use Session Manager).
+      VpcId: !Ref Vpc
+      SecurityGroupIngress:
+        - IpProtocol: '-1'
+          CidrIp: !Ref VpcCidr
+          Description: Traffic from the private subnets to forward
+      SecurityGroupEgress:
+        - IpProtocol: '-1'
+          CidrIp: 0.0.0.0/0
+          Description: Forwarded traffic to the internet
+      Tags: [{ Key: Name, Value: !Sub '${AWS::StackName}-nat' }]
+
+  NatRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: { Service: ec2.amazonaws.com }
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - !Sub 'arn:${AWS::Partition}:iam::aws:policy/AmazonSSMManagedInstanceCore'
+  NatInstanceProfile:
+    Type: AWS::IAM::InstanceProfile
+    Properties:
+      Roles: [!Ref NatRole]
+
+  NatLaunchTemplate:
+    Type: AWS::EC2::LaunchTemplate
+    Properties:
+      LaunchTemplateData:
+        MetadataOptions:
+          HttpTokens: required
+          HttpEndpoint: enabled
+        UserData:
+          Fn::Base64: !Sub |
+            #!/bin/bash
+            set -euo pipefail
+            dnf install -y iptables-services
+            echo 'net.ipv4.ip_forward = 1' > /etc/sysctl.d/90-nat.conf
+            sysctl --system
+            iface=$(ip route show default | awk '{print $5; exit}')
+            iptables -F FORWARD
+            iptables -P FORWARD ACCEPT
+            iptables -t nat -F POSTROUTING
+            iptables -t nat -A POSTROUTING -o "$iface" -s ${VpcCidr} -j MASQUERADE
+            service iptables save
+            systemctl enable --now iptables
+
+  NatInstance:
+    Type: AWS::EC2::Instance
+    Properties:
+      ImageId: !Ref NatImageId
+      InstanceType: !Ref NatInstanceType
+      SubnetId: !Ref PublicSubnetA
+      SecurityGroupIds: [!Ref NatSecurityGroup]
+      SourceDestCheck: false
+      IamInstanceProfile: !Ref NatInstanceProfile
+      LaunchTemplate:
+        LaunchTemplateId: !Ref NatLaunchTemplate
+        Version: !GetAtt NatLaunchTemplate.LatestVersionNumber
+      Tags: [{ Key: Name, Value: !Sub '${AWS::StackName}-nat' }]
+
+  # EC2 moves the instance to healthy hardware when its host fails, keeping the IDs the route table uses.
+  NatRecoverAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub '${AWS::StackName}-nat-recover'
+      AlarmDescription: The NAT instance host failed its status check; EC2 recovers it. Private Lambdas cannot reach the internet meanwhile.
+      Namespace: AWS/EC2
+      MetricName: StatusCheckFailed_System
+      Dimensions: [{ Name: InstanceId, Value: !Ref NatInstance }]
+      Statistic: Maximum
+      Period: 60
+      EvaluationPeriods: 2
+      Threshold: 0
+      ComparisonOperator: GreaterThanThreshold
+      AlarmActions: [!Sub 'arn:${AWS::Partition}:automate:${AWS::Region}:ec2:recover']
+  NatRebootAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub '${AWS::StackName}-nat-reboot'
+      AlarmDescription: The NAT instance failed its own status check; EC2 reboots it.
+      Namespace: AWS/EC2
+      MetricName: StatusCheckFailed_Instance
+      Dimensions: [{ Name: InstanceId, Value: !Ref NatInstance }]
+      Statistic: Maximum
+      Period: 60
+      EvaluationPeriods: 3
+      Threshold: 0
+      ComparisonOperator: GreaterThanThreshold
+      AlarmActions: [!Sub 'arn:${AWS::Partition}:automate:${AWS::Region}:ec2:reboot']
+
+Outputs:
+  VpcId:
+    Value: !Ref Vpc
+    Export: { Name: !Sub '${AWS::StackName}-VpcId' }
+  AppSubnetIds:
+    Description: Private subnets for Lambda functions that use the database.
+    Value: !Join [',', [!Ref AppSubnetA, !Ref AppSubnetB]]
+    Export: { Name: !Sub '${AWS::StackName}-AppSubnetIds' }
+  DataSubnetIds:
+    Description: Private subnets without internet access, for RDS.
+    Value: !Join [',', [!Ref DataSubnetA, !Ref DataSubnetB]]
+    Export: { Name: !Sub '${AWS::StackName}-DataSubnetIds' }
+  LambdaSecurityGroupId:
+    Value: !Ref LambdaSecurityGroup
+    Export: { Name: !Sub '${AWS::StackName}-LambdaSecurityGroupId' }
+  DatabaseSecurityGroupId:
+    Value: !Ref DatabaseSecurityGroup
+    Export: { Name: !Sub '${AWS::StackName}-DatabaseSecurityGroupId' }
+  NatInstanceId:
+    Value: !Ref NatInstance

@@ -1,0 +1,130 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >
+  JobAggregatorMVP database, one per environment: private RDS PostgreSQL in the data subnets of infra/network.yaml,
+  encrypted, with automated backups. Two logins: the owner (password managed and rotated by RDS) used only by the
+  migration function, and an application login with data rights only. Deploy after the network stack:
+  aws cloudformation deploy --template-file infra/database.yaml --stack-name job-aggregator-prod-db
+  --parameter-overrides Environment=prod --region ap-southeast-1
+
+Parameters:
+  Environment:
+    Type: String
+    AllowedValues: [dev, prod]
+  NetworkStackName:
+    Type: String
+    Default: job-aggregator-network
+  InstanceClass:
+    Type: String
+    Default: db.t4g.micro
+    AllowedPattern: '^db\.[a-z0-9]+\.[a-z0-9]+$'
+  AllocatedStorageGiB:
+    Type: Number
+    Default: 20
+    MinValue: 20
+  MaxAllocatedStorageGiB:
+    Type: Number
+    Default: 100
+    MinValue: 21
+    Description: Storage autoscaling ceiling; RDS grows the disk when it runs low.
+  MultiAZ:
+    Type: String
+    Default: 'false'
+    AllowedValues: ['true', 'false']
+    Description: "'true' adds a standby in a second AZ (about double the instance cost)."
+  EngineVersion:
+    Type: String
+    Default: '17'
+    Description: PostgreSQL major version; RDS picks its default minor version and applies minor upgrades.
+  BackupRetentionDays:
+    Type: Number
+    Default: 7
+    MinValue: 1
+    MaxValue: 35
+  DatabaseName:
+    Type: String
+    Default: jobaggregator
+    AllowedPattern: '^[a-z][a-z0-9_]{0,62}$'
+  AppUserName:
+    Type: String
+    Default: jobagg_app
+    AllowedPattern: '^[a-z_][a-z0-9_]{0,62}$'
+
+Conditions:
+  UseMultiAZ: !Equals [!Ref MultiAZ, 'true']
+
+Resources:
+  SubnetGroup:
+    Type: AWS::RDS::DBSubnetGroup
+    Properties:
+      DBSubnetGroupDescription: !Sub 'JobAggregator ${Environment}: private data subnets'
+      SubnetIds: !Split [',', !ImportValue { 'Fn::Sub': '${NetworkStackName}-DataSubnetIds' }]
+
+  Database:
+    Type: AWS::RDS::DBInstance
+    DeletionPolicy: Snapshot
+    UpdateReplacePolicy: Snapshot
+    Properties:
+      DBInstanceIdentifier: !Sub 'job-aggregator-${Environment}'
+      Engine: postgres
+      EngineVersion: !Ref EngineVersion
+      DBInstanceClass: !Ref InstanceClass
+      AllocatedStorage: !Ref AllocatedStorageGiB
+      MaxAllocatedStorage: !Ref MaxAllocatedStorageGiB
+      StorageType: gp3
+      StorageEncrypted: true
+      MultiAZ: !If [UseMultiAZ, true, false]
+      PubliclyAccessible: false
+      DBSubnetGroupName: !Ref SubnetGroup
+      VPCSecurityGroups: [!ImportValue { 'Fn::Sub': '${NetworkStackName}-DatabaseSecurityGroupId' }]
+      DBName: !Ref DatabaseName
+      MasterUsername: jobagg_owner
+      ManageMasterUserPassword: true # RDS stores the owner password in Secrets Manager and rotates it every 7 days
+      BackupRetentionPeriod: !Ref BackupRetentionDays
+      PreferredBackupWindow: '18:00-18:30' # 01:00 Vietnam time
+      PreferredMaintenanceWindow: 'sun:19:00-sun:19:30'
+      CopyTagsToSnapshot: true
+      DeleteAutomatedBackups: false
+      DeletionProtection: true
+      AutoMinorVersionUpgrade: true
+      EnableCloudwatchLogsExports: [postgresql]
+      Tags:
+        - { Key: Project, Value: JobAggregator }
+        - { Key: Environment, Value: !Ref Environment }
+
+  # Application login used by the Lambda functions. The migration function creates the role and grants data rights.
+  AppSecret:
+    Type: AWS::SecretsManager::Secret
+    Properties:
+      Name: !Sub 'job-aggregator/${Environment}/db-app'
+      Description: Application login for RDS (host and port added by the attachment below).
+      GenerateSecretString:
+        SecretStringTemplate: !Sub '{"username":"${AppUserName}","dbname":"${DatabaseName}"}'
+        GenerateStringKey: password
+        PasswordLength: 32
+        ExcludePunctuation: true
+      Tags:
+        - { Key: Project, Value: JobAggregator }
+        - { Key: Environment, Value: !Ref Environment }
+
+  AppSecretAttachment:
+    Type: AWS::SecretsManager::SecretTargetAttachment
+    Properties:
+      SecretId: !Ref AppSecret
+      TargetId: !Ref Database
+      TargetType: AWS::RDS::DBInstance
+
+Outputs:
+  InstanceId:
+    Description: For the RDS alarms and snapshots.
+    Value: !Ref Database
+    Export: { Name: !Sub '${AWS::StackName}-InstanceId' }
+  Endpoint:
+    Value: !GetAtt Database.Endpoint.Address
+  AppSecretArn:
+    Description: DB_SECRET_ARN of the functions (application login, RDS JSON format).
+    Value: !Ref AppSecretAttachment
+    Export: { Name: !Sub '${AWS::StackName}-AppSecretArn' }
+  OwnerSecretArn:
+    Description: Owner login, read only by the migration function.
+    Value: !GetAtt Database.MasterUserSecret.SecretArn
+    Export: { Name: !Sub '${AWS::StackName}-OwnerSecretArn' }
