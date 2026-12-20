@@ -38,12 +38,12 @@ Tài liệu liên quan: `docs/operations/release-guide.md` (mục 6: cảnh báo
 ## Quyết định còn mở
 
 - **D1. Môi trường. Đã chốt (2026-12-20):** dev và prod cùng một tài khoản, mỗi môi trường một stack (`job-aggregator-dev`, `job-aggregator-prod`). Cách khác là mỗi môi trường một tài khoản qua AWS Organizations.
-- **D2. RDS.** Đề xuất Single-AZ `db.t4g.micro`. Các cách khác: Multi-AZ (chi phí máy khoảng gấp đôi) hoặc Aurora Serverless v2.
-- **D3. Đường ra internet cho Lambda trong VPC.** Đề xuất fck-nat (`t4g.nano`). Các cách khác: NAT Gateway (khoảng 40 USD mỗi tháng, chưa tính dữ liệu) hoặc interface endpoint cho từng dịch vụ (tính phí theo giờ cho mỗi AZ).
+- **D2. RDS. Đã chốt (2026-12-20):** Single-AZ `db.t4g.micro`, tham số `MultiAZ` để bật sau ([ADR 0005](../../../docs/adr/0005-rds-single-az.md)). Đề xuất ban đầu: Single-AZ `db.t4g.micro`. Các cách khác: Multi-AZ (chi phí máy khoảng gấp đôi) hoặc Aurora Serverless v2.
+- **D3. Đường ra internet cho Lambda trong VPC. Đã chốt (2026-12-20):** NAT instance `t4g.nano` tự cấu hình trên Amazon Linux 2023 ([ADR 0003](../../../docs/adr/0003-nat-instance.md)). Đề xuất ban đầu: fck-nat (`t4g.nano`). Các cách khác: NAT Gateway (khoảng 40 USD mỗi tháng, chưa tính dữ liệu) hoặc interface endpoint cho từng dịch vụ (tính phí theo giờ cho mỗi AZ).
 - **D4. WebSocket. Đã chốt (2026-12-20):** gỡ WebSocket, giữ poll theo mẫu Asynchronous Request-Reply (API trả `requestId`, client hỏi trạng thái). Lý do: mỗi lượt chỉ chủ lượt theo dõi, chậm vài giây vẫn chấp nhận được, và kết quả đã nằm trong DB. Xem lại khi số người cùng chờ làm Lambda concurrency hoặc kết nối RDS chạm ngưỡng alarm, hoặc khi có tính năng cần server tự đẩy thông báo. Khi đó chuyển sang AppSync Events, không quay lại API Gateway WebSocket + Lambda. Ghi thành ADR ở tác vụ 5.2.
-- **D5. Đưa RDS vào IaC.** Đề xuất restore snapshot vào stack mới, làm cùng lúc với việc chuyển RDS sang private (tác vụ 3.4). Cách khác là import instance có sẵn vào CloudFormation.
-- **D6. Nơi chạy migration khi RDS đã private.** Đề xuất CodeBuild chạy trong VPC. Cách khác là một task hoặc Lambda dùng một lần.
-- **D7. WAF trên CloudFront.** Đề xuất chưa làm và dùng throttling. WAF tốn phí cố định hằng tháng cộng phí theo request.
+- **D5. Đưa RDS vào IaC. Đã chốt (2026-12-20):** chưa có RDS nào nên tạo mới bằng `infra/database.yaml`. Đề xuất ban đầu: restore snapshot vào stack mới, làm cùng lúc với việc chuyển RDS sang private (tác vụ 3.4). Cách khác là import instance có sẵn vào CloudFormation.
+- **D6. Nơi chạy migration khi RDS đã private. Đã chốt (2026-12-20):** Lambda `MigrationFunction` trong VPC ([ADR 0007](../../../docs/adr/0007-migration-function.md)). Đề xuất ban đầu: CodeBuild chạy trong VPC. Cách khác là một task hoặc Lambda dùng một lần.
+- **D7. WAF trên CloudFront. Đã chốt (2026-12-20):** chưa làm, dùng throttling và origin header. Đề xuất ban đầu: chưa làm và dùng throttling. WAF tốn phí cố định hằng tháng cộng phí theo request.
 - **D8. Thời hạn giữ JSON thô trong `RawDataBucket`. Đã chốt (2026-12-20):** 30 ngày như ảnh. Lượt quá 30 ngày không còn được xử lý lại (`JobCatalogService.RawDataRetentionDays`).
 - **D9. Giá trị giới hạn. Đã chốt (2026-12-20):** `MaximumConcurrency` 2 cho AI Processor, 3 cho Data Fetcher; throttling API 20 request mỗi giây, burst 40. Chỉnh lại theo số đo thật (release-guide mục 7).
 
@@ -64,6 +64,7 @@ Kích thước ước lượng tương đối: **S** dưới nửa ngày, **M** 
   - [x] 0.1 Topic SNS `<stack>-alarms`, các tham số `AlarmEmail`, `DatabaseInstanceId`, `DatabaseConnectionsAlarmThreshold`, `DatabaseFreeStorageAlarmGiB`, và 13 alarm: DLQ (2), Lambda `Errors` (3) và `Throttles` (3), API `5XXError` (1), RDS CPU, credit CPU, dung lượng trống, số kết nối (4). Đặt `Name: <stack>-api` cho REST API để metric khớp.
   - [x] 0.2 `docs/operations/release-guide.md` mục 6: bảng alarm, lệnh deploy, cách thử.
   - [ ] 0.3 Deploy với các tham số trên, bấm xác nhận email, thử bằng `aws cloudwatch set-alarm-state`. (S)
+    - Cần hệ thống đã deploy.
   - _Kết quả mong đợi: có email khi DLQ có message, Lambda lỗi hoặc bị throttle, API trả 5XX, RDS quá tải._
 
 - [ ] 1. Nền tảng (ít công, chủ yếu sửa template)
@@ -100,56 +101,83 @@ Kích thước ước lượng tương đối: **S** dưới nửa ngày, **M** 
     - Sửa hai assertion cũ trong `CatalogChecks` (câu thông báo đã đổi) và ngày cố định trong fixture (đã quá hạn mặc định 30 ngày). Mọi check qua trên Postgres sạch.
   - [x] 2.3 `.github/workflows/deploy.yml`: merge vào nhánh chính thì tự deploy lên dev. Prod chạy qua GitHub Environment `prod` có người duyệt. Deploy frontend bằng `scripts/deploy-frontend.ps1`. (M)
     - Tắt cho tới khi biến `DEPLOY_ENABLED` = `true`. Các bước bật ở release-guide mục 8. Còn làm tay: deploy stack `infra/ci-bootstrap.yaml`, tạo environment `dev` và `prod` (prod có người duyệt), thêm biến repo.
-  - [ ] 2.4 Migration trong pipeline: `dotnet ef migrations bundle` tạo artifact, tạo snapshot RDS rồi chạy bundle trước bước `sam deploy`. Migration phải tương thích ngược (thêm trước, xóa ở bản sau). Khi RDS đã private, chuyển việc chạy bundle vào VPC theo D6. (M)
-  - [ ] 2.5 Deploy dần cho User API: `AutoPublishAlias: live`, `DeploymentPreference: Canary10Percent5Minutes` gắn `UserApiErrorsAlarm` và `Api5xxAlarm` để tự rollback. Thử trên dev bằng một bản cố ý lỗi. (M)
-  - [ ] 2.6 Log có cấu trúc: dùng `ILogger` với JSON console formatter hoặc Powertools for AWS Lambda (.NET), đưa `RunId` và `UserId` vào scope, thay dần `Console.WriteLine`. Lưu sẵn vài truy vấn CloudWatch Logs Insights, ví dụ "mọi log của một `RunId`". (M)
-  - [ ] 2.7 Một CloudWatch dashboard (`AWS::CloudWatch::Dashboard`): độ sâu queue và DLQ, lỗi và thời gian chạy của Lambda, độ trễ và 5XX của API, các chỉ số RDS. (S)
+  - [x] 2.4 Migration trong pipeline: `dotnet ef migrations bundle` tạo artifact, tạo snapshot RDS rồi chạy bundle trước bước `sam deploy`. Migration phải tương thích ngược (thêm trước, xóa ở bản sau). Khi RDS đã private, chuyển việc chạy bundle vào VPC theo D6. (M)
+    - Làm theo D6 đã chốt: `MigrationFunction` trong VPC thay cho migrations bundle. `scripts/migrate-database.sh` gọi chế độ `CheckOnly`, tạo snapshot `<stack>-pre-migration-*` khi có migration chờ, rồi áp. Workflow Deploy chạy script sau `sam deploy`. Kiểm tra: `--migrator`.
+  - [x] 2.5 Deploy dần cho User API: `AutoPublishAlias: live`, `DeploymentPreference: Canary10Percent5Minutes` gắn `UserApiErrorsAlarm` và `Api5xxAlarm` để tự rollback. Thử trên dev bằng một bản cố ý lỗi. (M)
+    - `UserApiDeploymentType` (dev `AllAtOnce`, prod `Canary10Percent5Minutes`). Còn thử bản cố ý lỗi sau khi deploy.
+  - [x] 2.6 Log có cấu trúc: dùng `ILogger` với JSON console formatter hoặc Powertools for AWS Lambda (.NET), đưa `RunId` và `UserId` vào scope, thay dần `Console.WriteLine`. Lưu sẵn vài truy vấn CloudWatch Logs Insights, ví dụ "mọi log của một `RunId`". (M)
+    - `LoggingConfig.LogFormat: JSON` trong `Globals`; handler SQS ghi bắt đầu, kết thúc, lỗi kèm `RunId`, `Step`, `ElapsedMs`. Ba truy vấn đã lưu: `run-timeline`, `errors`, `slow-steps`. `Console.WriteLine` cũ vẫn ra dạng `message` của JSON.
+  - [x] 2.7 Một CloudWatch dashboard (`AWS::CloudWatch::Dashboard`): độ sâu queue và DLQ, lỗi và thời gian chạy của Lambda, độ trễ và 5XX của API, các chỉ số RDS. (S)
+    - `<stack>-operations`, Output `DashboardUrl`.
   - [x] 2.8 `.github/dependabot.yml` cho NuGet, npm và GitHub Actions. (S)
     - Đã nâng ImageSharp 2.1.11 lên 2.1.13 (hết các lỗ hổng mức cao), EF Core 8.0.8 lên 8.0.34 và Npgsql EF 8.0.8 lên 8.0.11 (hết lỗ hổng cao ở `System.Text.Json`, `Microsoft.Extensions.Caching.Memory`). Còn GHSA-gwg2-r3hj-4w44 (mức trung bình, mọi bản tới 4.1.1): ở bản 2.x chỉ chạm tới khi đọc `IccProfile.Entries`, code không dùng.
-  - [ ] 2.9 `docs/operations/runbooks.md`: redrive DLQ, rollback (CodeDeploy và CloudFormation), khôi phục RDS từ snapshot hoặc theo thời điểm, đổi secret, xử lý lượt kẹt. (M)
+  - [x] 2.9 `docs/operations/runbooks.md`: redrive DLQ, rollback (CodeDeploy và CloudFormation), khôi phục RDS từ snapshot hoặc theo thời điểm, đổi secret, xử lý lượt kẹt. (M)
+    - `docs/operations/runbooks.md`.
   - _Kết quả mong đợi: mỗi pull request có kết quả kiểm tra; deploy không cần máy cá nhân; bản lỗi tự rollback; mỗi alarm có runbook đi kèm._
 
 - [ ] 3. Mạng, dữ liệu và secret
-  - [ ] 3.1 Stack mạng: VPC 2 AZ, public subnet (fck-nat theo D3), private subnet cho ứng dụng, private subnet cho dữ liệu, S3 gateway endpoint, route table. fck-nat chạy trong Auto Scaling Group cỡ 1 để tự dựng lại khi máy hỏng. (L)
-  - [ ] 3.2 RDS trong IaC theo D2 và D5: `PubliclyAccessible: false`, `StorageEncrypted: true`, `BackupRetentionPeriod: 7`, `DeletionProtection: true`, `DeletionPolicy` và `UpdateReplacePolicy: Snapshot`, `MaxAllocatedStorage` để tự nới dung lượng, `ManageMasterUserPassword: true`. Ứng dụng dùng user riêng, không dùng master. (M)
-  - [ ] 3.3 Security group: chỉ SG của Lambda được vào cổng 5432 của SG RDS. Không mở cổng vào cho fck-nat ngoài lưu lượng từ private subnet. (S)
-  - [ ] 3.4 Chuyển dữ liệu: snapshot RDS cũ, restore vào subnet group mới, đổi secret, chạy lại kiểm tra. Giữ instance cũ ở trạng thái dừng vài ngày rồi mới xóa (hỏi trước khi xóa). (M)
-  - [ ] 3.5 `VpcConfig` cho User API và AI Processor. Data Fetcher ở ngoài VPC. Đặt `FetcherWithoutDatabase=true` khi `ScrapingQueue` trống (quy trình ở release-guide mục 5). Kiểm tra Cognito, KMS, SQS, Bedrock, Gmail vẫn gọi được qua fck-nat. (M)
-  - [ ] 3.6 Đọc secret lúc chạy (M):
+  - [x] 3.1 Stack mạng: VPC 2 AZ, public subnet (fck-nat theo D3), private subnet cho ứng dụng, private subnet cho dữ liệu, S3 gateway endpoint, route table. fck-nat chạy trong Auto Scaling Group cỡ 1 để tự dựng lại khi máy hỏng. (L)
+    - `infra/network.yaml`. Thay ASG bằng một instance với alarm EC2 recover và reboot (đơn giản hơn, route vẫn trỏ instance ID). NAT tự cài iptables trên Amazon Linux 2023, IMDSv2, Session Manager.
+  - [x] 3.2 RDS trong IaC theo D2 và D5: `PubliclyAccessible: false`, `StorageEncrypted: true`, `BackupRetentionPeriod: 7`, `DeletionProtection: true`, `DeletionPolicy` và `UpdateReplacePolicy: Snapshot`, `MaxAllocatedStorage` để tự nới dung lượng, `ManageMasterUserPassword: true`. Ứng dụng dùng user riêng, không dùng master. (M)
+    - `infra/database.yaml`, một stack mỗi môi trường. Login ứng dụng `jobagg_app` trong secret `job-aggregator/<env>/db-app` (định dạng JSON của RDS); `MigrationFunction` tạo role và cấp quyền dữ liệu.
+  - [x] 3.3 Security group: chỉ SG của Lambda được vào cổng 5432 của SG RDS. Không mở cổng vào cho fck-nat ngoài lưu lượng từ private subnet. (S)
+    - Trong `infra/network.yaml`: DB SG chỉ nhận 5432 từ Lambda SG; NAT SG chỉ nhận từ CIDR của VPC.
+  - [x] 3.4 Chuyển dữ liệu: snapshot RDS cũ, restore vào subnet group mới, đổi secret, chạy lại kiểm tra. Giữ instance cũ ở trạng thái dừng vài ngày rồi mới xóa (hỏi trước khi xóa). (M)
+    - Không áp dụng: chưa có RDS nào được deploy. Nếu cần chuyển dữ liệu từ PostgreSQL local hoặc hosted, dùng `pg_dump` và `pg_restore` qua CloudShell trong VPC (runbook mục 8).
+  - [x] 3.5 `VpcConfig` cho User API và AI Processor. Data Fetcher ở ngoài VPC. Đặt `FetcherWithoutDatabase=true` khi `ScrapingQueue` trống (quy trình ở release-guide mục 5). Kiểm tra Cognito, KMS, SQS, Bedrock, Gmail vẫn gọi được qua fck-nat. (M)
+    - `VpcConfig` theo `NetworkStackName` cho User API, AI Processor, sweep và migration. Bỏ tham số `FetcherWithoutDatabase`: chưa có message cũ nào, Fetcher không còn biến DB.
+  - [x] 3.6 Đọc secret lúc chạy (M):
+    - `RuntimeSecrets` (Presentation) đọc `DB_SECRET_ARN`, `APIFY_SECRET_ARN`, `GMAIL_SECRET_ARN`, `ORIGIN_VERIFY_SECRET_ARN` lúc khởi động. Secret DB nhận cả JSON của RDS lẫn `DB_CONNECTION_STRING` cũ. Kiểm tra trong `tests/Auth.Checks`.
     - Biến môi trường chỉ chứa ARN của secret. Code đọc qua AWS Parameters and Secrets Lambda Extension hoặc SDK có cache. Quyền `secretsmanager:GetSecretValue` chỉ trên đúng các ARN cần.
     - Bỏ `{{resolve:secretsmanager:...}}` khỏi `Globals` và khỏi từng function (DB, Apify, Gmail client secret).
     - Đổi secret DB sang JSON chuẩn của RDS (`username`, `password`, `host`, `port`, `dbname`) và dựng chuỗi kết nối trong code. Đây là điều kiện để xoay vòng mật khẩu tự động ở tác vụ 3.7.
-  - [ ] 3.7 Xoay vòng mật khẩu: master do RDS quản lý. User của ứng dụng xoay vòng bằng Secrets Manager, hàm xoay vòng chạy trong VPC. Nếu chưa làm được thì ghi quy trình đổi tay vào runbook. (M)
-  - [ ] 3.8 Chặn gọi thẳng API Gateway (M):
+  - [x] 3.7 Xoay vòng mật khẩu: master do RDS quản lý. User của ứng dụng xoay vòng bằng Secrets Manager, hàm xoay vòng chạy trong VPC. Nếu chưa làm được thì ghi quy trình đổi tay vào runbook. (M)
+    - Owner do RDS quản lý và tự xoay vòng 7 ngày. Login ứng dụng đổi tay theo runbook mục 9 (migration đặt lại mật khẩu role); chưa có hàm xoay vòng tự động.
+  - [x] 3.8 Chặn gọi thẳng API Gateway (M):
+    - `OriginVerifySecret` + `OriginCustomHeaders` trên CloudFront; `OriginVerification` trả 403 khi thiếu header. Chỉ bật khi `CreateFrontendHosting=true`. `GmailRedirectUri` phải dùng địa chỉ CloudFront.
     - Trước tiên đổi `GmailRedirectUri` sang `<FrontendUrl>/api/account/gmail/callback` và đăng ký lại bên Google.
     - CloudFront gắn header bí mật (`OriginCustomHeaders`), User API từ chối request thiếu header này.
   - [ ]* 3.9 WAF trên CloudFront theo D7: bộ luật AWS quản lý và luật giới hạn theo IP. (S)
-  - [ ] 3.10 Bật IAM Access Analyzer. Kiểm tra CloudTrail có trail ghi vào S3. (S)
+    - Chưa làm theo D7.
+  - [x] 3.10 Bật IAM Access Analyzer. Kiểm tra CloudTrail có trail ghi vào S3. (S)
+    - `infra/account-baseline.yaml`: CloudTrail mọi region, Access Analyzer, Cost Anomaly Detection.
   - _Kết quả mong đợi: RDS không còn truy cập được từ internet; secret không còn hiện trong cấu hình Lambda; gọi thẳng URL API Gateway bị từ chối; mọi luồng vẫn chạy._
 
 - [ ] 4. Độ tin cậy và tác vụ nền
   - [ ] 4.1 EventBridge Scheduler (`Type: ScheduleV2`, `ScheduleExpressionTimezone: Asia/Ho_Chi_Minh`, tham số `State` mặc định `DISABLED`, `RetryPolicy`, DLQ riêng cho lịch kèm alarm):
     - [ ] a. Dọn tin cũ lúc 02:00 (tác vụ 6 của `.kiro/specs/job-retention/tasks.md`). Cần xong các tác vụ 1 đến 5 của spec đó trước. (M)
-    - [ ] b. Quét lượt kẹt mỗi 15 phút: đặt `failed` cho lượt ở `scraping` hoặc `processing` quá 20 phút, dùng lại logic của `StartAsync`, không còn phải đợi chủ lượt tạo lượt mới. (M)
+      - Chưa làm: cần các tác vụ 1 đến 5 và quyết định D1 đến D4 của spec job-retention.
+    - [x] b. Quét lượt kẹt mỗi 15 phút: đặt `failed` cho lượt ở `scraping` hoặc `processing` quá 20 phút, dùng lại logic của `StartAsync`, không còn phải đợi chủ lượt tạo lượt mới. (M)
+      - `StaleRunSweepFunction` (ScheduleV2 `rate(15 minutes)`), `JobCatalogService.CloseStaleRunsAsync` dùng chung với `StartAsync`, alarm `stale-run-sweep-errors`. Kiểm tra: `--stale-sweep`.
     - [ ] c. Cào nền buổi tối (`.kiro/specs/profile-background-scrape/tasks.md`). (L)
-  - [ ] 4.2 AI Processor tự chạy tiếp khi hết `Time_Budget`: gửi lại message vào `AIProcessingQueue` kèm số lần chạy tiếp, dừng ở một số lần tối đa. Kiểm tra quota không bị tính hai lần, và thêm cờ kiểm tra trong `tests/FacebookFlow.Checks`. (M)
+      - Chưa làm: cần các quyết định còn mở của spec profile-background-scrape.
+  - [x] 4.2 AI Processor tự chạy tiếp khi hết `Time_Budget`: gửi lại message vào `AIProcessingQueue` kèm số lần chạy tiếp, dừng ở một số lần tối đa. Kiểm tra quota không bị tính hai lần, và thêm cờ kiểm tra trong `tests/FacebookFlow.Checks`. (M)
+    - `ScrapeContinuation` + `ScrapeProcessingService.ContinueIfTimeLimitedAsync`, số lần nằm trong message (`ContinueCount`), không cần migration. Không tính quota: giống Xử lý lại. Kiểm tra: `--continuation`.
   - [ ] 4.3 AWS Lambda Power Tuning cho từng function: chọn bộ nhớ theo số đo, ghi kết quả vào tài liệu. (S)
+    - Cần hệ thống đã deploy.
   - [ ] 4.4 Diễn tập khôi phục: restore theo thời điểm vào một instance tạm, chạy kiểm tra đọc, đo thời gian, ghi RTO và RPO đo được. Hỏi trước khi xóa instance tạm. (M)
+    - Cần hệ thống đã deploy. Quy trình ở runbook mục 6.
   - [ ]* 4.5 Cold start của User API: đo `Init Duration`, thử ReadyToRun hoặc SnapStart (SnapStart có tính phí), giữ cách nào có lợi theo số đo. (M)
+    - Cần hệ thống đã deploy.
   - _Kết quả mong đợi: không còn lượt kẹt quá 35 phút; lượt lớn chạy xong mà không cần bấm xử lý lại; bộ nhớ Lambda chọn theo số đo; RTO và RPO là số đã đo thật._
 
 - [ ] 5. Tài liệu trình bày (làm song song với các giai đoạn)
-  - [ ] 5.1 `docs/architecture/well-architected.md`: bảng ưu tiên ở trên, tự đánh giá theo 6 trụ cột, nêu cái đã làm và cái chấp nhận chưa làm. (M)
-  - [ ] 5.2 `docs/adr/`: mỗi quyết định lớn một file ngắn (bối cảnh, lựa chọn, hệ quả). Gồm: hai queue SQS, fck-nat thay NAT Gateway, giữ Lambda không chuyển Fargate, RDS Single-AZ, đọc secret lúc chạy, và (M):
+  - [x] 5.1 `docs/architecture/well-architected.md`: bảng ưu tiên ở trên, tự đánh giá theo 6 trụ cột, nêu cái đã làm và cái chấp nhận chưa làm. (M)
+    - `docs/architecture/well-architected.md`.
+  - [x] 5.2 `docs/adr/`: mỗi quyết định lớn một file ngắn (bối cảnh, lựa chọn, hệ quả). Gồm: hai queue SQS, fck-nat thay NAT Gateway, giữ Lambda không chuyển Fargate, RDS Single-AZ, đọc secret lúc chạy, và (M):
+    - `docs/adr/0001` đến `0007`.
     - **Asynchronous Request-Reply bằng poll thay WebSocket** (theo D4):
       - Bối cảnh: lượt cào chạy vài phút, chỉ chủ lượt theo dõi, kết quả lưu trong DB.
       - Phương án đã cân nhắc, kèm giá theo trang giá AWS: API Gateway WebSocket + Lambda ($1 mỗi triệu message, $0,25 mỗi triệu phút kết nối, cần authorizer và nơi lưu kết nối) và AppSync Events ($1 mỗi triệu thao tác, $0,08 mỗi triệu phút kết nối, xác thực Cognito và quản lý kết nối sẵn).
       - Lý do chọn poll: frontend vốn đã poll, gỡ được 2 Lambda và một route không xác thực, không thêm dịch vụ mới.
       - Hệ quả: mỗi lần poll là một lần gọi Lambda và một truy vấn DB, nên poll giãn nhịp và ngừng khi tab ẩn (tác vụ 1.10).
       - Khi nào xem lại, và hướng nâng cấp sang AppSync Events (kênh theo id tài khoản nội bộ, vì tài khoản đã liên kết Google có hai `sub`).
-  - [ ] 5.3 `docs/architecture/cost-estimate.md`: chi phí ước tính theo tháng ở hai mức tải, kèm link AWS Pricing Calculator. (S)
-  - [ ] 5.4 `docs/operations/slo.md`: SLO và alarm tương ứng. Đề xuất: 95% request API dưới 1 giây; 99% lượt cào kết thúc trong 20 phút; không có message nằm trong DLQ quá 24 giờ. (S)
-  - [ ] 5.5 Cập nhật `aws-architecture.drawio` và README sau mỗi giai đoạn. (S)
+  - [x] 5.3 `docs/architecture/cost-estimate.md`: chi phí ước tính theo tháng ở hai mức tải, kèm link AWS Pricing Calculator. (S)
+    - `docs/architecture/cost-estimate.md`.
+  - [x] 5.4 `docs/operations/slo.md`: SLO và alarm tương ứng. Đề xuất: 95% request API dưới 1 giây; 99% lượt cào kết thúc trong 20 phút; không có message nằm trong DLQ quá 24 giờ. (S)
+    - `docs/operations/slo.md`.
+  - [x] 5.5 Cập nhật `aws-architecture.drawio` và README sau mỗi giai đoạn. (S)
+    - Sơ đồ và README cập nhật theo kiến trúc hiện tại.
 
 ## Thứ tự và phụ thuộc
 

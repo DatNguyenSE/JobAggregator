@@ -13,7 +13,8 @@ Cùng một mã nguồn chạy được ở hai chế độ. Hệ thống tự c
 | Xử lý AI | Gọi thẳng `AiJobProcessorService` sau khi cào | `AIProcessingQueue` → `AIProcessorFunction` | `AI_PROCESSING_QUEUE_URL` rỗng thì chạy trực tiếp |
 | Dữ liệu gốc | Thư mục `temp-storage/raw-jobs/` | S3 `RawDataBucket` | `S3StorageService` tự chuyển sang đĩa khi lỗi S3 hoặc thiếu credentials |
 | Giao diện | `ng serve` tại `localhost:4200` | S3 riêng tư + Amazon CloudFront | `environment.ts` (local), `environment.production.ts` (bản build production) |
-| Cơ sở dữ liệu | PostgreSQL local | Amazon RDS for PostgreSQL | `ConnectionStrings:DefaultConnection` |
+| Cơ sở dữ liệu | PostgreSQL local | RDS PostgreSQL private (`infra/database.yaml`) | `ConnectionStrings:DefaultConnection` (local); `DB_SECRET_ARN` (AWS) |
+| Secret | appsettings, user-secrets | Secrets Manager, đọc lúc function khởi động | Biến `*_SECRET_ARN` có hay không ([ADR 0006](../adr/0006-runtime-secrets.md)) |
 
 ## 2. Hành vi theo chế độ
 
@@ -22,22 +23,37 @@ Cùng một mã nguồn chạy được ở hai chế độ. Hệ thống tự c
 - **Cào qua queue:** SAM truyền URL queue vào Lambda, hệ thống gửi message vào SQS. Luồng đầy đủ: [Luồng cào Facebook](../architecture/facebook-scrape-flow.md).
 - **Lưu trữ gốc:** `S3StorageService` lưu vào `temp-storage/raw-jobs/` khi S3 lỗi và đọc lại từ đó khi tải không được từ S3.
 
-## 3. Danh sách việc trước khi phát hành
+## 3. Thứ tự triển khai
+Hạ tầng chia thành bốn stack, mỗi stack có vòng đời riêng:
 
-1. **Database đích:** cập nhật `ConnectionStrings:DefaultConnection` hoặc `DatabaseSecretName`, sao lưu, rồi áp migration:
+| Stack | Template | Số lượng | Nội dung |
+|---|---|---|---|
+| `job-aggregator-account` | `infra/account-baseline.yaml` | 1 mỗi tài khoản | CloudTrail, IAM Access Analyzer, Cost Anomaly Detection |
+| `job-aggregator-ci` | `infra/ci-bootstrap.yaml` | 1 mỗi tài khoản | OIDC cho GitHub, role deploy, role thực thi của CloudFormation (mục 8) |
+| `job-aggregator-network` | `infra/network.yaml` | 1 mỗi tài khoản, dev và prod dùng chung | VPC 2 AZ, NAT instance, S3 gateway endpoint, security group |
+| `job-aggregator-<env>-db` | `infra/database.yaml` | 1 mỗi môi trường dùng RDS | RDS private, login ứng dụng trong Secrets Manager |
+| `job-aggregator-<env>` | `template.yaml` (SAM) | 1 mỗi môi trường | API, Lambda, SQS, S3, Cognito, CloudFront, alarm, dashboard |
+
+Lần đầu cho một tài khoản mới:
+1. **Secret có sẵn:** tạo trong Secrets Manager (cùng region) secret Apify có khóa `APIFY_API_KEY`, và nếu bật thì secret Google (`client_id`, `client_secret`) và Gmail. Chỉ ghi **tên** secret vào `samconfig.toml`.
+2. **Tài khoản và mạng:**
    ```powershell
-   dotnet ef database update --project JobAggregator.DataAccess --startup-project JobAggregator.Presentation
+   aws cloudformation deploy --template-file infra/account-baseline.yaml --stack-name job-aggregator-account --parameter-overrides AlertEmail=<email> --region ap-southeast-1
+   aws cloudformation deploy --template-file infra/network.yaml --stack-name job-aggregator-network --capabilities CAPABILITY_IAM --region ap-southeast-1
    ```
-2. **Frontend:** bản build production dùng `job-aggregator-ui/src/environments/environment.production.ts` (angular.json thay `environment.ts` bằng file này). Script `scripts/deploy-frontend.ps1` tự ghi file từ Output của stack (`ApiEndpoint`, Cognito, `FrontendUrl`), nên không sửa tay. Xem mục 4.
-3. **Cognito và Google (nếu bật):** làm theo [Kết nối Google với Cognito](../architecture/google-oauth-setup.md).
-4. **Secrets:** đảm bảo secret Apify (`ApifySecretName`) và secret Google (`GoogleOAuthSecretName`) đã tồn tại cùng account và region.
-5. **Triển khai:** mỗi môi trường là một stack riêng, cấu hình trong `samconfig.toml` (`[dev]` → `job-aggregator-dev`, `[prod]` → `job-aggregator-prod`).
+3. **Database (prod):**
    ```powershell
-   sam build
-   sam deploy --config-env dev    # hoặc prod
+   aws cloudformation deploy --template-file infra/database.yaml --stack-name job-aggregator-prod-db --parameter-overrides Environment=prod --region ap-southeast-1
    ```
-   `sam deploy` không kèm `--config-env` sẽ không có cấu hình deploy, nên không thể tạo nhầm stack thứ ba. Tham số của từng môi trường ghi trong `parameter_overrides` của môi trường đó. `--parameter-overrides` trên dòng lệnh **thay toàn bộ** giá trị này chứ không gộp, nên khi dùng phải truyền đủ mọi tham số. Xem change set trước khi thực thi.
-6. **Kiểm tra sau triển khai:** chạy lại các luồng chính qua API Gateway và worker. Các mục nghiệm thu nằm ở [Hiện trạng và lộ trình](../status-and-roadmap.md).
+   Tạo RDS mất khoảng 10 phút.
+4. **Ứng dụng:** `sam build` rồi `sam deploy --config-env prod`. `[prod]` trong `samconfig.toml` đã trỏ `NetworkStackName` và `DatabaseStackName`. Xem change set trước khi thực thi.
+5. **Migration:** `scripts/migrate-database.sh job-aggregator-prod` (bash, cần AWS CLI). Script gọi `MigrationFunction` trong VPC: lần đầu tạo toàn bộ bảng và login ứng dụng. Từ lần sau, pipeline tự chạy script này (mục 8).
+6. **Frontend:** làm theo mục 4 (deploy lần hai với địa chỉ CloudFront, rồi `deploy-frontend.ps1`).
+7. **Kiểm tra:** đăng nhập, tìm tin, một lượt Vieclam24h, một lượt Facebook, một lượt lỗi. Xác nhận email SNS và thử một alarm (mục 6).
+
+Môi trường `dev` có thể chạy ngoài VPC với một PostgreSQL có sẵn: để trống `NetworkStackName` và `DatabaseStackName`, đặt `DatabaseSecretName` là secret có khóa `DB_CONNECTION_STRING`. Khi đó không có `MigrationFunction`; áp migration bằng `dotnet ef database update` từ máy có quyền vào database đó. Template từ chối `DatabaseStackName` khi thiếu `NetworkStackName`, vì RDS không có địa chỉ công khai.
+
+`sam deploy` không kèm `--config-env` không có cấu hình deploy, nên không thể tạo nhầm stack thứ ba. `--parameter-overrides` trên dòng lệnh **thay toàn bộ** `parameter_overrides` của môi trường chứ không gộp.
 
 ## 4. Frontend trên S3 + CloudFront
 Template tạo bucket riêng tư và distribution CloudFront (Origin Access Control, HTTPS). Distribution có hai origin: S3 cho giao diện, và API Gateway cho đường `/api/*` (không cache, chuyển tiếp header `Authorization`). Route không có đuôi file (như `/history`) trả về `index.html` nhờ một CloudFront Function. API Gateway được đặt về `REGIONAL` để đứng sau CloudFront riêng này khi tham số `CreateFrontendHosting=true`. Mặc định là `false`, nên stack hiện có không đổi.
@@ -52,6 +68,7 @@ Triển khai lần đầu gồm hai bước, vì địa chỉ CloudFront chỉ b
 2. Triển khai lại với địa chỉ này để Cognito và CORS chấp nhận:
    `FrontendOrigin=<FrontendUrl>`, `AuthCallbackUrl=<FrontendUrl>/auth/callback`, `AuthLogoutUrl=<FrontendUrl>/`.
    Nếu bật Google, các URL này không ảnh hưởng redirect URI của Google (vẫn là `CognitoGoogleRedirectUri`).
+   Nếu bật Gmail, đặt luôn `GmailRedirectUri=<FrontendUrl>/api/account/gmail/callback` và đăng ký lại URI này bên Google: User API từ chối request không đi qua CloudFront.
 
 Mỗi lần phát hành giao diện, chạy từ thư mục `job-aggregator-ui`:
 ```powershell
@@ -61,26 +78,28 @@ Script ghi `environment.production.ts`, chạy `npm ci` và build production, đ
 
 Môi trường `dev` trong `samconfig.toml` trỏ về `localhost`. Ghi các URL ở trên vào `parameter_overrides` của `[prod.deploy.parameters]`, không sửa bản dev.
 
-Trình duyệt chỉ gọi một địa chỉ (CloudFront). Bản build production đặt `apiBaseUrl` là `/api/` (cùng origin), nên frontend không còn phụ thuộc CORS. URL API Gateway trực tiếp vẫn truy cập được. Redirect URI của Gmail (`GmailRedirectUri`) có thể tiếp tục dùng URL đó, hoặc đổi sang `<FrontendUrl>/api/account/gmail/callback` rồi đăng ký lại bên Google.
+Trình duyệt chỉ gọi một địa chỉ (CloudFront). Bản build production đặt `apiBaseUrl` là `/api/` (cùng origin), nên frontend không còn phụ thuộc CORS. CloudFront gắn header `X-Origin-Verify` (giá trị trong secret `<stack>/origin-verify`) vào mọi request `/api/*`; User API trả 403 cho request thiếu header, nên gọi thẳng URL API Gateway bị chặn. Khi `CreateFrontendHosting=false` (dev), không có header và không kiểm tra.
 
 Sau khi kiểm tra bản CloudFront chạy tốt (đăng nhập, gọi API, tải lại trang con như `/history`), xóa ứng dụng Amplify Hosting cũ trong console. Gói `aws-amplify` trong `package.json` là thư viện đăng nhập Cognito, không phải Amplify Hosting, nên giữ nguyên.
 
-## 5. Data Fetcher không dùng DB
-`DataFetcherFunction` đọc tiêu chí từ chính message trong `ScrapingQueue` và trả kết quả qua `AIProcessingQueue`, nên không cần DB. Việc này cho phép đặt Fetcher ngoài VPC (gọi Apify và Vieclam24h trực tiếp, không cần NAT) khi RDS ở private subnet. Template có tham số `FetcherWithoutDatabase` (mặc định `false`) để gỡ `DB_CONNECTION_STRING` khỏi Fetcher.
+## 5. Function, mạng và database
+| Function | Mạng | Database | Secret đọc lúc khởi động |
+|---|---|---|---|
+| `UserApiFunction` | App subnet (khi có `NetworkStackName`) | Login ứng dụng | DB, Gmail, origin |
+| `DataFetcherFunction` | Ngoài VPC: gọi Apify, Vieclam24h và tải ảnh không qua NAT | Không | Apify |
+| `AIProcessorFunction` | App subnet | Login ứng dụng | DB |
+| `StaleRunSweepFunction` (15 phút một lần) | App subnet | Login ứng dụng | DB |
+| `MigrationFunction` (pipeline gọi) | App subnet | Owner (migration) và login ứng dụng | DB, owner |
 
-Triển khai theo hai bước, vì message cũ trong hàng đợi chỉ có `RunId` và cần DB:
-1. Triển khai bản này với `FetcherWithoutDatabase=false`. Message mới đi đường không DB, message cũ vẫn xử lý bằng đường cũ. Chạy thử một lượt Facebook và một lượt Vieclam24h, kèm một lượt lỗi (ví dụ nhóm không tồn tại) để xem lượt chuyển `failed` với thông báo đúng.
-2. Khi `ScrapingQueue` trống (xem `ApproximateNumberOfMessages`), triển khai lại với `FetcherWithoutDatabase=true`. Từ đây Fetcher không có chuỗi kết nối. Nếu lỡ còn message cũ, chúng sẽ lỗi, thử lại ba lần rồi vào `ScrapingDeadLetterQueue`.
-
-Lỗi cứng của Fetcher (hết giờ, hết bộ nhớ) không còn cập nhật lượt. Lượt ở `scraping` quá 20 phút được đặt `failed` khi chính tài khoản đó bấm cào lượt mới (`JobCatalogService.StartAsync`). Kiểm tra bằng `dotnet run --project tests/FacebookFlow.Checks -- --fetch-split`.
+Data Fetcher đọc tiêu chí từ chính message trong `ScrapingQueue` và trả kết quả qua `AIProcessingQueue`. Lỗi cứng của Fetcher (hết giờ, hết bộ nhớ) không cập nhật lượt; `StaleRunSweepFunction` đặt `failed` cho lượt ở `pending`, `scraping` hoặc `processing` quá 20 phút. Lượt Facebook dừng vì hết thời gian xử lý được tự xử lý tiếp tối đa `SCRAPE_MAX_CONTINUATIONS` lần (mặc định 3). Kiểm tra bằng `--fetch-split`, `--stale-sweep` và `--continuation` của `tests/FacebookFlow.Checks`.
 
 ## 6. Cảnh báo CloudWatch
-Template tạo topic SNS `<stack>-alarms` và các alarm gửi vào đó. Mỗi alarm gửi email khi vượt ngưỡng và gửi thêm một email khi trở lại bình thường. RDS nằm ngoài stack, nên 4 alarm RDS chỉ được tạo khi có `DatabaseInstanceId`.
+Template tạo topic SNS `<stack>-alarms` và các alarm gửi vào đó. Mỗi alarm gửi email khi vượt ngưỡng và gửi thêm một email khi trở lại bình thường. 4 alarm RDS dùng instance của `DatabaseStackName`, hoặc `DatabaseInstanceId` cho một instance quản lý ở nơi khác. Mỗi alarm có mục xử lý trong [runbook](runbooks.md). Dashboard: Output `DashboardUrl`.
 
 | Alarm | Báo khi | Việc cần làm |
 |---|---|---|
 | `scraping-dlq-not-empty`, `ai-processing-dlq-not-empty` | Có message lỗi 3 lần nằm trong DLQ | Đọc log của Lambda tương ứng, sửa lỗi, rồi bấm **Start DLQ redrive** trong console SQS |
-| `user-api-errors`, `data-fetcher-errors`, `ai-processor-errors` | Lambda crash hoặc hết giờ | Đọc CloudWatch Logs của function |
+| `user-api-errors`, `data-fetcher-errors`, `ai-processor-errors`, `stale-run-sweep-errors` | Lambda crash hoặc hết giờ | Truy vấn đã lưu `<stack>/errors` |
 | `*-throttles` | Chạm giới hạn chạy đồng thời của tài khoản | Xin tăng quota Lambda concurrency (Service Quotas) |
 | `api-5xx` | Từ 5 lỗi 5XX trong 5 phút | Đọc log của `UserApiFunction` |
 | `db-cpu-high` | CPU RDS trên 80% trong 15 phút | Tìm truy vấn chậm, nâng cấp máy |
@@ -90,11 +109,11 @@ Template tạo topic SNS `<stack>-alarms` và các alarm gửi vào đó. Mỗi 
 
 Bật bằng cách thêm vào `parameter_overrides` của môi trường trong `samconfig.toml`, rồi `sam deploy --config-env <env>`:
 ```text
-AlarmEmail="<email>" DatabaseInstanceId="<id RDS>" DatabaseConnectionsAlarmThreshold="<80% max_connections>" DatabaseFreeStorageAlarmGiB="<20% dung lượng đã cấp>"
+AlarmEmail="<email>" DatabaseConnectionsAlarmThreshold="<80% max_connections>" DatabaseFreeStorageAlarmGiB="<20% dung lượng đã cấp>"
 ```
 - `max_connections` lấy bằng `SHOW max_connections;` trên database.
 - Ngân sách tháng: thêm `MonthlyBudgetUsd="<số USD>"` (cần `AlarmEmail`), **chỉ ở một môi trường** (`prod`), vì AWS Budgets tính cho cả tài khoản. Email báo khi chi phí thực tế vượt 80% và khi dự báo vượt 100%. Apify tính tiền ngoài AWS, nên đặt giới hạn chi tiêu trên trang Apify.
-- Cost Anomaly Detection bật một lần cho cả tài khoản trong console Billing (**Cost Anomaly Detection → Create monitor**, loại *AWS services*), không đưa vào template để mỗi stack không tạo thêm một monitor.
+- Cost Anomaly Detection, CloudTrail và IAM Access Analyzer nằm ở stack `infra/account-baseline.yaml` (một lần cho cả tài khoản).
 - Sau deploy, AWS gửi email "Subscription Confirmation". Phải bấm **Confirm subscription** thì mới nhận cảnh báo.
 - Thử đường gửi email: `aws cloudwatch set-alarm-state --alarm-name <stack>-api-5xx --state-value ALARM --state-reason "test"`. Alarm tự về trạng thái thật ở lần đánh giá tiếp theo.
 - Chi phí: 10 alarm đầu tiên miễn phí, sau đó khoảng 0,10 USD mỗi alarm mỗi tháng.
@@ -105,7 +124,7 @@ AlarmEmail="<email>" DatabaseInstanceId="<id RDS>" DatabaseConnectionsAlarmThres
 | Throttling API (cả stage) | 20 request mỗi giây, burst 40 | Request vượt nhận `429 Too Many Requests` | `MethodSettings` của `JobAggregatorApi` |
 | `MaximumConcurrency` của Data Fetcher | 3 lượt cào cùng lúc | Lượt thứ 4 trở đi chờ trong `ScrapingQueue`, không lỗi | `ScalingConfig` của event SQS |
 | `MaximumConcurrency` của AI Processor | 2 lượt xử lý cùng lúc | Chờ trong `AIProcessingQueue`, không lỗi | Như trên |
-| Log Lambda | Giữ 30 ngày, log group `/aws/lambda/<stack>/<hàm>` | Log cũ tự xóa | `RetentionInDays` |
+| Log Lambda | JSON, giữ 30 ngày (migration 90 ngày), log group `/aws/lambda/<stack>/<hàm>` | Log cũ tự xóa | `RetentionInDays` |
 | Dữ liệu gốc trong `RawDataBucket` | `raw-jobs/` và `raw-images/` tự xóa sau 30 ngày | Lượt tạo quá 30 ngày không còn nút **Xử lý lại** (`JobCatalogService.RawDataRetentionDays`) | Đổi cả lifecycle trong template và hằng số trong code |
 
 Tăng `MaximumConcurrency` thì mỗi lượt bắt đầu sớm hơn khi đông người, đổi lại tốn thêm kết nối RDS, lời gọi Apify và Bedrock cùng lúc, và dễ chạm giới hạn concurrency của tài khoản (tài khoản mới có thể chỉ có khoảng 10). Tăng cùng lúc với alarm `db-connections-high` và `*-throttles`.
@@ -130,6 +149,8 @@ GitHub đăng nhập AWS bằng OIDC, không lưu access key. Bật deploy tự 
 4. Deploy tay lần đầu mỗi môi trường bằng `sam deploy --config-env <env>` (mục 3). Lần này tạo luôn stack `aws-sam-cli-managed-default` chứa bucket artifact mà pipeline dùng lại.
 5. Thêm biến `DEPLOY_ENABLED` = `true`. Từ đây merge vào `main` sẽ tự deploy.
 
-`parameter_overrides` của từng môi trường trong `samconfig.toml` phải có đủ tham số bắt buộc (`DatabaseSecretName`, `ApifySecretName`). Đó là **tên** secret, không phải giá trị, nên ghi vào file được. Migration DB vẫn chạy tay trước khi deploy bản có migration mới.
+Sau `sam deploy`, workflow chạy `scripts/migrate-database.sh <stack>`: hỏi `MigrationFunction` có migration chờ không; nếu có thì tạo snapshot `<stack>-pre-migration-*` rồi áp. Stack không có `DatabaseStackName` thì bỏ qua bước này. Vì code mới chạy trước khi migration xong, migration phải tương thích ngược ([ADR 0007](../adr/0007-migration-function.md)). User API ở prod dùng `UserApiDeploymentType=Canary10Percent5Minutes`: CodeDeploy tự rollback khi `user-api-errors` hoặc `api-5xx` bật.
+
+`parameter_overrides` của từng môi trường trong `samconfig.toml` phải có đủ tham số bắt buộc (`ApifySecretName`, và `DatabaseStackName` hoặc `DatabaseSecretName`). Đó là **tên** stack và secret, không phải giá trị, nên ghi vào file được.
 
 Trong **Settings → Code security**, bật **Dependabot alerts**, **Dependabot security updates**, **Secret scanning** và **Push protection**.

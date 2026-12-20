@@ -56,6 +56,10 @@ flowchart TD
 
 > 👉 **Đặc tả và kiến trúc chi tiết:** [**`docs/SPEC.md`**](docs/SPEC.md) · [Luồng cào Facebook](docs/architecture/facebook-scrape-flow.md)
 
+Kiến trúc triển khai trên AWS (VPC, RDS private, NAT instance, CloudFront, giám sát):
+
+![Kiến trúc AWS](docs/architecture/diagrams/aws-architecture.png)
+
 </details>
 
 ---
@@ -145,28 +149,16 @@ Bắt đầu từ [**`docs/SPEC.md`**](docs/SPEC.md), đặc tả tổng quát v
 | :--- | :--- |
 | Đặc tả | [`docs/SPEC.md`](docs/SPEC.md) |
 | Tiến độ | [`docs/status-and-roadmap.md`](docs/status-and-roadmap.md): hiện trạng, việc cần kiểm tra trước phát hành, lộ trình |
-| Kiến trúc | [`facebook-scrape-flow.md`](docs/architecture/facebook-scrape-flow.md), [`google-oauth-setup.md`](docs/architecture/google-oauth-setup.md), [`admin-account-status-api.md`](docs/architecture/admin-account-status-api.md) |
-| Vận hành | [`local-development.md`](docs/operations/local-development.md), [`release-guide.md`](docs/operations/release-guide.md) |
+| Kiến trúc | [`well-architected.md`](docs/architecture/well-architected.md) (tự đánh giá 6 trụ cột), [ADR](docs/adr/README.md), [`cost-estimate.md`](docs/architecture/cost-estimate.md), [`facebook-scrape-flow.md`](docs/architecture/facebook-scrape-flow.md), [`google-oauth-setup.md`](docs/architecture/google-oauth-setup.md), [`admin-account-status-api.md`](docs/architecture/admin-account-status-api.md) |
+| Vận hành | [`local-development.md`](docs/operations/local-development.md), [`release-guide.md`](docs/operations/release-guide.md) (thứ tự triển khai, CI/CD), [`runbooks.md`](docs/operations/runbooks.md), [`slo.md`](docs/operations/slo.md) |
 | Lưu trữ | [`docs/archive/`](docs/archive) |
 
 ---
 
-## ☁️ 7. Chuyển Đổi Sang Amazon RDS for PostgreSQL (Khi Sẵn Sàng)
+## ☁️ 7. Triển khai lên AWS
 
-Khi bạn khởi tạo Instance cơ sở dữ liệu trên **Amazon RDS for PostgreSQL**:
+Hạ tầng là code: `template.yaml` (SAM) cho ứng dụng và `infra/*.yaml` cho tài khoản, CI, mạng và database. Thứ tự và lệnh ở [hướng dẫn phát hành, mục 3](docs/operations/release-guide.md#3-thứ-tự-triển-khai).
 
-1. **Cập nhật Connection String:** Mở `JobAggregator.Presentation/appsettings.json`, điền endpoint của RDS:
-   ```json
-   "ConnectionStrings": {
-     "DefaultConnection": "Host=your-rds-endpoint.ap-southeast-1.rds.amazonaws.com;Port=5432;Database=jobaggregator;Username=postgres;Password=your_password;SSL Mode=Require;Trust Server Certificate=true;"
-   }
-   ```
-2. **Đồng bộ bảng dữ liệu lên RDS:**
-   ```powershell
-   dotnet ef database update --project JobAggregator.DataAccess --startup-project JobAggregator.Presentation
-   ```
-3. **Triển khai AWS SAM:**
-   ```powershell
-   sam build
-   sam deploy --parameter-overrides DatabaseConnectionString="<CHUỖI_KẾT_NỐI_RDS>"
-   ```
+- **CI** (`.github/workflows/ci.yml`): mỗi push build .NET, chạy toàn bộ kiểm thử trên PostgreSQL riêng, lint và test Angular, kiểm tra template (cfn-lint, Checkov) và quét secret (gitleaks).
+- **CD** (`.github/workflows/deploy.yml`): merge vào `main` tự deploy `dev`; `prod` chờ duyệt, deploy User API theo canary và chạy migration trong VPC. GitHub đăng nhập AWS bằng OIDC, không lưu access key.
+- **Secret** nằm trong AWS Secrets Manager và được đọc lúc function khởi động; template và `samconfig.toml` chỉ chứa tên secret.
