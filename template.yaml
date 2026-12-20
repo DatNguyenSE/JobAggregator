@@ -277,7 +277,7 @@ Resources:
   ScrapingQueue:
     Type: AWS::SQS::Queue
     Properties:
-      QueueName: job-aggregator-scraping-queue
+      QueueName: !Sub '${AWS::StackName}-scraping-queue' # per stack: dev and prod share one account
       VisibilityTimeout: 1800 # 6 x DataFetcher Lambda timeout
       RedrivePolicy:
         deadLetterTargetArn: !GetAtt ScrapingDeadLetterQueue.Arn
@@ -288,7 +288,7 @@ Resources:
   AIProcessingQueue:
     Type: AWS::SQS::Queue
     Properties:
-      QueueName: job-aggregator-ai-processing-queue
+      QueueName: !Sub '${AWS::StackName}-ai-processing-queue'
       VisibilityTimeout: 5400 # 6 x AI Lambda timeout for a bounded Facebook batch
       RedrivePolicy:
         deadLetterTargetArn: !GetAtt AIProcessingDeadLetterQueue.Arn
@@ -298,7 +298,7 @@ Resources:
   RawDataBucket:
     Type: AWS::S3::Bucket
     Properties:
-      BucketName: !Sub "job-aggregator-raw-data-${AWS::AccountId}-${AWS::Region}"
+      # Bucket names are global: prefix with the stack name so dev and prod do not collide (keep stack names under 20 chars).
       PublicAccessBlockConfiguration:
         BlockPublicAcls: true
         BlockPublicPolicy: true
@@ -329,7 +329,7 @@ Resources:
   CvBucket:
     Type: AWS::S3::Bucket
     Properties:
-      BucketName: !Sub "job-aggregator-cvs-${AWS::AccountId}-${AWS::Region}"
+      BucketName: !Sub "${AWS::StackName}-cvs-${AWS::AccountId}-${AWS::Region}"
       PublicAccessBlockConfiguration:
         BlockPublicAcls: true
         BlockPublicPolicy: true
@@ -769,7 +769,7 @@ Resources:
     Type: AWS::S3::Bucket
     Condition: FrontendHostingEnabled
     Properties:
-      BucketName: !Sub "job-aggregator-frontend-${AWS::AccountId}-${AWS::Region}"
+      BucketName: !Sub "${AWS::StackName}-frontend-${AWS::AccountId}-${AWS::Region}"
       PublicAccessBlockConfiguration:
         BlockPublicAcls: true
         BlockPublicPolicy: true

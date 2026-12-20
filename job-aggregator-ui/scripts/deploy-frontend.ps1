@@ -12,11 +12,11 @@
 
 .EXAMPLE
   ./scripts/deploy-frontend.ps1
-  ./scripts/deploy-frontend.ps1 -StackName job-aggregator-mvp -Region ap-southeast-1 -SkipBuild
+  ./scripts/deploy-frontend.ps1 -StackName job-aggregator-dev -Region ap-southeast-1 -SkipBuild
 #>
 [CmdletBinding()]
 param(
-  [string]$StackName = 'job-aggregator-mvp',
+  [string]$StackName = 'job-aggregator-prod',
   [string]$Region = 'ap-southeast-1',
   [switch]$SkipBuild
 )
