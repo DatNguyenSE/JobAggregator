@@ -10,12 +10,14 @@
     <EmbeddedResource Include="Locations\locations.json" LogicalName="JobAggregator.DataAccess.Locations.locations.json" />
   </ItemGroup>
   <ItemGroup>
-    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="8.0.8" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="8.0.8">
+    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="8.0.34" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="8.0.34">
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
-    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="8.0.8" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="8.0.11" />
+    <!-- Same version as EF Core: Npgsql 8.0.11 alone resolves Relational 8.0.11, but the model is compiled against 8.0.34. -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="8.0.34" />
   </ItemGroup>
 
 </Project>
