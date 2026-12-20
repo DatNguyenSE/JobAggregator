@@ -1,0 +1,137 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend build and checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      # Throwaway database for the integration checks (tests/FacebookFlow.Checks expects port 55439, user catalog_test).
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: catalog_test
+          POSTGRES_DB: postgres
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 55439:5432
+        options: >-
+          --health-cmd "pg_isready -U catalog_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Build
+        run: |
+          dotnet build JobAggregator.Presentation/JobAggregator.Presentation.csproj -c Release
+          dotnet build tests/FacebookFlow.Checks/FacebookFlow.Checks.csproj -c Release
+          dotnet build tests/Auth.Checks/Auth.Checks.csproj -c Release
+
+      - name: Unit checks (no database)
+        run: |
+          dotnet run --no-build -c Release --project tests/Auth.Checks
+          for flag in "" --image-staging --levels --profile-filter --apply-contact; do
+            echo "::group::FacebookFlow.Checks $flag"
+            dotnet run --no-build -c Release --project tests/FacebookFlow.Checks -- $flag
+            echo "::endgroup::"
+          done
+
+      - name: Integration checks (PostgreSQL)
+        run: |
+          for flag in --catalog --history --pro --job-status --apply-email --fetch-split; do
+            echo "::group::FacebookFlow.Checks $flag"
+            dotnet run --no-build -c Release --project tests/FacebookFlow.Checks -- $flag
+            echo "::endgroup::"
+          done
+
+      - name: Vulnerable packages
+        run: |
+          dotnet list JobAggregator.Presentation/JobAggregator.Presentation.csproj package --vulnerable --include-transitive | tee vulnerable.txt
+          # Report only: Dependabot opens the upgrade pull requests.
+          if grep -q " High \| Critical " vulnerable.txt; then echo "::warning::High or critical NuGet vulnerabilities found"; fi
+
+  frontend:
+    name: Frontend lint, test and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: job-aggregator-ui
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: job-aggregator-ui/package-lock.json
+
+      - run: npm ci
+      - run: npm run lint
+
+      # Ubuntu 24.04 restricts unprivileged user namespaces, which the Chrome sandbox needs.
+      - name: Allow the Chrome sandbox
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
+
+      - run: npx ng test --watch=false --browsers=ChromeHeadless --no-progress
+      - run: npx ng build
+
+  infrastructure:
+    name: Template lint and security scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - run: pip install --quiet "cfn-lint>=1,<2" checkov
+
+      # Warnings (such as the dotnet8 runtime deprecation, plan task 1.11) are shown but do not fail the build.
+      - name: cfn-lint
+        run: cfn-lint template.yaml infra/*.yaml --non-zero-exit-code error
+
+      - name: Checkov (report only)
+        run: checkov --framework cloudformation -f template.yaml -f infra/ci-bootstrap.yaml --compact --quiet --soft-fail
+
+  secrets:
+    name: Secret scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GITLEAKS_VERSION: 8.30.1
+      GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install gitleaks
+        run: |
+          curl -sSfL -o gitleaks.tar.gz "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          echo "${GITLEAKS_SHA256}  gitleaks.tar.gz" | sha256sum -c -
+          tar -xzf gitleaks.tar.gz gitleaks
+
+      - name: Scan the full history
+        run: ./gitleaks git . --redact --no-banner --log-opts="--all"
