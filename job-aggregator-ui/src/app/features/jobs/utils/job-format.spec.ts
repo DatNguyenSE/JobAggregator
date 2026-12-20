@@ -8,11 +8,13 @@ describe('parseSalary', () => {
   });
 
   it('keeps a range and its unit together', () => {
-    expect(parseSalary('Lương từ 37.500 – 40.000đ/giờ\nCó tip riêng + phụ cấp gửi xe').headline).toBe(
-      'Từ 37.500 – 40.000đ/giờ',
-    );
+    expect(
+      parseSalary('Lương từ 37.500 – 40.000đ/giờ\nCó tip riêng + phụ cấp gửi xe').headline,
+    ).toBe('Từ 37.500 – 40.000đ/giờ');
     expect(parseSalary('Part time: 26k - 28k/h').headline).toBe('26k - 28k/h');
-    expect(parseSalary('8 - 20+ triệu/tháng (Không lương cứng)').headline).toBe('8 - 20+ triệu/tháng');
+    expect(parseSalary('8 - 20+ triệu/tháng (Không lương cứng)').headline).toBe(
+      '8 - 20+ triệu/tháng',
+    );
   });
 
   it('reads English wording', () => {
@@ -66,7 +68,8 @@ describe('formatSalary', () => {
   });
 
   it('never returns a long block of text for free-form pay', () => {
-    const long = 'Lương học việc: 22k - 23k / h\nLương chính thức: 25k/h\nThưởng chuyên cần\nTăng lương 6 tháng';
+    const long =
+      'Lương học việc: 22k - 23k / h\nLương chính thức: 25k/h\nThưởng chuyên cần\nTăng lương 6 tháng';
     expect(formatSalary(long)).toBe('25k/h');
   });
 });

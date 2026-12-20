@@ -22,13 +22,18 @@ describe('toListItems', () => {
   });
 
   it('removes numbering', () => {
-    expect(toListItems('1. Làm việc nhóm\n2) Chịu áp lực')).toEqual(['Làm việc nhóm', 'Chịu áp lực']);
+    expect(toListItems('1. Làm việc nhóm\n2) Chịu áp lực')).toEqual([
+      'Làm việc nhóm',
+      'Chịu áp lực',
+    ]);
   });
 
   it('splits old single-line text that only uses " - " between sentences', () => {
-    expect(
-      toListItems('- Tốt nghiệp THPT - Có kinh nghiệm 2 năm - Thành thạo Excel'),
-    ).toEqual(['Tốt nghiệp THPT', 'Có kinh nghiệm 2 năm', 'Thành thạo Excel']);
+    expect(toListItems('- Tốt nghiệp THPT - Có kinh nghiệm 2 năm - Thành thạo Excel')).toEqual([
+      'Tốt nghiệp THPT',
+      'Có kinh nghiệm 2 năm',
+      'Thành thạo Excel',
+    ]);
   });
 
   it('keeps time ranges and hyphenated words in one piece', () => {

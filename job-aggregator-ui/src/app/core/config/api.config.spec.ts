@@ -14,7 +14,9 @@ describe('isApplicationApi', () => {
     });
 
     it('rejects URLs carrying credentials', () => {
-      expect(isApplicationApi('https://user:secret@api.example.com/Prod/api/jobs', base)).toBeFalse();
+      expect(
+        isApplicationApi('https://user:secret@api.example.com/Prod/api/jobs', base),
+      ).toBeFalse();
     });
   });
 

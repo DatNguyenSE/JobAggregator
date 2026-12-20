@@ -17,7 +17,9 @@
           <button type="button" class="link-btn" (click)="expandAll.emit()">Mở rộng tất cả</button>
         }
         @if (expandedJobIds().size > 0) {
-          <button type="button" class="link-btn" (click)="collapseAll.emit()">Thu gọn tất cả</button>
+          <button type="button" class="link-btn" (click)="collapseAll.emit()">
+            Thu gọn tất cả
+          </button>
         }
       </div>
     }

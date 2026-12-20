@@ -71,7 +71,10 @@ export class ThemeService {
 
   /** The reveal is skipped for reduced-motion users and weak devices, where a full-page snapshot can stutter. */
   private canAnimate(): boolean {
-    if (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (
+      typeof matchMedia === 'function' &&
+      matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
       return false;
     }
     const nav = navigator as Navigator & { deviceMemory?: number };

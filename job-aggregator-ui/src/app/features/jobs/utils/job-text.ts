@@ -10,7 +10,10 @@ const DASH_SEPARATOR = /\s+[-–]\s+(?=[\p{Lu}\d])/u;
  * "- " or "1." markers, and old single-line text where items are only separated by " - ".
  */
 export function toListItems(text?: string | null): string[] {
-  const normalized = (text ?? '').replace(/\r/g, '').replace(/\u00A0/g, ' ').replace(INLINE_BULLET, '\n');
+  const normalized = (text ?? '')
+    .replace(/\r/g, '')
+    .replace(/\u00A0/g, ' ')
+    .replace(INLINE_BULLET, '\n');
   let lines = normalized
     .split('\n')
     .map((line) => line.trim())

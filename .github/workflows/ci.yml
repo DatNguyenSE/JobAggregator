@@ -87,6 +87,7 @@ jobs:
 
       - run: npm ci
       - run: npm run lint
+      - run: npm run format:check
 
       # ChromeHeadlessCI (karma.conf.js) runs Chrome without its sandbox, which CI runners cannot provide.
       - run: npx ng test --watch=false --browsers=ChromeHeadlessCI --no-progress

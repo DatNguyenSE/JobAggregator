@@ -125,7 +125,11 @@ export class JobSearchSession implements OnDestroy {
         if (this.destroyed) return;
         this.groups = result.groups;
         this.groupProvinces = result.provinces ?? [];
-        if (this.groupProvince && !this.groupProvinces.includes(this.groupProvince) && this.groupProvince !== NO_PROVINCE) {
+        if (
+          this.groupProvince &&
+          !this.groupProvinces.includes(this.groupProvince) &&
+          this.groupProvince !== NO_PROVINCE
+        ) {
           this.groupProvince = '';
         }
         this.groupPage = result.page;

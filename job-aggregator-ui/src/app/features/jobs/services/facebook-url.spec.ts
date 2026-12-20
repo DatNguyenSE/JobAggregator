@@ -8,7 +8,9 @@ describe('normalizeFacebookUrl', () => {
   });
 
   it('accepts numeric and named group URLs on every Facebook host', () => {
-    expect(normalizeFacebookUrl('https://m.facebook.com/groups/123456789')).toBe(base + '123456789/');
+    expect(normalizeFacebookUrl('https://m.facebook.com/groups/123456789')).toBe(
+      base + '123456789/',
+    );
     expect(normalizeFacebookUrl('https://facebook.com/groups/ten-nhom/')).toBe(base + 'ten-nhom/');
     expect(normalizeFacebookUrl('https://web.facebook.com/groups/abc')).toBe(base + 'abc/');
     expect(normalizeFacebookUrl('https://mbasic.facebook.com/groups/abc/')).toBe(base + 'abc/');
@@ -28,13 +30,19 @@ describe('normalizeFacebookUrl', () => {
   });
 
   it('extracts the link from surrounding text', () => {
-    expect(normalizeFacebookUrl('Xem nhóm này https://www.facebook.com/groups/abc/ nhé.')).toBe(base + 'abc/');
+    expect(normalizeFacebookUrl('Xem nhóm này https://www.facebook.com/groups/abc/ nhé.')).toBe(
+      base + 'abc/',
+    );
     expect(normalizeFacebookUrl('Nhóm: https://www.facebook.com/groups/abc/.')).toBe(base + 'abc/');
     expect(normalizeFacebookUrl('link\nfacebook.com/groups/abc)')).toBe(base + 'abc/');
   });
 
   it('is idempotent', () => {
-    for (const input of ['123', 'facebook.com/groups/abc?x=1', 'a https://m.facebook.com/groups/x.y b']) {
+    for (const input of [
+      '123',
+      'facebook.com/groups/abc?x=1',
+      'a https://m.facebook.com/groups/x.y b',
+    ]) {
       const once = normalizeFacebookUrl(input)!;
       expect(normalizeFacebookUrl(once)).toBe(once);
     }
@@ -62,7 +70,9 @@ describe('isFacebookShareLink', () => {
   it('detects share links, including inside text or without scheme', () => {
     expect(isFacebookShareLink('https://www.facebook.com/share/g/155BbPjdhFM/')).toBeTrue();
     expect(isFacebookShareLink('facebook.com/share/g/155BbPjdhFM/')).toBeTrue();
-    expect(isFacebookShareLink('Vào đây https://www.facebook.com/share/g/155BbPjdhFM/ nhé')).toBeTrue();
+    expect(
+      isFacebookShareLink('Vào đây https://www.facebook.com/share/g/155BbPjdhFM/ nhé'),
+    ).toBeTrue();
   });
 
   it('is false for group URLs and other values', () => {
@@ -76,7 +86,9 @@ describe('isFacebookShareLink', () => {
 
 describe('extractFacebookLink', () => {
   it('returns the cleaned link with scheme', () => {
-    expect(extractFacebookLink('Mở facebook.com/share/g/abc/, nhé')).toBe('https://facebook.com/share/g/abc/');
+    expect(extractFacebookLink('Mở facebook.com/share/g/abc/, nhé')).toBe(
+      'https://facebook.com/share/g/abc/',
+    );
     expect(extractFacebookLink('')).toBeNull();
   });
 });

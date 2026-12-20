@@ -68,7 +68,9 @@ export function companyHue(seed: string): number {
         (error)="failedUrl.set(logoUrl())"
       />
     } @else {
-      <span class="tile" [attr.data-len]="sizeClass()" [style.--h]="hue()" [attr.title]="label()">{{ label() }}</span>
+      <span class="tile" [attr.data-len]="sizeClass()" [style.--h]="hue()" [attr.title]="label()">{{
+        label()
+      }}</span>
     }
   `,
   styles: `
@@ -124,7 +126,9 @@ export class CompanyAvatarComponent {
   readonly logoUrl = input<string | null | undefined>(null);
 
   protected readonly failedUrl = signal<string | null | undefined>(null);
-  protected readonly showLogo = computed(() => !!this.logoUrl() && this.failedUrl() !== this.logoUrl());
+  protected readonly showLogo = computed(
+    () => !!this.logoUrl() && this.failedUrl() !== this.logoUrl(),
+  );
   protected readonly label = computed(() => companyLabel(this.name(), this.fallback()));
   /** Longer names get a smaller font so the whole name fits inside the tile. */
   protected readonly sizeClass = computed(() => {
