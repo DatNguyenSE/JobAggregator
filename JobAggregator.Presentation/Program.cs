@@ -6,12 +6,15 @@ using JobAggregator.DataAccess;
 using JobAggregator.DataAccess.Data;
 using Microsoft.EntityFrameworkCore;
 using JobAggregator.Presentation.Auth;
+using JobAggregator.Presentation.Configuration;
 using JobAggregator.Presentation.Swagger;
 using JobAggregator.DataAccess.Entities;
 using System.Security.Claims;
 using Microsoft.OpenApi.Models;
 
 var builder = WebApplication.CreateBuilder(args);
+// On AWS: database, Apify, Gmail and origin secrets read from Secrets Manager at start (ARNs in environment variables).
+builder.Configuration.AddRuntimeSecrets();
 builder.Services.AddAWSLambdaHosting(LambdaEventSource.RestApi);
 builder.Services.AddBrowserCors(builder.Configuration);
 builder.Services.AddDataAccess(builder.Configuration);
@@ -72,6 +75,8 @@ builder.Services.AddSwaggerGen(c =>
 });
 
 var app = builder.Build();
+// Behind CloudFront: refuse requests that did not come through it (no-op when no origin secret is configured).
+app.UseOriginVerification(app.Configuration);
 app.UseCors(BrowserCors.PolicyName);
 
 if (app.Environment.IsDevelopment())

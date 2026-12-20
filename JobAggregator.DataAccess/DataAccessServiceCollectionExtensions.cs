@@ -11,8 +11,10 @@ namespace JobAggregator.DataAccess
     {
         public static IServiceCollection AddDataAccess(this IServiceCollection services, IConfiguration configuration)
         {
-            // Lấy chuỗi kết nối từ cấu hình (Appsettings.json) hoặc Biến môi trường (AWS Lambda)
-            var connectionString = Environment.GetEnvironmentVariable("DB_CONNECTION_STRING")
+            // On AWS the connection string is built from the DB_SECRET_ARN secret when the function starts
+            // (Presentation RuntimeSecrets). Locally it comes from appsettings, user-secrets or DB_CONNECTION_STRING.
+            var connectionString = configuration["DB_CONNECTION_STRING"]
+                                   ?? Environment.GetEnvironmentVariable("DB_CONNECTION_STRING")
                                    ?? configuration.GetConnectionString("DefaultConnection");
 
             services.AddDbContext<AppDbContext>(options =>

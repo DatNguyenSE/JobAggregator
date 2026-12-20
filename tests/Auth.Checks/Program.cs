@@ -120,4 +120,61 @@ using (var request = new HttpRequestMessage(HttpMethod.Get, "/private"))
         throw new Exception("Browser must receive readable 401 responses.");
     checks++;
 }
-Console.WriteLine($"PASS: {checks} JWT, authorization and CORS checks. No AWS or database calls.");
+// Origin verification: behind CloudFront the API answers only requests that carry the shared header.
+{
+    var originBuilder = WebApplication.CreateBuilder();
+    originBuilder.Logging.ClearProviders();
+    originBuilder.WebHost.UseTestServer();
+    originBuilder.Configuration.AddInMemoryCollection(new Dictionary<string, string?> {
+        [JobAggregator.Presentation.Auth.OriginVerification.ConfigurationKey] = "origin-secret"
+    });
+    await using var originApp = originBuilder.Build();
+    originApp.UseOriginVerification(originApp.Configuration);
+    originApp.MapGet("/ping", () => "pong");
+    await originApp.StartAsync();
+    using var originHttp = originApp.GetTestClient();
+    async Task Origin(string name, string? header, HttpStatusCode expected)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/ping");
+        if (header is not null) request.Headers.Add(JobAggregator.Presentation.Auth.OriginVerification.HeaderName, header);
+        using var response = await originHttp.SendAsync(request);
+        if (response.StatusCode != expected) throw new Exception($"{name}: expected {expected}, got {response.StatusCode}.");
+        checks++;
+    }
+    await Origin("request without the CloudFront header is refused", null, HttpStatusCode.Forbidden);
+    await Origin("request with a wrong header is refused", "guess", HttpStatusCode.Forbidden);
+    await Origin("request through CloudFront passes", "origin-secret", HttpStatusCode.OK);
+}
+// Runtime secrets: secret JSON is mapped to configuration keys; nothing is read when no variable is set.
+{
+    var secrets = new Dictionary<string, string>
+    {
+        ["db"] = """{"host":"db.internal","port":5432,"dbname":"jobaggregator","username":"jobagg_app","password":"p@ss"}""",
+        ["apify"] = """{"APIFY_API_KEY":"apify-token"}""",
+        ["gmail"] = """{"client_id":"id","client_secret":"secret"}""",
+    };
+    var environment = new Dictionary<string, string?>
+    {
+        [JobAggregator.Presentation.Configuration.RuntimeSecrets.DatabaseSecretVariable] = "db",
+        [JobAggregator.Presentation.Configuration.RuntimeSecrets.ApifySecretVariable] = "apify",
+        [JobAggregator.Presentation.Configuration.RuntimeSecrets.GmailSecretVariable] = "gmail",
+    };
+    var loaded = JobAggregator.Presentation.Configuration.RuntimeSecrets.Load(name => environment.GetValueOrDefault(name), id => secrets[id]);
+    var connection = new Npgsql.NpgsqlConnectionStringBuilder(loaded["DB_CONNECTION_STRING"]);
+    if (connection.Host != "db.internal" || connection.Database != "jobaggregator" || connection.Username != "jobagg_app" ||
+        connection.Password != "p@ss" || connection.SslMode != Npgsql.SslMode.Require || connection.MaxPoolSize != 5)
+        throw new Exception("An RDS-format secret must become a TLS connection string with a small pool.");
+    checks++;
+    if (loaded["APIFY_API_KEY"] != "apify-token" || loaded["Gmail:ClientId"] != "id" || loaded["Gmail:ClientSecret"] != "secret" ||
+        loaded.ContainsKey(JobAggregator.Presentation.Auth.OriginVerification.ConfigurationKey))
+        throw new Exception("Each configured secret maps to its configuration keys, and only those.");
+    checks++;
+    using var legacy = System.Text.Json.JsonDocument.Parse("""{"DB_CONNECTION_STRING":"Host=old;Database=x"}""");
+    if (JobAggregator.Presentation.Configuration.RuntimeSecrets.DatabaseConnectionString(legacy.RootElement) != "Host=old;Database=x")
+        throw new Exception("A legacy secret keeps its full connection string.");
+    checks++;
+    if (JobAggregator.Presentation.Configuration.RuntimeSecrets.Load(_ => null, _ => throw new Exception("must not read")).Count != 0)
+        throw new Exception("Without secret variables nothing is read from Secrets Manager.");
+    checks++;
+}
+Console.WriteLine($"PASS: {checks} JWT, authorization, CORS, origin and runtime secret checks. No AWS or database calls.");
