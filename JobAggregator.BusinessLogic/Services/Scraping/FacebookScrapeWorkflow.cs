@@ -1,4 +1,4 @@
-﻿using JobAggregator.BusinessLogic.Services.Scrapers;
+﻿using JobAggregator.BusinessLogic.Services.Interfaces;
 using System.Diagnostics;
 using System.Globalization;
 using System.Text.Json;
@@ -13,22 +13,17 @@ using Microsoft.Extensions.Configuration;
 namespace JobAggregator.BusinessLogic.Services.Scraping;
 
 internal sealed class FacebookScrapeWorkflow(AppDbContext db, ScrapeCatalogWriter catalog,
-    Amazon.BedrockRuntime.IAmazonBedrockRuntime bedrock, IConfiguration configuration) : IScrapeWorkflow
+    Amazon.BedrockRuntime.IAmazonBedrockRuntime bedrock, IConfiguration configuration,
+    IS3StorageService storage) : IScrapeWorkflow
 {
     internal const string OutsideSearch = "outside_search";
 
-    public async Task<string> FetchAsync(ScrapeRun run)
-    {
-        var input = FacebookScrapeInput.Read(run);
-        using var client = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
-        var scraper = new FacebookGroupScraper(client, configuration["APIFY_API_KEY"] ?? "", async providerRunId =>
+    public Task<string> FetchAsync(ScrapeRun run) =>
+        new FacebookFetcher(configuration, storage).FetchAsync(run, async providerRunId =>
         {
             run.ApifyRunId = providerRunId;
             await db.SaveChangesAsync();
         });
-        return await scraper.ScrapeJobsAsJsonAsync(input,
-            input.ReadCap is > 0 ? input.ReadCap.Value : input.MaxJobs > 0 ? input.MaxJobs : 5);
-    }
 
     public async Task<int?> ProcessAsync(string raw, ScrapeRun run, DateTime observedAt)
     {
@@ -114,7 +109,7 @@ internal sealed class FacebookScrapeWorkflow(AppDbContext db, ScrapeCatalogWrite
             List<JobPostDto> extracted;
             try
             {
-                extracted = await new FacebookJobExtractor(bedrock).ExtractAsync(
+                extracted = await new FacebookJobExtractor(bedrock, storage: storage).ExtractAsync(
                     new FacebookPostBatch { Posts = new() { post } }, new SearchCriteriaDto { MaxJobs = 1 });
             }
             catch (Exception ex)

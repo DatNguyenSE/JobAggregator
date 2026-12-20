@@ -14,4 +14,9 @@ public sealed class FacebookRawPost
     public string Text { get; set; } = "";
     public string PostedDate { get; set; } = "";
     public List<string> ImageUrls { get; set; } = new();
+    /// <summary>
+    /// Keys in storage of the prepared JPEG of each image, same order as <see cref="ImageUrls"/>. Empty when the
+    /// images were not staged (older raw data, or a download failed); readers then fall back to the URLs.
+    /// </summary>
+    public List<string> ImageKeys { get; set; } = new();
 }

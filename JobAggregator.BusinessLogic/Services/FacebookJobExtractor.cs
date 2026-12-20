@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
+using JobAggregator.BusinessLogic.Services.Interfaces;
 using System.Text.Unicode;
 using Amazon.BedrockRuntime;
 using JobAggregator.BusinessLogic.DTOs;
@@ -9,8 +10,6 @@ using JobAggregator.BusinessLogic.Mappings;
 using JobAggregator.BusinessLogic.Services.Scrapers;
 using JobAggregator.BusinessLogic.Services.Scraping;
 using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.Formats.Jpeg;
-using SixLabors.ImageSharp.Processing;
 
 namespace JobAggregator.BusinessLogic.Services;
 
@@ -81,14 +80,15 @@ public sealed class FacebookJobExtractor
     {
         Encoder = JavaScriptEncoder.Create(UnicodeRanges.All)
     };
-    private static readonly HttpClient Images = new(new HttpClientHandler { AllowAutoRedirect = false })
-        { Timeout = TimeSpan.FromSeconds(20) };
+    private static readonly HttpClient Images = FacebookImageLoader.Client;
 
     private readonly HttpClient _images;
-    public FacebookJobExtractor(IAmazonBedrockRuntime bedrock, HttpClient? imageClient = null)
+    private readonly IS3StorageService? _storage;
+    public FacebookJobExtractor(IAmazonBedrockRuntime bedrock, HttpClient? imageClient = null, IS3StorageService? storage = null)
     {
         _bedrock = bedrock;
         _images = imageClient ?? Images;
+        _storage = storage;
     }
 
     public static bool NeedsVision(FacebookRawPost post)
@@ -113,8 +113,7 @@ public sealed class FacebookJobExtractor
                 try
                 {
                     if (post.ImageUrls.Count > 20) throw new InvalidOperationException("Facebook post exceeds the 20-image model limit.");
-                    foreach (var url in post.ImageUrls)
-                        images.Add(await DownloadImageAsync(url));
+                    images.AddRange(await LoadImagesAsync(post));
                 }
                 catch (Exception ex) when (ex is HttpRequestException or IOException or InvalidOperationException or
                     OperationCanceledException or UnknownImageFormatException or InvalidImageContentException)
@@ -225,33 +224,28 @@ public sealed class FacebookJobExtractor
         if (headcounts.Length > 0) merged.JobInfo += "\n\nSố lượng tuyển theo vị trí:\n" + headcounts;
         return new() { merged };
     }
-    private async Task<byte[]> DownloadImageAsync(string url)
+    private Task<byte[]> DownloadImageAsync(string url) => FacebookImageLoader.DownloadAsync(_images, url);
+
+    /// <summary>Prepared images of a post: from storage when they were staged at fetch time, else from the URLs.</summary>
+    private async Task<List<byte[]>> LoadImagesAsync(FacebookRawPost post)
     {
-        if (!FacebookPostMappingExtensions.IsFacebookImageUrl(url))
-            throw new InvalidOperationException("Unsupported Facebook image host.");
-        using var cancellation = new CancellationTokenSource(TimeSpan.FromSeconds(20));
-        using var response = await _images.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, cancellation.Token);
-        response.EnsureSuccessStatusCode();
-        const int maxBytes = 10 * 1024 * 1024;
-        if (response.Content.Headers.ContentLength > maxBytes) throw new InvalidOperationException("Facebook image is too large.");
-        using var input = await response.Content.ReadAsStreamAsync(cancellation.Token);
-        using var buffer = new MemoryStream();
-        var chunk = new byte[8192];
-        int read;
-        while ((read = await input.ReadAsync(chunk, cancellation.Token)) > 0)
+        if (_storage is not null && post.ImageKeys.Count > 0 && post.ImageKeys.Count == post.ImageUrls.Count)
         {
-            if (buffer.Length + read > maxBytes) throw new InvalidOperationException("Facebook image is too large.");
-            buffer.Write(chunk, 0, read);
+            try
+            {
+                var staged = new List<byte[]>();
+                foreach (var key in post.ImageKeys) staged.Add(await _storage.DownloadImageAsync(key));
+                return staged;
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"[ImageStage] Post={post.ExternalId}: staged images unreadable ({ex.GetType().Name}); using the original URLs.");
+            }
         }
-        buffer.Position = 0;
-        var info = Image.Identify(buffer) ?? throw new InvalidOperationException("Invalid image.");
-        if ((long)info.Width * info.Height > 40_000_000) throw new InvalidOperationException("Facebook image dimensions are too large.");
-        buffer.Position = 0;
-        using var image = Image.Load(buffer);
-        image.Mutate(x => x.AutoOrient().Resize(new ResizeOptions { Mode = ResizeMode.Max, Size = new Size(1024, 1024) }));
-        using var compressed = new MemoryStream();
-        await image.SaveAsJpegAsync(compressed, new JpegEncoder { Quality = 80 }, cancellation.Token);
-        return compressed.ToArray();
+
+        var images = new List<byte[]>();
+        foreach (var url in post.ImageUrls) images.Add(await DownloadImageAsync(url));
+        return images;
     }
 }
 

@@ -1,4 +1,4 @@
-﻿# -*- coding: utf-8 -*-
+# -*- coding: utf-8 -*-
 from xml.sax.saxutils import escape
 cells = []
 pos = {}   # id -> (absx, absy)
@@ -68,7 +68,7 @@ def note(id, text, x, y, w, h, align="left", font=11):
 L, ORG, PINK, RED, PURP, GREEN, TEAL = None, "#ED7100", "#E7157B", "#DD344C", "#8C4FFF", "#7AA116", "#01A88D"
 
 # ---------- Title ----------
-note("title", "<b style='font-size:18px'>JobAggregatorMVP - AWS Architecture (ap-southeast-1)</b><br/>Serverless: API Gateway, Lambda (.NET 8), SQS, S3, Bedrock (Nova Lite), RDS PostgreSQL, Cognito, Amplify",
+note("title", "<b style='font-size:18px'>JobAggregatorMVP - AWS Architecture (ap-southeast-1)</b><br/>Serverless: API Gateway, Lambda (.NET 8), SQS, S3, Bedrock (Nova Lite), RDS PostgreSQL, Cognito, CloudFront + S3",
      30, 5, 1100, 50)
 
 # ---------- Outside: user and identity ----------
@@ -82,8 +82,9 @@ group("cloud", "AWS Cloud", "group_aws_cloud_alt", "#232F3E", "#232F3E", 180, 60
 group("region", "Region ap-southeast-1 (Singapore)", "group_region", "#00A4A6", "#147EBA", 200, 110, 1680, 940, dashed=1)
 
 # left column: edge/entry services
-icon("amplify", "AWS Amplify Hosting\n(Angular 20 SPA)", "amplify", RED, 240, 130, 64)
-icon("apigw", "API Gateway\n(REST, Prod)", "api_gateway", PINK, 240, 240, 64)
+icon("cf", "CloudFront\n(Angular SPA)", "cloudfront", PURP, 240, 130, 64)
+pin("s3fe", "S3 Frontend\n(private)", "bucket", GREEN, 325, 130, 64)
+icon("apigw", "API Gateway\n(REST, Regional)", "api_gateway", PINK, 240, 240, 64)
 icon("apiws", "API Gateway\n(WebSocket)", "api_gateway", PINK, 240, 410, 64)
 icon("cognito", "Amazon Cognito\nUser Pool + Google IdP", "cognito", RED, 240, 560, 64)
 
@@ -105,7 +106,7 @@ group("pub", "Public subnet", "group_security_group", "#248814", "#248814", 1000
 pin("nat", "NAT Gateway", "nat_gateway", PURP, 1068, 870, 64)
 
 # data plane outside VPC (regional services)
-icon("evb", "EventBridge Scheduler\n(job retention, planned)", "eventbridge", PINK, 1270, 153, 64)
+icon("evb", "EventBridge Scheduler\n(nightly background scrape, planned)", "eventbridge", PINK, 1270, 153, 64)
 icon("sqs1", "ScrapingQueue\n(SQS)", "sqs", PINK, 1290, 340, 64)
 icon("dlq1", "Scraping DLQ", "sqs", PINK, 1450, 340, 64)
 icon("sqs2", "AIProcessingQueue\n(SQS)", "sqs", PINK, 1290, 620, 64)
@@ -125,9 +126,10 @@ box("vl24", "<b>Vieclam24h</b><br/>(HTML / Next.js, direct scrape)", 1490, 1120,
 box("gapi", "<b>Google APIs</b><br/>Gmail send (OAuth)", 1250, 1120, 170, 70, "#ffffff", "#666666", dashed=0, valign="middle")
 
 # ---------- Edges ----------
-edge("e_ua", "user", "amplify", "1 HTTPS (SPA)", P(0.5,0,0,0.5), pts=[(85,163)])
+edge("e_ua", "user", "cf", "1 HTTPS (SPA + /api)", P(0.5,0,0,0.5), pts=[(85,163)])
+edge("e_cs", "cf", "s3fe", "OAC", P(1,0.5,0,0.5))
 edge("e_uc", "user", "cognito", "2 Sign-in / JWT", P(0.5,1,0,0.5), pts=[(85,592)])
-edge("e_ur", "user", "apigw", "3 REST + JWT", P(1,0.3,0,0.5))
+edge("e_ca", "cf", "apigw", "3 /api/* (REST + JWT)", P(0,0.5,0,0.5), pts=[(222,162),(222,272)])
 edge("e_uw", "user", "apiws", "WebSocket", P(1,0.7,0,0.5))
 edge("e_gc", "cognito", "google", "OIDC federation", P(0,0.8,0.5,0), pts=[(90,611)], dashed=True)
 edge("e_ra", "apigw", "fnapi", "4 proxy (JWT checked in app)", P(1,0.5,0,0.5), pts=[(380,272),(380,309)])
@@ -143,7 +145,7 @@ edge("e_s2", "sqs2", "fnai", "9 poll / invoke", P(0,0.8,1,0.3), pts=[(1240,671),
 edge("e_d2", "sqs2", "dlq2", "redrive", P(1,0.5,0,0.5), dashed=True)
 edge("e_ai", "fnai", "bedrock", "10 InvokeModel (text + image)", P(1,0.8,0,0.5))
 edge("e_cv", "fnapi", "s3cv", "CV upload / read", P(1,0.1,0,0.5), pts=[(1200,278),(1200,282)])
-edge("e_ev", "evb", "fnapi", "cron(0 19 * * ? *)", P(0,0.5,1,0.75), pts=[(1100,185),(1100,328)], dashed=True)
+edge("e_ev", "evb", "fnfetch", "nightly schedule (planned)", P(0,0.5,1,0.1), pts=[(1100,185),(1100,548)], dashed=True)
 edge("e_ws", "fnai", "apiws", "notify (ManageConnections)", P(0,0.5,0.5,1), pts=[(410,704),(410,530),(272,530)], dashed=True)
 edge("e_nat", "fnfetch", "nat", "Apify / Vieclam24h", P(1,0.9,0,0.5), pts=[(990,610),(990,902)])
 edge("e_n1", "nat", "apify", "HTTPS", P(0.5,1,0.5,0))
@@ -152,11 +154,11 @@ edge("e_n3", "nat", "vl24", "HTTPS", P(1,0.5,0.5,0), pts=[(1215,902),(1215,1095)
 edge("e_sm", "vpc", "sec", "secrets / logs", P(1,0.9,0,0.3), dashed=True, color="#b85450")
 # legend / notes
 note("legend", "<b>Luồng chính</b><br/>"
-     "<b>1-4</b> Người dùng mở SPA trên Amplify, đăng nhập Cognito (có thể qua Google), gọi REST API bằng JWT; API Gateway chuyển vào UserApiFunction.<br/>"
+     "<b>1-4</b> Người dùng mở SPA qua CloudFront (S3 riêng tư), đăng nhập Cognito (có thể qua Google), gọi REST API bằng JWT qua CloudFront (đường /api/* chuyển sang API Gateway rồi vào UserApiFunction).<br/>"
      "<b>5-6</b> UserApi ghi ScrapeRun vào RDS rồi gửi message vào ScrapingQueue; DataFetcher nhận message.<br/>"
      "<b>7</b> DataFetcher gọi Apify (Facebook) hoặc cào trực tiếp Vieclam24h, lưu JSON thô vào S3 RawDataBucket.<br/>"
      "<b>8-10</b> DataFetcher gửi khóa dữ liệu thô vào AIProcessingQueue; AIProcessor đọc S3, gọi Bedrock Nova Lite (text + ảnh banner), upsert JobPosts vào RDS rồi báo qua WebSocket.<br/>"
-     "<b>DLQ</b> nhận message lỗi sau số lần thử lại. <b>KMS</b> mã hóa refresh token Gmail. <b>Nét đứt</b> là luồng phụ hoặc chưa triển khai (EventBridge retention theo spec job-retention).",
+     "<b>DLQ</b> nhận message lỗi sau số lần thử lại. <b>KMS</b> mã hóa refresh token Gmail. <b>Nét đứt</b> là luồng phụ hoặc chưa triển khai (EventBridge lịch đêm kích hoạt DataFetcher; dọn tin hết hạn theo spec job-retention dự kiến dùng thêm CleanupFunction riêng).",
      30, 1120, 960, 150, font=11)
 
 xml = ('<?xml version="1.0" encoding="UTF-8"?>\n<mxfile host="drawio" version="26.0.0"><diagram name="AWS Architecture" id="aws-arch">'
@@ -166,6 +168,9 @@ xml = ('<?xml version="1.0" encoding="UTF-8"?>\n<mxfile host="drawio" version="2
 import sys
 open(sys.argv[1], "w", encoding="utf-8").write(xml)
 print("ok", len(cells))
+
+
+
 
 
 
