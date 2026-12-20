@@ -102,7 +102,7 @@ $RECYCLE.BIN/
 .DS_Store
 .AppleDouble
 .LSOverride
-Icon
+# macOS 'Icon\r' files are not listed: with core.ignorecase a bare 'Icon' also hid src/app/shared/components/icon/.
 ._*
 .DocumentRevisions-V100
 .fseventsd
