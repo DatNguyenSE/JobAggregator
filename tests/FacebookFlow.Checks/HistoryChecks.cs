@@ -30,6 +30,15 @@ static class HistoryChecks
             RequestedLimit = 20, FetchedCount = i, InsertedCount = i
         }).ToArray();
         db.AddRange(runs);
+        // A failed run whose raw data has passed the bucket's retention: nothing left to process again.
+        var expiredOwner = Guid.NewGuid().ToString();
+        var expired = new ScrapeRun {
+            Id = Guid.NewGuid(), OwnerId = expiredOwner, Platform = "facebook", FacebookGroupId = group.Id,
+            CreatedAt = now.AddDays(-(JobCatalogService.RawDataRetentionDays + 1)), Status = "failed",
+            RawDataKey = "private/expired-key", RequestedLimit = 20,
+            CriteriaJson = JsonSerializer.Serialize(new { Sources = new[] { "facebook" }, FacebookGroupId = group.Id })
+        };
+        db.Add(expired);
         db.Add(new ScrapeRun { Id = Guid.NewGuid(), OwnerId = other, Platform = "facebook", CreatedAt = now.AddMinutes(1) });
         db.Add(new ScrapeRun { Id = Guid.NewGuid(), OwnerId = null, Platform = "facebook", CreatedAt = now.AddMinutes(2) });
         await db.SaveChangesAsync();
@@ -50,6 +59,9 @@ static class HistoryChecks
         Check(!json.Contains("private/raw-key") && !json.Contains("private-provider-id") && !json.Contains(owner), "No internal storage keys, provider IDs or owner claims are exposed");
         Check(await catalog.StatusAsync(runs[0].Id, other, false) == null, "Other user cannot open history detail");
         Check((await catalog.StatusAsync(runs[0].Id, owner, false))!.CanRetry, "Owner sees retry eligibility in detail");
+        Check(!(await catalog.HistoryAsync(expiredOwner)).Runs[0].CanRetry
+            && !(await catalog.StatusAsync(expired.Id, expiredOwner, false))!.CanRetry,
+            "Retry is not offered once the raw data has passed its retention");
         Check(sqs.Sends == 0, "History and detail do not enqueue scraping");
         await tx.RollbackAsync();
         Console.WriteLine($"PASS: {count} history checks against isolated PostgreSQL. Test rows rolled back.");

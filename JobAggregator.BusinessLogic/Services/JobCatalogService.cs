@@ -25,6 +25,14 @@ public sealed class JobCatalogService(AppDbContext db, IAmazonSQS sqs, IServiceP
     /// </summary>
     public const int StaleRunMinutes = 20;
 
+    /// <summary>
+    /// Raw scrape data (<c>raw-jobs/</c> in RawDataBucket) is deleted this many days after upload by the bucket's
+    /// lifecycle rule in template.yaml. An older run can no longer be processed again, so it is not offered a retry.
+    /// </summary>
+    public const int RawDataRetentionDays = 30;
+
+    private static DateTime RetryCutoff => DateTime.UtcNow.AddDays(-RawDataRetentionDays);
+
     public async Task<ScrapedJobsPage> MyScrapedJobsAsync(string ownerId, int page, string? platform,
         string? keyword, CancellationToken ct)
     {
@@ -185,6 +193,7 @@ public sealed class JobCatalogService(AppDbContext db, IAmazonSQS sqs, IServiceP
     {
         if (string.IsNullOrWhiteSpace(ownerId)) throw new ScrapeAccessException("Thiếu danh tính người dùng.");
         page = Math.Clamp(page, 1, 10000);
+        var retryCutoff = RetryCutoff;
         // Personal history is always owner-scoped, including administrators.
         var rows = await db.ScrapeRuns.AsNoTracking()
             .Where(r => r.OwnerId == ownerId)
@@ -198,7 +207,8 @@ public sealed class JobCatalogService(AppDbContext db, IAmazonSQS sqs, IServiceP
                 FetchedCount = r.FetchedCount, InsertedCount = r.InsertedCount,
                 UpdatedCount = r.UpdatedCount, FailedCount = r.FailedCount,
                 MatchedCount = r.InsertedCount + r.UpdatedCount + r.UnchangedCount, StopReason = r.StopReason,
-                CanRetry = r.RawDataKey != null && (r.Status == ScrapeRunStatus.Partial || r.Status == ScrapeRunStatus.Failed)
+                CanRetry = r.RawDataKey != null && r.CreatedAt >= retryCutoff
+                    && (r.Status == ScrapeRunStatus.Partial || r.Status == ScrapeRunStatus.Failed)
             }).ToListAsync(ct);
         // The keyword and location live in the run's criteria JSON, as on the usage history.
         foreach (var row in rows)
@@ -571,6 +581,8 @@ public sealed class JobCatalogService(AppDbContext db, IAmazonSQS sqs, IServiceP
         var run = await db.ScrapeRuns.FindAsync(id) ?? throw new ArgumentException("Không tìm thấy lượt cào.");
         if (!isAdmin && run.OwnerId != ownerId) throw new ScrapeAccessException("Không có quyền truy cập lượt cào.");
         if (run.RawDataKey == null) throw new InvalidOperationException("Chưa có dữ liệu gốc để xử lý lại.");
+        if (run.CreatedAt < RetryCutoff)
+            throw new InvalidOperationException($"Dữ liệu gốc chỉ được giữ {RawDataRetentionDays} ngày nên không thể xử lý lại lượt này.");
         if (run.Status is not (ScrapeRunStatus.Partial or ScrapeRunStatus.Failed)) throw new InvalidOperationException("Chỉ xử lý lại lượt đã kết thúc với lỗi.");
         if (await db.ScrapeRuns.AnyAsync(r => r.OwnerId == run.OwnerId && (r.Status == ScrapeRunStatus.Pending || r.Status == ScrapeRunStatus.Scraping || r.Status == ScrapeRunStatus.Processing)))
             throw new InvalidOperationException("Đang có lượt khác chạy.");
@@ -631,7 +643,8 @@ public sealed class JobCatalogService(AppDbContext db, IAmazonSQS sqs, IServiceP
         // A run's results are never narrowed by the caller's marks; the marks are only shown.
         criteria.UserStatuses = [];
         var response = await ReadAsync(criteria, ownerId);
-        response.CanRetry = run.RawDataKey != null && run.Status is ScrapeRunStatus.Partial or ScrapeRunStatus.Failed;
+        response.CanRetry = run.RawDataKey != null && run.CreatedAt >= RetryCutoff
+            && run.Status is ScrapeRunStatus.Partial or ScrapeRunStatus.Failed;
         response.RequestId = id; response.Status = run.Status; response.Message = run.Message;
         response.FetchedCount = run.FetchedCount; response.InsertedCount = run.InsertedCount;
         response.UpdatedCount = run.UpdatedCount; response.UnchangedCount = run.UnchangedCount;
