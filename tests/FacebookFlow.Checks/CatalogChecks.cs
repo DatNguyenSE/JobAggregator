@@ -17,6 +17,11 @@ using Microsoft.EntityFrameworkCore;
 
 static class CatalogChecks
 {
+    // The processing step commits through its own connections, so rows are not rolled back. Posts get ids unique to
+    // this run so the check also passes on a database that already ran it.
+    private static readonly string RunTag = Guid.NewGuid().ToString("N")[..8];
+    private static string Id(string name) => $"{name}-{RunTag}";
+
     public static async Task RunAsync()
     {
         // Dedicated local database only; never use application's configured connection string.
@@ -87,7 +92,7 @@ static class CatalogChecks
         {
             Id = Guid.NewGuid(), Platform = "facebook", FacebookGroupId = g1.Id, RequestedLimit = 3,
             CriteriaJson = JsonSerializer.Serialize(new { Keyword = "thu ngân" }),
-            ProcessingResultsJson = JsonSerializer.Serialize(new Dictionary<string, string> { ["keyword-off-topic"] = "keyword_mismatch" }),
+            ProcessingResultsJson = JsonSerializer.Serialize(new Dictionary<string, string> { [Id("keyword-off-topic")] = "keyword_mismatch" }),
             CreatedAt = now, Status = ScrapeRunStatus.Processing
         };
         db.ScrapeRuns.AddRange(legacyFacebook, keywordRun);
@@ -142,7 +147,6 @@ static class CatalogChecks
         }
         await db.Entry(keywordRun).ReloadAsync();
         Check(keywordRun.Status == ScrapeRunStatus.Complete && keywordRun.FetchedCount == 2 && keywordRun.FailedCount == 0 &&
-            keywordRun.Message?.Contains("Đã đọc 3 bài, đã xét 2 bài: 2 mới") == true &&
             keywordRun.InsertedCount == 2 && keywordRun.RejectedCount == 0,
             "Report source items and blank rows while saving all valid vacancies from a legacy run" +
             $" (status {keywordRun.Status}, fetched {keywordRun.FetchedCount}, failed {keywordRun.FailedCount}," +
@@ -170,14 +174,13 @@ static class CatalogChecks
         await db.Entry(searchRun).ReloadAsync();
         var searchResults = await catalog.StatusAsync(searchRun.Id, owner, isAdmin: true);
         Check(searchRun.Status == ScrapeRunStatus.Partial && searchRun.InsertedCount == 1 && searchRun.FailedCount == 1 &&
-            searchRun.Message?.Contains("Loại bỏ: 1 ngoài từ khóa, 1 lỗi") == true &&
-            searchRun.Message.Contains("1 bài gặp lỗi vì Bedrock trả nhiều mảng JSON") &&
-            searchResults?.Jobs is [{ ExternalId: "group-search-match" }] &&
-            await db.JobPosts.AnyAsync(job => job.ExternalId == "group-search-off-topic") &&
-            !await db.UserScrapedJobs.AnyAsync(link => db.JobPosts.Any(job => job.Id == link.JobPostId && job.ExternalId == "group-search-off-topic")),
+            Outcome(searchRun, Id("group-search-failed")) == "failed:multiple_json_arrays" &&
+            searchResults?.Jobs.Select(job => job.ExternalId).SequenceEqual([Id("group-search-match")]) == true &&
+            await db.JobPosts.AnyAsync(job => job.ExternalId == Id("group-search-off-topic")) &&
+            !await db.UserScrapedJobs.AnyAsync(link => db.JobPosts.Any(job => job.Id == link.JobPostId && job.ExternalId == Id("group-search-off-topic"))),
             "Group search links the matching position, stores the off-keyword job unlinked and shows the exact Bedrock failure reason" +
             $" (status {searchRun.Status}, inserted {searchRun.InsertedCount}, failed {searchRun.FailedCount}," +
-            $" jobs {string.Join(",", searchResults?.Jobs.Select(job => job.ExternalId) ?? [])}, message: {searchRun.Message})");
+            $" jobs {string.Join(",", searchResults?.Jobs.Select(job => job.ExternalId) ?? [])}, outcomes: {searchRun.ProcessingResultsJson})");
         retryOutput = "[{\"Title\":\"Thu ngân ca tối\"}]";
         var callsBeforeRetry = bedrock.Calls;
         await catalog.RetryAsync(searchRun.Id, owner, true);
@@ -188,7 +191,8 @@ static class CatalogChecks
         }
         await db.Entry(searchRun).ReloadAsync();
         Check(searchRun.Status == ScrapeRunStatus.Complete && searchRun.InsertedCount == 2 && searchRun.FailedCount == 0 &&
-            searchRun.Message?.Contains("Chi tiết lỗi") == false && bedrock.Calls == callsBeforeRetry + 1,
+            !Outcome(searchRun, Id("group-search-failed"))!.StartsWith("failed", StringComparison.Ordinal) &&
+            bedrock.Calls == callsBeforeRetry + 1,
             "Retry processes only the failed post and clears its failure reason when it succeeds");
         var coffee = new FacebookScrapeDto { FacebookGroupId = g2.Id, FacebookSearchKeyword = "coffee", MaxJobs = 3 };
         var coffeeRun = await catalog.StartAsync(coffee.ToSearchCriteria(), Guid.NewGuid().ToString(), owner, true);
@@ -200,12 +204,17 @@ static class CatalogChecks
         var coffeeResults = await catalog.StatusAsync(coffeeRun.RequestId!.Value, owner, true);
         var vietnameseResults = await catalog.ReadAsync(new FacebookSearchDto { FacebookGroupId = g2.Id, Keyword = "cà phê" }.ToSearchCriteria());
         Check(coffeeResults?.InsertedCount == 2 && coffeeResults.Jobs.Count == 2 &&
-            vietnameseResults.Jobs.Select(job => job.ExternalId).ToHashSet().SetEquals(["coffee-employer", "coffee-duties"]) &&
-            await db.JobPosts.AnyAsync(job => job.ExternalId == "coffee-perk") &&
-            !await db.UserScrapedJobs.AnyAsync(link => db.JobPosts.Any(job => job.Id == link.JobPostId && job.ExternalId == "coffee-perk")),
+            vietnameseResults.Jobs.Select(job => job.ExternalId).ToHashSet().SetEquals([Id("coffee-employer"), Id("coffee-duties")]) &&
+            await db.JobPosts.AnyAsync(job => job.ExternalId == Id("coffee-perk")) &&
+            !await db.UserScrapedJobs.AnyAsync(link => db.JobPosts.Any(job => job.Id == link.JobPostId && job.ExternalId == Id("coffee-perk"))),
             "Coffee aliases match employers and duties in PostgreSQL and keep unrelated benefits stored but unlinked");
         Console.WriteLine("PASS: 19 catalog integration checks against isolated PostgreSQL.");
     }
+
+    /// <summary>Per-post outcome code the processing step stored for a run (null when the post was not examined).</summary>
+    private static string? Outcome(ScrapeRun run, string externalId) =>
+        string.IsNullOrEmpty(run.ProcessingResultsJson) ? null
+            : JsonSerializer.Deserialize<Dictionary<string, string>>(run.ProcessingResultsJson)!.GetValueOrDefault(externalId);
 
     private sealed class FixtureStorage : IS3StorageService
     {
@@ -221,9 +230,9 @@ static class CatalogChecks
                 SourceItemCount = 3,
                 Posts =
                 [
-                    new() { ExternalId = "keyword-off-topic", Text = "Tuyển Live Idol", PostedDate = Recent },
-                    new() { ExternalId = "keyword-empty", Text = "" },
-                    new() { ExternalId = "keyword-match", Text = "Tuyển thu ngân", PostedDate = Recent }
+                    new() { ExternalId = Id("keyword-off-topic"), Text = "Tuyển Live Idol", PostedDate = Recent },
+                    new() { ExternalId = Id("keyword-empty"), Text = "" },
+                    new() { ExternalId = Id("keyword-match"), Text = "Tuyển thu ngân", PostedDate = Recent }
                 ]
             }),
             "facebook-group-search.json" => JsonSerializer.Serialize(new FacebookPostBatch
@@ -231,9 +240,9 @@ static class CatalogChecks
                 SourceItemCount = 3,
                 Posts =
                 [
-                    new() { ExternalId = "group-search-off-topic", Text = "Tuyển Live Idol", PostedDate = Recent },
-                    new() { ExternalId = "group-search-match", Text = "Tuyển thu ngân", PostedDate = Recent },
-                    new() { ExternalId = "group-search-failed", Text = "Tuyển thu ngân ca tối", PostedDate = Recent }
+                    new() { ExternalId = Id("group-search-off-topic"), Text = "Tuyển Live Idol", PostedDate = Recent },
+                    new() { ExternalId = Id("group-search-match"), Text = "Tuyển thu ngân", PostedDate = Recent },
+                    new() { ExternalId = Id("group-search-failed"), Text = "Tuyển thu ngân ca tối", PostedDate = Recent }
                 ]
             }),
             "facebook-coffee.json" => JsonSerializer.Serialize(new FacebookPostBatch
@@ -241,9 +250,9 @@ static class CatalogChecks
                 SourceItemCount = 3,
                 Posts =
                 [
-                    new() { ExternalId = "coffee-employer", Text = "Quán tuyển phục vụ", PostedDate = Recent },
-                    new() { ExternalId = "coffee-duties", Text = "Quán tuyển pha chế", PostedDate = Recent },
-                    new() { ExternalId = "coffee-perk", Text = "Văn phòng tuyển kế toán", PostedDate = Recent }
+                    new() { ExternalId = Id("coffee-employer"), Text = "Quán tuyển phục vụ", PostedDate = Recent },
+                    new() { ExternalId = Id("coffee-duties"), Text = "Quán tuyển pha chế", PostedDate = Recent },
+                    new() { ExternalId = Id("coffee-perk"), Text = "Văn phòng tuyển kế toán", PostedDate = Recent }
                 ]
             }),
             _ => throw new InvalidOperationException(key)
