@@ -1,4 +1,4 @@
-﻿using System.Text.Json;
+using System.Text.Json;
 using JobAggregator.BusinessLogic;
 using JobAggregator.BusinessLogic.Services.Interfaces;
 using JobAggregator.BusinessLogic.Services.Scraping;
@@ -142,9 +142,11 @@ static class CatalogChecks
         }
         await db.Entry(keywordRun).ReloadAsync();
         Check(keywordRun.Status == ScrapeRunStatus.Complete && keywordRun.FetchedCount == 2 && keywordRun.FailedCount == 0 &&
-            keywordRun.Message?.Contains("Apify trả 3/3 mục. Đưa vào xử lý 2 bài. Bỏ qua 1") == true &&
+            keywordRun.Message?.Contains("Đã đọc 3 bài, đã xét 2 bài: 2 mới") == true &&
             keywordRun.InsertedCount == 2 && keywordRun.RejectedCount == 0,
-            "Report source items and blank rows while saving all valid vacancies from a legacy run");
+            "Report source items and blank rows while saving all valid vacancies from a legacy run" +
+            $" (status {keywordRun.Status}, fetched {keywordRun.FetchedCount}, failed {keywordRun.FailedCount}," +
+            $" inserted {keywordRun.InsertedCount}, rejected {keywordRun.RejectedCount}, message: {keywordRun.Message})");
         var keywordResults = await catalog.StatusAsync(keywordRun.Id, owner, isAdmin: true);
         var matched = await catalog.ReadAsync(new FacebookSearchDto { FacebookGroupId = g1.Id, Keyword = "thu ngân" }.ToSearchCriteria());
         Check(keywordResults?.Jobs.Any(job => job.Title == "Live Idol") == true &&
@@ -168,12 +170,14 @@ static class CatalogChecks
         await db.Entry(searchRun).ReloadAsync();
         var searchResults = await catalog.StatusAsync(searchRun.Id, owner, isAdmin: true);
         Check(searchRun.Status == ScrapeRunStatus.Partial && searchRun.InsertedCount == 1 && searchRun.FailedCount == 1 &&
-            searchRun.Message?.Contains("1 tin tuyển dụng ngoài từ khóa") == true &&
+            searchRun.Message?.Contains("Loại bỏ: 1 ngoài từ khóa, 1 lỗi") == true &&
             searchRun.Message.Contains("1 bài gặp lỗi vì Bedrock trả nhiều mảng JSON") &&
             searchResults?.Jobs is [{ ExternalId: "group-search-match" }] &&
             await db.JobPosts.AnyAsync(job => job.ExternalId == "group-search-off-topic") &&
             !await db.UserScrapedJobs.AnyAsync(link => db.JobPosts.Any(job => job.Id == link.JobPostId && job.ExternalId == "group-search-off-topic")),
-            "Group search links the matching position, stores the off-keyword job unlinked and shows the exact Bedrock failure reason");
+            "Group search links the matching position, stores the off-keyword job unlinked and shows the exact Bedrock failure reason" +
+            $" (status {searchRun.Status}, inserted {searchRun.InsertedCount}, failed {searchRun.FailedCount}," +
+            $" jobs {string.Join(",", searchResults?.Jobs.Select(job => job.ExternalId) ?? [])}, message: {searchRun.Message})");
         retryOutput = "[{\"Title\":\"Thu ngân ca tối\"}]";
         var callsBeforeRetry = bedrock.Calls;
         await catalog.RetryAsync(searchRun.Id, owner, true);
@@ -205,6 +209,9 @@ static class CatalogChecks
 
     private sealed class FixtureStorage : IS3StorageService
     {
+        // Posts dated yesterday: a fixed date would age past the default expiry and stop counting as valid.
+        private static readonly string Recent = DateTime.UtcNow.AddDays(-1).ToString("yyyy-MM-dd");
+
         public Task<string> DownloadJsonAsync(string key) => Task.FromResult(key switch
         {
             "vieclam.json" => "[]",
@@ -214,9 +221,9 @@ static class CatalogChecks
                 SourceItemCount = 3,
                 Posts =
                 [
-                    new() { ExternalId = "keyword-off-topic", Text = "Tuyển Live Idol", PostedDate = "2026-11-21" },
+                    new() { ExternalId = "keyword-off-topic", Text = "Tuyển Live Idol", PostedDate = Recent },
                     new() { ExternalId = "keyword-empty", Text = "" },
-                    new() { ExternalId = "keyword-match", Text = "Tuyển thu ngân", PostedDate = "2026-11-21" }
+                    new() { ExternalId = "keyword-match", Text = "Tuyển thu ngân", PostedDate = Recent }
                 ]
             }),
             "facebook-group-search.json" => JsonSerializer.Serialize(new FacebookPostBatch
@@ -224,9 +231,9 @@ static class CatalogChecks
                 SourceItemCount = 3,
                 Posts =
                 [
-                    new() { ExternalId = "group-search-off-topic", Text = "Tuyển Live Idol", PostedDate = "2026-11-21" },
-                    new() { ExternalId = "group-search-match", Text = "Tuyển thu ngân", PostedDate = "2026-11-21" },
-                    new() { ExternalId = "group-search-failed", Text = "Tuyển thu ngân ca tối", PostedDate = "2026-11-21" }
+                    new() { ExternalId = "group-search-off-topic", Text = "Tuyển Live Idol", PostedDate = Recent },
+                    new() { ExternalId = "group-search-match", Text = "Tuyển thu ngân", PostedDate = Recent },
+                    new() { ExternalId = "group-search-failed", Text = "Tuyển thu ngân ca tối", PostedDate = Recent }
                 ]
             }),
             "facebook-coffee.json" => JsonSerializer.Serialize(new FacebookPostBatch
@@ -234,9 +241,9 @@ static class CatalogChecks
                 SourceItemCount = 3,
                 Posts =
                 [
-                    new() { ExternalId = "coffee-employer", Text = "Quán tuyển phục vụ", PostedDate = "2026-11-21" },
-                    new() { ExternalId = "coffee-duties", Text = "Quán tuyển pha chế", PostedDate = "2026-11-21" },
-                    new() { ExternalId = "coffee-perk", Text = "Văn phòng tuyển kế toán", PostedDate = "2026-11-21" }
+                    new() { ExternalId = "coffee-employer", Text = "Quán tuyển phục vụ", PostedDate = Recent },
+                    new() { ExternalId = "coffee-duties", Text = "Quán tuyển pha chế", PostedDate = Recent },
+                    new() { ExternalId = "coffee-perk", Text = "Văn phòng tuyển kế toán", PostedDate = Recent }
                 ]
             }),
             _ => throw new InvalidOperationException(key)
