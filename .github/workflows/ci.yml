@@ -88,11 +88,8 @@ jobs:
       - run: npm ci
       - run: npm run lint
 
-      # Ubuntu 24.04 restricts unprivileged user namespaces, which the Chrome sandbox needs.
-      - name: Allow the Chrome sandbox
-        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
-
-      - run: npx ng test --watch=false --browsers=ChromeHeadless --no-progress
+      # ChromeHeadlessCI (karma.conf.js) runs Chrome without its sandbox, which CI runners cannot provide.
+      - run: npx ng test --watch=false --browsers=ChromeHeadlessCI --no-progress
       - run: npx ng build
 
   infrastructure:
