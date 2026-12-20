@@ -116,7 +116,8 @@ Icon
 Network Trash Folder
 Temporary Items
 .apdisk
-template.yaml
+# draw.io keeps a hidden backup next to an open diagram
+*.drawio.bkp
 JobAggregator.Presentation/appsettings.json
 JobAggregator.Presentation/appsettings.Development.json
 JobAggregator.Presentation/Properties/launchSettings.json

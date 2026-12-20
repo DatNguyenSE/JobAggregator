@@ -1,13 +1,40 @@
 version = 0.1
 
-[default.deploy.parameters]
-stack_name = "job-aggregator-mvp"
-resolve_s3 = true
-s3_prefix = "job-aggregator-mvp"
-confirm_changeset = true
-capabilities = "CAPABILITY_IAM"
-image_repositories = []
-parameter_overrides = "AuthCallbackUrl=\"http://localhost:4200/auth/callback\" AuthLogoutUrl=\"http://localhost:4200/\" GoogleOAuthSecretName=\"job-aggregator/dev/google-oauth\" FrontendOrigin=\"http://localhost:4200\""
+# Deploy one environment at a time: sam deploy --config-env dev (or prod).
+# A bare "sam deploy" has no deploy settings on purpose, so it cannot create a third stack by mistake.
+# --parameter-overrides on the command line replaces the whole parameter_overrides value of the environment; it does not merge.
 
 [default.global.parameters]
 region = "ap-southeast-1"
+
+[dev.global.parameters]
+region = "ap-southeast-1"
+
+[dev.deploy.parameters]
+stack_name = "job-aggregator-dev"
+resolve_s3 = true
+s3_prefix = "job-aggregator-dev"
+confirm_changeset = true
+capabilities = "CAPABILITY_IAM"
+image_repositories = []
+tags = "Project=\"JobAggregator\" Environment=\"dev\""
+# Also required: DatabaseSecretName and ApifySecretName (secret names, never values).
+# Optional: AlarmEmail, DatabaseInstanceId (RDS alarms).
+parameter_overrides = "AuthCallbackUrl=\"http://localhost:4200/auth/callback\" AuthLogoutUrl=\"http://localhost:4200/\" GoogleOAuthSecretName=\"job-aggregator/dev/google-oauth\" FrontendOrigin=\"http://localhost:4200\""
+
+[prod.global.parameters]
+region = "ap-southeast-1"
+
+[prod.deploy.parameters]
+stack_name = "job-aggregator-prod"
+resolve_s3 = true
+s3_prefix = "job-aggregator-prod"
+confirm_changeset = true
+capabilities = "CAPABILITY_IAM"
+image_repositories = []
+tags = "Project=\"JobAggregator\" Environment=\"prod\""
+# First deploy creates the CloudFront hosting; then set FrontendOrigin, AuthCallbackUrl and AuthLogoutUrl
+# from the FrontendUrl output and deploy again (docs/operations/release-guide.md, section 4).
+# Also required: DatabaseSecretName and ApifySecretName. Recommended: AlarmEmail, DatabaseInstanceId and
+# MonthlyBudgetUsd (set the budget here only: AWS Budgets is account-wide).
+parameter_overrides = "CreateFrontendHosting=\"true\""
