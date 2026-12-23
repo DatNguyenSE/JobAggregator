@@ -96,7 +96,7 @@ Sau khi kiểm tra bản CloudFront chạy tốt (đăng nhập, gọi API, tả
 | `UserApiFunction` | App subnet (khi có `NetworkStackName`) | Login ứng dụng | DB, Gmail, origin |
 | `DataFetcherFunction` | Ngoài VPC: gọi Apify, Vieclam24h và tải ảnh trực tiếp | Không | Apify |
 | AI Processor: `AIProcessorFunction` (dev), task Fargate (prod) | Dev: ngoài VPC. Prod: public subnet, IPv4 public trong lúc chạy, không có cổng vào | Login ứng dụng | DB |
-| `StaleRunSweepFunction` (15 phút một lần) | App subnet | Login ứng dụng | DB |
+| `StaleRunSweepFunction` (1 giờ sau lượt mới nhất, rồi mỗi giờ khi còn lượt đang chạy) | App subnet | Login ứng dụng | DB |
 | `MigrationFunction` (pipeline gọi) | App subnet | Owner (migration) và login ứng dụng | DB, owner |
 
 Data Fetcher đọc tiêu chí từ chính message trong `ScrapingQueue` và trả kết quả qua `AIProcessingQueue`. Lỗi cứng của Fetcher (hết giờ, hết bộ nhớ) không cập nhật lượt; `StaleRunSweepFunction` đặt `failed` cho lượt ở `pending`, `scraping` hoặc `processing` quá 20 phút. Lượt Facebook dừng vì hết thời gian xử lý được tự xử lý tiếp tối đa `SCRAPE_MAX_CONTINUATIONS` lần (mặc định 3). Kiểm tra bằng `--fetch-split`, `--stale-sweep` và `--continuation` của `tests/FacebookFlow.Checks`.

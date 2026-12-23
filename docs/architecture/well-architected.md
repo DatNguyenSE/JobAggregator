@@ -26,7 +26,7 @@ Kiến trúc không cố đạt mọi tiêu chí. Thứ tự ưu tiên dưới �
 
 ## Độ tin cậy
 - **Lỗi tạm thời:** SQS thử lại 3 lần, rồi đưa vào DLQ (có alarm, redrive được).
-- **Function chết giữa chừng:** sweep 15 phút đóng lượt kẹt quá 20 phút.
+- **Function chết giữa chừng:** lượt kẹt quá 20 phút bị đóng khi có người tạo lượt mới, và bởi sweep chạy 1 giờ sau lượt mới nhất (mỗi lượt mới dời lịch, không chạy khi không có lượt nào).
 - **Giới hạn 15 phút của Lambda:** xử lý tiếp tự động tối đa 3 lần ([ADR 0004](../adr/0004-lambda-not-fargate.md)). Ở prod AI Processor chạy Fargate, Step Functions thử lại task lỗi 2 lần ([ADR 0008](../adr/0008-ipv6-egress-and-fargate-processor.md)).
 - **Mất dữ liệu:** point-in-time restore 7 ngày (RPO 5 phút), snapshot trước migration, `DeletionProtection`.
 - **Điểm lỗi đơn đã biết:** RDS Single-AZ ([ADR 0005](../adr/0005-rds-single-az.md)). NAT instance đã bỏ ([ADR 0008](../adr/0008-ipv6-egress-and-fargate-processor.md)).

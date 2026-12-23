@@ -17,5 +17,5 @@ Giữ Lambda. Khi AI Processor dừng vì hết thời gian, nó tự gửi lạ
 
 ## Hệ quả
 - Không cần thêm hạ tầng; chi phí ở mức thấp gần như bằng 0 nhờ gói miễn phí của Lambda.
-- Sweep 15 phút đóng lượt kẹt quá 20 phút; mỗi lần xử lý tiếp đặt lại `StartedAt` nên lượt đang chạy tiếp không bị đóng.
+- Sweep (1 giờ sau lượt mới nhất) đóng lượt kẹt quá 20 phút; mỗi lần xử lý tiếp đặt lại `StartedAt` nên lượt đang chạy tiếp không bị đóng.
 - **Xem lại khi** một lượt thường cần nhiều hơn 4 lần 15 phút, hoặc cần thư viện không chạy được trên Lambda.

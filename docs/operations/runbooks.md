@@ -25,7 +25,7 @@ Message đã lỗi 3 lần và nằm trong `ScrapingDeadLetterQueue` hoặc `AIP
 Tài khoản chạm giới hạn chạy đồng thời. Kiểm tra quota **Lambda → Concurrent executions** trong Service Quotas và gửi yêu cầu tăng. Trong lúc chờ, giảm `MaximumConcurrency` của hai trigger SQS. Message vẫn nằm trong queue, không mất.
 
 ## 4. Lượt cào bị kẹt
-`StaleRunSweepFunction` chạy 15 phút một lần và đặt `failed` cho lượt ở `pending`, `scraping` hoặc `processing` quá 20 phút. Muốn chạy ngay:
+Lượt ở `pending`, `scraping` hoặc `processing` quá 20 phút bị đặt `failed` ở hai chỗ: khi bất kỳ ai tạo lượt mới, và khi `StaleRunSweepFunction` chạy. Sweep chạy theo một lịch một lần dùng chung (`stale-run-sweep` trong schedule group mang tên stack): mỗi lượt mới dời lịch sang 1 giờ sau, còn sweep tự hẹn lại 1 giờ nếu vẫn còn lượt đang chạy. Không có lượt nào thì sweep không chạy. Muốn chạy ngay:
 ```bash
 aws lambda invoke --function-name <StaleRunSweepFunction> out.json && cat out.json
 ```

@@ -147,8 +147,8 @@ Kích thước ước lượng tương đối: **S** dưới nửa ngày, **M** 
   - [ ] 4.1 EventBridge Scheduler (`Type: ScheduleV2`, `ScheduleExpressionTimezone: Asia/Ho_Chi_Minh`, tham số `State` mặc định `DISABLED`, `RetryPolicy`, DLQ riêng cho lịch kèm alarm):
     - [ ] a. Dọn tin cũ lúc 02:00 (tác vụ 6 của `.kiro/specs/job-retention/tasks.md`). Cần xong các tác vụ 1 đến 5 của spec đó trước. (M)
       - Chưa làm: cần các tác vụ 1 đến 5 và quyết định D1 đến D4 của spec job-retention.
-    - [x] b. Quét lượt kẹt mỗi 15 phút: đặt `failed` cho lượt ở `scraping` hoặc `processing` quá 20 phút, dùng lại logic của `StartAsync`, không còn phải đợi chủ lượt tạo lượt mới. (M)
-      - `StaleRunSweepFunction` (ScheduleV2 `rate(15 minutes)`), `JobCatalogService.CloseStaleRunsAsync` dùng chung với `StartAsync`, alarm `stale-run-sweep-errors`. Kiểm tra: `--stale-sweep`.
+    - [x] b. Quét lượt kẹt (đổi 2026-12-24: một lịch chung, dời sang 1 giờ sau mỗi lượt mới, thay `rate(15 minutes)`): đặt `failed` cho lượt ở `scraping` hoặc `processing` quá 20 phút, dùng lại logic của `StartAsync`, không còn phải đợi chủ lượt tạo lượt mới. (M)
+      - `StaleRunSweepFunction` (lịch một lần `StaleRunSweepSchedule`, ban đầu là ScheduleV2 `rate(15 minutes)`), `JobCatalogService.CloseStaleRunsAsync` dùng chung với `StartAsync` (đóng lượt kẹt của mọi người), alarm `stale-run-sweep-errors`. Kiểm tra: `--stale-sweep`.
     - [ ] c. Cào nền buổi tối (`.kiro/specs/profile-background-scrape/tasks.md`). (L)
       - Chưa làm: cần các quyết định còn mở của spec profile-background-scrape.
   - [x] 4.2 AI Processor tự chạy tiếp khi hết `Time_Budget`: gửi lại message vào `AIProcessingQueue` kèm số lần chạy tiếp, dừng ở một số lần tối đa. Kiểm tra quota không bị tính hai lần, và thêm cờ kiểm tra trong `tests/FacebookFlow.Checks`. (M)
