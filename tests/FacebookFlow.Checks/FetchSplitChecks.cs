@@ -235,8 +235,9 @@ static class FetchSplitChecks
             var expired = await db.ScrapeRuns.AsNoTracking().Where(r => r.Id == scraping.Id || r.Id == pending.Id).ToListAsync();
             Check(expired.All(r => r.Status == ScrapeRunStatus.Failed && r.CompletedAt is not null && r.Message!.Contains("hết thời gian")),
                 $"Starting a run closes this account's runs older than {JobCatalogService.StaleRunMinutes} minutes (a pending run counts from its creation)");
-            Check((await db.ScrapeRuns.AsNoTracking().SingleAsync(r => r.Id == strangers.Id)).Status == ScrapeRunStatus.Processing,
-                "Another account's old run is left alone");
+            // One shared sweep that every new run moves an hour later: starting a run closes every account's stuck runs.
+            Check((await db.ScrapeRuns.AsNoTracking().SingleAsync(r => r.Id == strangers.Id)).Status == ScrapeRunStatus.Failed,
+                "Another account's stuck run is closed too");
 
             await db.ScrapeRuns.Where(r => r.Id == started.RequestId).ExecuteUpdateAsync(u => u.SetProperty(r => r.Status, ScrapeRunStatus.Complete));
             var fresh = Old(ScrapeRunStatus.Processing, now.AddMinutes(-30), now.AddMinutes(-(JobCatalogService.StaleRunMinutes - 1)));

@@ -15,7 +15,8 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace JobAggregator.BusinessLogic.Services;
 
-public sealed class JobCatalogService(AppDbContext db, IAmazonSQS sqs, IServiceProvider? serviceProvider)
+public sealed class JobCatalogService(AppDbContext db, IAmazonSQS sqs, IServiceProvider? serviceProvider,
+    IStaleRunSweepSchedule? sweepSchedule = null)
 {
     private readonly JobUserStatusService statuses = new(db);
     /// <summary>
@@ -35,8 +36,8 @@ public sealed class JobCatalogService(AppDbContext db, IAmazonSQS sqs, IServiceP
 
     /// <summary>
     /// Fails runs still pending, scraping or processing <see cref="StaleRunMinutes"/> after they started: a function that
-    /// crashed or timed out never closes its run. One owner's runs when a new run starts, or every owner's runs from the
-    /// scheduled sweep (<paramref name="ownerId"/> null). Returns how many runs were closed.
+    /// crashed or timed out never closes its run. Every owner's runs (<paramref name="ownerId"/> null) when a new run starts
+    /// and from the sweep; one owner's runs otherwise. Returns how many runs were closed.
     /// </summary>
     public Task<int> CloseStaleRunsAsync(string? ownerId, DateTime now) =>
         db.ScrapeRuns.Where(r => (ownerId == null || r.OwnerId == ownerId)
@@ -45,6 +46,18 @@ public sealed class JobCatalogService(AppDbContext db, IAmazonSQS sqs, IServiceP
             .ExecuteUpdateAsync(update => update.SetProperty(r => r.Status, ScrapeRunStatus.Failed)
                 .SetProperty(r => r.CompletedAt, now)
                 .SetProperty(r => r.Message, "Lượt hết thời gian. Kiểm tra dữ liệu gốc hoặc Apify trước khi cào lại."));
+
+    /// <summary>Moves the shared stale-run sweep to an hour from now. A failure is logged; it never fails the run.</summary>
+    private async Task PushBackSweepAsync()
+    {
+        if (sweepSchedule is null) return;
+        try { await sweepSchedule.PushBackAsync(DateTime.UtcNow); }
+        catch (Exception error) { Console.WriteLine($"[SweepScheduleFailed] {error.GetType().Name}: {error.Message}"); }
+    }
+
+    /// <summary>Whether a run is still pending, scraping or processing; the sweep then moves its schedule again.</summary>
+    public Task<bool> HasActiveRunsAsync() => db.ScrapeRuns.AnyAsync(r =>
+        r.Status == ScrapeRunStatus.Pending || r.Status == ScrapeRunStatus.Scraping || r.Status == ScrapeRunStatus.Processing);
 
     public async Task<ScrapedJobsPage> MyScrapedJobsAsync(string ownerId, int page, string? platform,
         string? keyword, CancellationToken ct)
@@ -479,8 +492,9 @@ public sealed class JobCatalogService(AppDbContext db, IAmazonSQS sqs, IServiceP
             if(criteria.MaxJobs > policy.PostsPerRun) throw new ScrapeAccessException($"Pro được cào tối đa {policy.PostsPerRun} bài/lượt.");
         }
 
-        // Expire abandoned paid runs instead of holding the test UI forever. Never auto-recrawl.
-        await CloseStaleRunsAsync(ownerId, now);
+        // Expire abandoned paid runs instead of holding the test UI forever. Never auto-recrawl. Every owner's runs: each
+        // new run moves the shared sweep an hour later (StaleRunSweepSchedule), so a busy hour must not keep stuck runs open.
+        await CloseStaleRunsAsync(null, now);
         if (await db.ScrapeRuns.AnyAsync(r => r.OwnerId == ownerId && (r.Status == ScrapeRunStatus.Pending || r.Status == ScrapeRunStatus.Scraping || r.Status == ScrapeRunStatus.Processing)))
             throw new InvalidOperationException("Đang có lượt cào/xử lý. Chờ lượt hiện tại kết thúc trước khi cào tiếp.");
         string scope;
@@ -547,6 +561,7 @@ public sealed class JobCatalogService(AppDbContext db, IAmazonSQS sqs, IServiceP
             {
                 await sqs.SendMessageAsync(new SendMessageRequest { QueueUrl = queue, MessageBody = JsonSerializer.Serialize(new ScrapeQueueMessage
                 { RunId = run.Id, Platform = run.Platform, CriteriaJson = run.CriteriaJson }) });
+                await PushBackSweepAsync();
             }
             catch
             {
@@ -609,6 +624,7 @@ public sealed class JobCatalogService(AppDbContext db, IAmazonSQS sqs, IServiceP
             try
             {
                 await sqs.SendMessageAsync(new SendMessageRequest { QueueUrl = queue, MessageBody = message });
+                await PushBackSweepAsync();
             }
             catch { run.Status = ScrapeRunStatus.Failed; run.CompletedAt = DateTime.UtcNow; run.Message = "Không thể gửi yêu cầu xử lý lại."; await db.SaveChangesAsync(); }
         }

@@ -456,6 +456,10 @@ Resources:
             - !ImportValue { 'Fn::Sub': '${DatabaseStackName}-AppSecretArn' }
             - !Ref DatabaseSecretName
           Frontend__Origin: !Ref FrontendOrigin
+          # One shared one-time schedule runs the stale-run sweep; every new run moves it an hour later.
+          SWEEP_SCHEDULE_GROUP: !Ref SweepScheduleGroup
+          SWEEP_FUNCTION_ARN: !Sub 'arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:${AWS::StackName}-stale-run-sweep'
+          SWEEP_SCHEDULER_ROLE_ARN: !GetAtt SweepSchedulerRole.Arn
           USE_IPV6_EGRESS: !If [UseNetwork, 'true', !Ref AWS::NoValue] # IPv6 first, SQS and KMS dual-stack
           Cognito__Issuer: !Sub 'https://cognito-idp.${AWS::Region}.${AWS::URLSuffix}/${AppUserPool}'
           Cognito__ClientId: !Ref AngularUserPoolClient
@@ -475,6 +479,20 @@ Resources:
           Gmail__RedirectUri: !Ref GmailRedirectUri
           ORIGIN_VERIFY_SECRET_ARN: !If [FrontendHostingEnabled, !Ref OriginVerifySecret, !Ref AWS::NoValue]
       Policies:
+        - Statement:
+            - Sid: MoveStaleRunSweep
+              Effect: Allow
+              Action:
+                - scheduler:CreateSchedule
+                - scheduler:UpdateSchedule
+              Resource: !Sub 'arn:${AWS::Partition}:scheduler:${AWS::Region}:${AWS::AccountId}:schedule/${SweepScheduleGroup}/stale-run-sweep'
+            - Sid: PassSweepSchedulerRole
+              Effect: Allow
+              Action: iam:PassRole
+              Resource: !GetAtt SweepSchedulerRole.Arn
+              Condition:
+                StringEquals:
+                  'iam:PassedToService': scheduler.amazonaws.com
         - Statement:
             - Sid: ReadDatabaseLogin
               Effect: Allow
@@ -1177,10 +1195,41 @@ Resources:
       LogGroupName: !Sub '/aws/lambda/${AWS::StackName}/migration'
       RetentionInDays: 90
 
-  # Every 15 minutes: fails runs stuck for longer than JobCatalogService.StaleRunMinutes (20).
+  # The shared schedule itself is created and moved by the code (StaleRunSweepSchedule): a new run sets it to an hour
+  # later, and the sweep sets it again while runs are still active. Deleting the stack deletes the group and its schedule.
+  SweepScheduleGroup:
+    Type: AWS::Scheduler::ScheduleGroup
+    Properties:
+      Name: !Ref AWS::StackName
+
+  SweepSchedulerRole:
+    Type: AWS::IAM::Role
+    Properties:
+      Description: Lets EventBridge Scheduler invoke the stale-run sweep.
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: { Service: scheduler.amazonaws.com }
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals:
+                'aws:SourceAccount': !Ref AWS::AccountId
+      Policies:
+        - PolicyName: invoke-stale-run-sweep
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: lambda:InvokeFunction
+                Resource: !Sub 'arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:${AWS::StackName}-stale-run-sweep'
+
+  # An hour after the last run started (and hourly while runs are active): fails runs stuck for longer than
+  # JobCatalogService.StaleRunMinutes (20). Its fixed name lets the schedule and its role point at it without a cycle.
   StaleRunSweepFunction:
     Type: AWS::Serverless::Function
     Properties:
+      FunctionName: !Sub '${AWS::StackName}-stale-run-sweep'
       CodeUri: ./JobAggregator.Presentation/
       Handler: JobAggregator.Presentation::JobAggregator.Presentation.Functions::StaleRunSweepHandler
       LoggingConfig:
@@ -1195,12 +1244,30 @@ Resources:
         - !Ref AWS::NoValue
       Environment:
         Variables:
+          # One shared one-time schedule runs the stale-run sweep; every new run moves it an hour later.
+          SWEEP_SCHEDULE_GROUP: !Ref SweepScheduleGroup
+          SWEEP_FUNCTION_ARN: !Sub 'arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:${AWS::StackName}-stale-run-sweep'
+          SWEEP_SCHEDULER_ROLE_ARN: !GetAtt SweepSchedulerRole.Arn
           USE_IPV6_EGRESS: !If [UseNetwork, 'true', !Ref AWS::NoValue] # IPv6 first, SQS and KMS dual-stack
           DB_SECRET_ARN: !If
             - UseDatabaseStack
             - !ImportValue { 'Fn::Sub': '${DatabaseStackName}-AppSecretArn' }
             - !Ref DatabaseSecretName
       Policies:
+        - Statement:
+            - Sid: MoveStaleRunSweep
+              Effect: Allow
+              Action:
+                - scheduler:CreateSchedule
+                - scheduler:UpdateSchedule
+              Resource: !Sub 'arn:${AWS::Partition}:scheduler:${AWS::Region}:${AWS::AccountId}:schedule/${SweepScheduleGroup}/stale-run-sweep'
+            - Sid: PassSweepSchedulerRole
+              Effect: Allow
+              Action: iam:PassRole
+              Resource: !GetAtt SweepSchedulerRole.Arn
+              Condition:
+                StringEquals:
+                  'iam:PassedToService': scheduler.amazonaws.com
         - Statement:
             - Sid: ReadDatabaseLogin
               Effect: Allow
@@ -1209,14 +1276,6 @@ Resources:
                 - UseDatabaseStack
                 - !ImportValue { 'Fn::Sub': '${DatabaseStackName}-AppSecretArn' }
                 - !Sub 'arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:${DatabaseSecretName}-??????'
-      Events:
-        Every15Minutes:
-          Type: ScheduleV2
-          Properties:
-            ScheduleExpression: rate(15 minutes)
-            Description: Close scrape runs stuck in pending, scraping or processing.
-            RetryPolicy:
-              MaximumRetryAttempts: 0 # the next sweep runs 15 minutes later anyway
 
   StaleRunSweepLogGroup:
     Type: AWS::Logs::LogGroup

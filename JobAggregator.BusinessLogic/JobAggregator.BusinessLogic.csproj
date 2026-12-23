@@ -8,6 +8,7 @@
     <PackageReference Include="AWSSDK.BedrockRuntime" Version="3.7.420.26" />
     <PackageReference Include="AWSSDK.KeyManagementService" Version="3.7.300" />
     <PackageReference Include="AWSSDK.S3" Version="3.7.300" />
+    <PackageReference Include="AWSSDK.Scheduler" Version="3.7.400.185" />
     <PackageReference Include="AWSSDK.SQS" Version="3.7.300" />
     <PackageReference Include="HtmlAgilityPack" Version="1.12.4" />
     <PackageReference Include="SixLabors.ImageSharp" Version="2.1.13" />

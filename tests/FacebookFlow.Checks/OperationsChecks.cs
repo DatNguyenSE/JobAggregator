@@ -85,7 +85,7 @@ static class OperationsChecks
         await catalog.CloseStaleRunsAsync(a, now);
         await db.Entry(again).ReloadAsync(); await db.Entry(otherOwner).ReloadAsync();
         Check(again.Status == ScrapeRunStatus.Failed && otherOwner.Status == ScrapeRunStatus.Pending,
-            "Starting a run closes only that owner's stuck runs");
+            "An owner filter closes only that owner's stuck runs");
         await tx.RollbackAsync();
         Console.WriteLine($"PASS: {count} stale sweep checks against isolated PostgreSQL. Test rows rolled back.");
     }

@@ -62,15 +62,20 @@ public class Functions
     }
 
     /// <summary>
-    /// Scheduled every 15 minutes: closes runs stuck in pending, scraping or processing (a function that crashed or
-    /// timed out never updates its run), instead of waiting for the owner to start another run.
+    /// Run by the shared one-time schedule an hour after the last run started (StaleRunSweepSchedule): closes runs stuck
+    /// in pending, scraping or processing (a function that crashed or timed out never updates its run). While runs are
+    /// still active it moves the schedule an hour later; once none is left, nothing runs until the next run starts.
     /// </summary>
     public async Task StaleRunSweepHandler(ILambdaContext context)
     {
         using var scope = _services.CreateScope();
-        var closed = await scope.ServiceProvider.GetRequiredService<JobCatalogService>().CloseStaleRunsAsync(null, DateTime.UtcNow);
-        context.Logger.LogInformation("Stale run sweep closed {Closed} runs older than {Minutes} minutes",
-            closed, JobCatalogService.StaleRunMinutes);
+        var catalog = scope.ServiceProvider.GetRequiredService<JobCatalogService>();
+        var now = DateTime.UtcNow;
+        var closed = await catalog.CloseStaleRunsAsync(null, now);
+        var active = await catalog.HasActiveRunsAsync();
+        if (active) await scope.ServiceProvider.GetRequiredService<IStaleRunSweepSchedule>().PushBackAsync(now);
+        context.Logger.LogInformation("Stale run sweep closed {Closed} runs older than {Minutes} minutes; runs still active: {Active}",
+            closed, JobCatalogService.StaleRunMinutes, active);
     }
 
     private static async Task TrackAsync(ILambdaContext context, string step, SQSEvent.SQSMessage record, Func<Task> work)

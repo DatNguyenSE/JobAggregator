@@ -7,6 +7,7 @@ using JobAggregator.BusinessLogic.Services;
 using JobAggregator.BusinessLogic.Services.Interfaces;
 using Microsoft.Extensions.DependencyInjection;
 using Amazon.KeyManagementService;
+using Amazon.Scheduler;
 using JobAggregator.BusinessLogic.Services.ApplyByEmail;
 using JobAggregator.BusinessLogic.Networking;
 
@@ -47,6 +48,16 @@ namespace JobAggregator.BusinessLogic
             services.AddScoped<GmailConnectionService>();
             services.AddScoped<ApplyEmailService>();
             services.AddScoped<ScrapeProcessingService>();
+            // One shared stale-run sweep schedule, moved an hour later by every new run (StaleRunSweepSchedule).
+            services.AddSingleton<IAmazonScheduler>(_ =>
+            {
+                // EventBridge Scheduler has IPv6 only on its dual-stack endpoint (Ipv6Egress, prod VPC).
+                var config = Ipv6Egress.Apply(new AmazonSchedulerConfig { RegionEndpoint = Amazon.RegionEndpoint.APSoutheast1 }, dualStack: true);
+                try { return new AmazonSchedulerClient(config); }
+                catch { return new AmazonSchedulerClient(new AnonymousAWSCredentials(), config); }
+            });
+            services.AddSingleton(_ => SweepScheduleSettings.From(Environment.GetEnvironmentVariable));
+            services.AddSingleton<IStaleRunSweepSchedule, StaleRunSweepSchedule>();
             services.AddKeyedScoped<IScrapeWorkflow, FacebookScrapeWorkflow>("facebook");
             services.AddKeyedScoped<IScrapeWorkflow, Vieclam24hScrapeWorkflow>("vieclam24h");
             services.AddScoped<ScrapeCatalogWriter>();
