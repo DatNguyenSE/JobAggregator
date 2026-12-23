@@ -14,7 +14,7 @@ internal static class AdminUserEmails
         if (string.IsNullOrWhiteSpace(pool)) return new();
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct);
         deadline.CancelAfter(TimeSpan.FromSeconds(5));
-        using var client = new AmazonCognitoIdentityProviderClient();
+        using var client = CognitoClients.Create();
         try
         {
             await Parallel.ForEachAsync(subjects.Distinct(), new ParallelOptions {
@@ -64,7 +64,7 @@ internal static class AdminUserEmails
         if (string.IsNullOrWhiteSpace(pool) || !Guid.TryParse(sub, out _)) return null;
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct);
         deadline.CancelAfter(TimeSpan.FromSeconds(5));
-        using var client = new AmazonCognitoIdentityProviderClient();
+        using var client = CognitoClients.Create();
         try
         {
             string? next = null;

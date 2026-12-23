@@ -1,4 +1,5 @@
 using System.Net;
+using JobAggregator.BusinessLogic.Networking;
 using System.Text.RegularExpressions;
 
 namespace JobAggregator.BusinessLogic.Services.Scraping;
@@ -12,7 +13,7 @@ public static class GroupNameResolver
 
     private static HttpClient CreateClient()
     {
-        var client = new HttpClient(new HttpClientHandler { AllowAutoRedirect = true }) { Timeout = TimeSpan.FromSeconds(6) };
+        var client = new HttpClient(Ipv6Egress.CreateHandler(allowAutoRedirect: true)) { Timeout = TimeSpan.FromSeconds(6) };
         client.DefaultRequestHeaders.UserAgent.ParseAdd("facebookexternalhit/1.1");
         client.DefaultRequestHeaders.AcceptLanguage.ParseAdd("vi-VN,vi;q=0.9");
         return client;

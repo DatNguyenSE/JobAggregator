@@ -62,7 +62,7 @@ public static class PlanAdminEndpoints
             var userPoolId = config["Cognito:UserPoolId"];
             if (string.IsNullOrEmpty(userPoolId)) return Results.StatusCode(500);
 
-            using var cognitoClient = new AmazonCognitoIdentityProviderClient();
+            using var cognitoClient = CognitoClients.Create();
             var targetIdentities = await db.AccountIdentities.Where(i => i.AppUserId == id).Select(i => i.CognitoSub).ToListAsync(context.RequestAborted);
             targetIdentities.Add(targetUser.CognitoSub);
             
@@ -117,7 +117,7 @@ public static class PlanAdminEndpoints
             var targetUser = await db.AppUsers.SingleOrDefaultAsync(u => u.Id == id, context.RequestAborted);
             if (targetUser == null) return Results.NotFound();
 
-            using var cognitoClient = new AmazonCognitoIdentityProviderClient();
+            using var cognitoClient = CognitoClients.Create();
             await using var tx = await db.Database.BeginTransactionAsync(context.RequestAborted);
             await db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock(hashtextextended({id.ToString()}, 0))",context.RequestAborted);
 

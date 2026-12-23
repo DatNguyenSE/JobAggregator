@@ -13,7 +13,7 @@ internal static class GoogleAccountCollision
 
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         deadline.CancelAfter(TimeSpan.FromSeconds(5));
-        using var client = new AmazonCognitoIdentityProviderClient();
+        using var client = CognitoClients.Create();
         var source = await FindAsync($"sub = \"{sub}\"", user => Attribute(user, "sub") == sub);
         var email = source is null ? null : Attribute(source, "email")?.Trim();
         if (email is not { Length: > 0 and <= 320 }) return null;

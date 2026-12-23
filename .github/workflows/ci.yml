@@ -138,6 +138,23 @@ jobs:
       - name: shellcheck
         run: shellcheck scripts/*.sh
 
+  # The image the prod AI Processor runs on Fargate (docker/ai-processor.Dockerfile); built natively on Arm, not pushed.
+  processor-image:
+    name: AI Processor image (arm64)
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the image
+        run: docker build -f docker/ai-processor.Dockerfile -t ai-processor:ci .
+      - name: Start without an event
+        # The entry point must fail fast with exit code 2 when Step Functions passes no SQS message.
+        run: |
+          set +e
+          docker run --rm ai-processor:ci
+          code=$?
+          test "$code" -eq 2 || { echo "expected exit code 2, got $code"; exit 1; }
+
   secrets:
     name: Secret scan
     runs-on: ubuntu-latest

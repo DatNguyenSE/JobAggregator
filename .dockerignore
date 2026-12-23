@@ -1,0 +1,13 @@
+# Build context of docker/ai-processor.Dockerfile: only the three .NET projects are copied.
+.git/
+.aws-sam/
+.agents/
+.kiro/
+**/bin/
+**/obj/
+**/node_modules/
+job-aggregator-ui/
+tests/
+docs/
+infra/
+scripts/

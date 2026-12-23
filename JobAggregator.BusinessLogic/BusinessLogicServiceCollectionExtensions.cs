@@ -8,16 +8,17 @@ using JobAggregator.BusinessLogic.Services.Interfaces;
 using Microsoft.Extensions.DependencyInjection;
 using Amazon.KeyManagementService;
 using JobAggregator.BusinessLogic.Services.ApplyByEmail;
+using JobAggregator.BusinessLogic.Networking;
 
 namespace JobAggregator.BusinessLogic
 {
     /// <summary>One HTTP client for Google's OAuth and Gmail endpoints, reused across requests.</summary>
     internal static class GoogleHttp
     {
-        public static readonly HttpClient Client = new(new SocketsHttpHandler
+        public static readonly HttpClient Client = new(Ipv6Egress.CreateHandler(allowAutoRedirect: false))
         {
-            AllowAutoRedirect = false, PooledConnectionLifetime = TimeSpan.FromMinutes(5)
-        }) { Timeout = TimeSpan.FromSeconds(20) };
+            Timeout = TimeSpan.FromSeconds(20)
+        };
     }
 
     public static class BusinessLogicServiceCollectionExtensions
@@ -35,8 +36,10 @@ namespace JobAggregator.BusinessLogic
             services.AddScoped<ApplyTemplateService>();
             services.AddSingleton<IAmazonKeyManagementService>(_ =>
             {
-                try { return new AmazonKeyManagementServiceClient(Amazon.RegionEndpoint.APSoutheast1); }
-                catch { return new AmazonKeyManagementServiceClient(new AnonymousAWSCredentials(), Amazon.RegionEndpoint.APSoutheast1); }
+                // KMS has IPv6 only on its dual-stack endpoint (Ipv6Egress, prod VPC).
+                var config = Ipv6Egress.Apply(new AmazonKeyManagementServiceConfig { RegionEndpoint = Amazon.RegionEndpoint.APSoutheast1 }, dualStack: true);
+                try { return new AmazonKeyManagementServiceClient(config); }
+                catch { return new AmazonKeyManagementServiceClient(new AnonymousAWSCredentials(), config); }
             });
             services.AddScoped<ITokenProtector, KmsTokenProtector>();
             services.AddScoped(sp => new GoogleOAuthClient(GoogleHttp.Client, sp.GetRequiredService<GmailOptions>()));
@@ -68,14 +71,18 @@ namespace JobAggregator.BusinessLogic
             // Đăng ký AWS Clients an toàn (Tự động fallback AnonymousCredentials khi local chưa có credentials)
             services.AddSingleton<IAmazonSQS>(sp =>
             {
-                try { return new AmazonSQSClient(Amazon.RegionEndpoint.APSoutheast1); }
-                catch { return new AmazonSQSClient(new AnonymousAWSCredentials(), Amazon.RegionEndpoint.APSoutheast1); }
+                // SQS has IPv6 only on its dual-stack endpoint (Ipv6Egress, prod VPC).
+                var config = Ipv6Egress.Apply(new AmazonSQSConfig { RegionEndpoint = Amazon.RegionEndpoint.APSoutheast1 }, dualStack: true);
+                try { return new AmazonSQSClient(config); }
+                catch { return new AmazonSQSClient(new AnonymousAWSCredentials(), config); }
             });
 
             services.AddSingleton<IAmazonS3>(sp =>
             {
-                try { return new AmazonS3Client(Amazon.RegionEndpoint.APSoutheast1); }
-                catch { return new AmazonS3Client(new AnonymousAWSCredentials(), Amazon.RegionEndpoint.APSoutheast1); }
+                // IPv4 on purpose: in the VPC, S3 goes through the free gateway endpoint.
+                var config = Ipv6Egress.Apply(new AmazonS3Config { RegionEndpoint = Amazon.RegionEndpoint.APSoutheast1 });
+                try { return new AmazonS3Client(config); }
+                catch { return new AmazonS3Client(new AnonymousAWSCredentials(), config); }
             });
 
             services.AddScoped<IS3StorageService, S3StorageService>();

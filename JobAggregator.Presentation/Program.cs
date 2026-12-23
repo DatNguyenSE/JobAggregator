@@ -11,7 +11,14 @@ using JobAggregator.Presentation.Swagger;
 using JobAggregator.DataAccess.Entities;
 using System.Security.Claims;
 using Microsoft.OpenApi.Models;
+using JobAggregator.Presentation;
 
+// The AI Processor on Fargate (prod) runs this assembly with one argument; the Lambda functions pass none.
+if (args is [ProcessingWorker.Command])
+{
+    Environment.ExitCode = await ProcessingWorker.RunAsync(Environment.GetEnvironmentVariable, Console.Out);
+    return;
+}
 var builder = WebApplication.CreateBuilder(args);
 // On AWS: database, Apify, Gmail and origin secrets read from Secrets Manager at start (ARNs in environment variables).
 builder.Configuration.AddRuntimeSecrets();

@@ -34,6 +34,33 @@ Resources:
       Url: https://token.actions.githubusercontent.com
       ClientIdList: [sts.amazonaws.com]
 
+  # Image of the AI Processor, which runs on Fargate in prod (docs/adr/0008). The deploy workflow pushes one image per
+  # commit, tagged with the commit SHA; tags never move, so a task definition always names exactly what it runs.
+  ProcessorRepository:
+    Type: AWS::ECR::Repository
+    Properties:
+      RepositoryName: !Sub '${StackPrefix}/ai-processor'
+      ImageTagMutability: IMMUTABLE
+      ImageScanningConfiguration:
+        ScanOnPush: true
+      EncryptionConfiguration:
+        EncryptionType: AES256
+      LifecyclePolicy:
+        LifecyclePolicyText: >-
+          {"rules": [{"rulePriority": 1, "description": "Keep the 10 newest images",
+          "selection": {"tagStatus": "any", "countType": "imageCountMoreThan", "countNumber": 10},
+          "action": {"type": "expire"}}]}
+
+  # Image URI the prod stack deploys (template.yaml ProcessingImageUri). The workflow writes it right before sam deploy,
+  # because --parameter-overrides would replace every override in samconfig.toml.
+  ProcessorImageParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub '/${StackPrefix}/ai-processor-image'
+      Type: String
+      Value: none
+      Description: ECR image URI of the AI Processor; updated by the deploy workflow.
+
   # Assumed only by CloudFormation while it creates or updates the app stacks. The app template creates IAM
   # roles, Lambda, SQS, S3, Cognito, KMS, CloudFront and alarms, so this role is broad on purpose; GitHub cannot
   # use it directly, only pass it to CloudFormation for the two app stacks.
@@ -159,6 +186,27 @@ Resources:
                 Effect: Allow
                 Action: rds:DescribeDBSnapshots
                 Resource: '*'
+              - Sid: PushProcessorImage
+                Effect: Allow
+                Action:
+                  - ecr:BatchCheckLayerAvailability
+                  - ecr:BatchGetImage
+                  - ecr:CompleteLayerUpload
+                  - ecr:DescribeImages
+                  - ecr:InitiateLayerUpload
+                  - ecr:PutImage
+                  - ecr:UploadLayerPart
+                Resource: !GetAtt ProcessorRepository.Arn
+              - Sid: SignInToEcr
+                Effect: Allow
+                Action: ecr:GetAuthorizationToken
+                Resource: '*'
+              - Sid: PointStackAtImage
+                Effect: Allow
+                Action:
+                  - ssm:GetParameter
+                  - ssm:PutParameter
+                Resource: !Sub 'arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/${StackPrefix}/ai-processor-image'
               - Sid: InvalidateFrontend
                 Effect: Allow
                 Action:
@@ -170,6 +218,9 @@ Outputs:
   GitHubDeployRoleArn:
     Description: Set as the repository variable AWS_DEPLOY_ROLE_ARN.
     Value: !GetAtt GitHubDeployRole.Arn
+  ProcessorRepositoryUri:
+    Description: ECR repository of the AI Processor image.
+    Value: !GetAtt ProcessorRepository.RepositoryUri
   CloudFormationExecutionRoleArn:
     Description: Set as the repository variable CFN_EXECUTION_ROLE_ARN.
     Value: !GetAtt CloudFormationExecutionRole.Arn

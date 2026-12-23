@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using JobAggregator.BusinessLogic.Networking;
 using Microsoft.IdentityModel.Tokens;
 
 namespace JobAggregator.Presentation.Auth;
@@ -12,6 +13,8 @@ public static class CognitoAuthentication
         services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(options =>
         {
             options.Authority = issuer;
+            // In the VPC the signing keys are fetched over IPv6 (Ipv6Egress); elsewhere the default handler is kept.
+            if (Ipv6Egress.Enabled) options.BackchannelHttpHandler = Ipv6Egress.CreateHandler(allowAutoRedirect: false);
             options.RequireHttpsMetadata = true;
             options.MapInboundClaims = false;
             options.IncludeErrorDetails = false;

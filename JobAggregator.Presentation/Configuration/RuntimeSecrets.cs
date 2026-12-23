@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Amazon.SecretsManager;
 using Amazon.SecretsManager.Model;
+using JobAggregator.BusinessLogic.Networking;
 using JobAggregator.Presentation.Auth;
 using Npgsql;
 
@@ -78,7 +79,7 @@ public static class RuntimeSecrets
 
     public static string ReadFromSecretsManager(string secretId)
     {
-        using var client = new AmazonSecretsManagerClient();
+        using var client = new AmazonSecretsManagerClient(Ipv6Egress.Apply(new AmazonSecretsManagerConfig()));
         // Configuration is built before the host starts, so this runs synchronously once per cold start.
         return client.GetSecretValueAsync(new GetSecretValueRequest { SecretId = secretId }).GetAwaiter().GetResult().SecretString;
     }

@@ -89,6 +89,22 @@ jobs:
           role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
 
+      # The AI Processor runs on Fargate in prod (docs/adr/0008): push its image for this commit, then point the stack
+      # at it through the SSM parameter that template.yaml reads (ProcessingImageUri).
+      - uses: aws-actions/amazon-ecr-login@v2
+        id: ecr
+      - uses: docker/setup-buildx-action@v3
+      - name: Push the AI Processor image
+        env:
+          IMAGE: ${{ steps.ecr.outputs.registry }}/job-aggregator/ai-processor:${{ github.event.workflow_run.head_sha || github.sha }}
+        run: |
+          # Tags are immutable: a re-run of the same commit reuses the image it already pushed.
+          if ! aws ecr describe-images --repository-name job-aggregator/ai-processor \
+               --image-ids imageTag="${IMAGE##*:}" >/dev/null 2>&1; then
+            docker buildx build --platform linux/arm64 -f docker/ai-processor.Dockerfile -t "$IMAGE" --push .
+          fi
+          aws ssm put-parameter --name /job-aggregator/ai-processor-image --type String --value "$IMAGE" --overwrite
+
       - run: sam build
       - run: >-
           sam deploy --config-env prod
