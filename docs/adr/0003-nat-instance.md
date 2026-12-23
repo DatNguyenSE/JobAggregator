@@ -17,5 +17,5 @@ Một NAT instance trong public subnet, `SourceDestCheck: false`, IMDSv2, không
 
 ## Hệ quả
 - Tiết kiệm khoảng 35 USD mỗi tháng.
-- Điểm lỗi đơn: khi instance hoặc AZ của nó lỗi, function trong VPC không ra internet được cho tới khi EC2 khôi phục. Đọc tìm kiếm từ DB vẫn chạy.
+- Điểm lỗi đơn: khi instance hoặc AZ của nó lỗi, function trong VPC không ra internet được cho tới khi EC2 khôi phục. Instance Lambda đang chạy vẫn đọc DB được, nhưng instance mới khởi động sẽ lỗi vì không đọc được Secrets Manager và JWKS của Cognito; gửi việc vào SQS và gọi Bedrock cũng dừng. Giảm rủi ro bằng VPC interface endpoint cho Secrets Manager và SQS (khoảng 7–10 USD mỗi endpoint mỗi AZ), xem vấn đề R3 trong [Well-Architected](../architecture/well-architected.md#vấn-đề-đã-biết).
 - **Xem lại khi** cần độ sẵn sàng cao hơn hoặc lưu lượng qua NAT lớn: chuyển sang NAT Gateway bằng cách thay `NatInstance` trong `infra/network.yaml`, các stack khác không đổi.

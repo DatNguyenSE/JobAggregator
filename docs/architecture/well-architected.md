@@ -42,3 +42,36 @@ Chi phí cố định của prod khoảng 27–35 USD mỗi tháng, chủ yếu 
 | Power Tuning bộ nhớ Lambda (4.3) | Cần đo trên function thật |
 | Diễn tập khôi phục RDS, đo RTO và RPO (4.4) | Cần instance và backup thật |
 | Đo cold start (4.5) | Cần log `Init Duration` thật |
+
+## Vấn đề đã biết
+Tự rà soát ngày 2026-12-21, theo cách một người phỏng vấn CloudOps hoặc một buổi Well-Architected Review sẽ hỏi. Mã ở đầu dòng: R độ tin cậy, S bảo mật, O vận hành, P hiệu năng, C chi phí.
+
+### Nên sửa trước khi đưa prod cho người dùng thật
+| Mã | Vấn đề | Cách sửa |
+|---|---|---|
+| O1 | Chưa deploy lần nào: các stack, pipeline, migration và canary chưa chạy trên AWS | Deploy `dev`, chạy các việc ở mục "Cần làm khi đã deploy" |
+| R2 | Sweep đo 20 phút từ lúc tạo lượt, tính cả thời gian chờ trong queue. Khi nhiều lượt cùng lúc (`MaximumConcurrency` 3 và 2), lượt đang chờ bị đặt `failed`, rồi worker vẫn xử lý và đổi trạng thái lần nữa | Worker ghi mốc hoạt động khi nhận message và khi có tiến độ; sweep tính từ mốc đó |
+| R3 | NAT nằm trên đường khởi động: Secrets Manager, JWKS Cognito và SQS đều đi qua NAT. NAT lỗi thì User API không khởi động được instance mới | Interface endpoint cho Secrets Manager và SQS, hoặc ghi rõ là chấp nhận |
+| S4 | ImageSharp 2.1.13 có 3 lỗ hổng mức cao (GHSA-j3p4-wp97-rph4, GHSA-j9gm-c75j-xc9q, GHSA-jjfr-hcj7-qf5w), bản vá chỉ có ở 3.2.0. Code chỉ đọc JPEG/PNG từ CDN Facebook và ghi JPEG, nên khó khai thác, nhưng máy quét vẫn báo | Nâng lên ImageSharp 3.2+ (giấy phép Six Labors Split License) hoặc đổi thư viện |
+| S5 | Throttling 20 request mỗi giây là giới hạn chung của cả stage: một client gọi dồn chiếm hết cho mọi người; khoảng 30 người cùng theo dõi lượt cào là chạm trần | Giới hạn theo IP bằng WAF rate-based rule, tách mức theo route |
+| S6 | Role thực thi của CloudFormation có `AdministratorAccess` | Chính sách theo đúng dịch vụ template dùng, kèm permissions boundary |
+| O7 | Runtime `dotnet8` đã hết hỗ trợ (kế hoạch 1.11 đang hoãn) | Nâng .NET 10 trước mốc AWS chặn tạo function |
+
+### Nên làm để đạt mức chuyên nghiệp
+| Mã | Vấn đề | Cách sửa |
+|---|---|---|
+| O8 | Dev và prod chung một tài khoản: chung hạn mức Lambda (tài khoản mới khoảng 10), chung VPC và NAT. Dev chạy tải có thể làm prod bị throttle | Hai tài khoản qua AWS Organizations |
+| O9 | Pipeline build lại cho prod thay vì dùng đúng gói đã chạy ở dev, và không có smoke test giữa dev và prod | `sam package` một lần, deploy cùng gói; thêm bước gọi thử API sau khi deploy dev |
+| O10 | Có SLO nhưng không có alarm theo SLO: không có alarm độ trễ p95, không có số liệu tỷ lệ lượt cào thành công | Alarm `Latency` p95, metric tùy chỉnh (Embedded Metric Format) cho kết quả lượt |
+| O11 | Unit test chỉ phủ khoảng 6% số dòng; logic có DB nằm trong các check tích hợp nhưng không đo coverage; frontend chưa có test end-to-end | Thêm unit test cho phần còn lại, đo coverage cả check tích hợp, Playwright cho luồng chính |
+| O12 | Không có tracing (X-Ray); log của User API chưa có mã request; còn 28 chỗ `Console.WriteLine` | Bật tracing, thêm correlation id, chuyển dần sang `ILogger` |
+| S13 | Credential cũ từng nằm trong lịch sử git công khai và chưa được đổi; ref của PR #1 và #2 vẫn giữ commit cũ | Đổi mật khẩu, thu hồi khóa, nhờ GitHub Support xóa ref |
+
+### Nhỏ
+| Mã | Vấn đề | Cách sửa |
+|---|---|---|
+| S14 | Security group của Lambda cho ra mọi cổng; kết nối DB dùng TLS nhưng không kiểm chứng chứng chỉ | Chỉ mở 443 và 5432; `SslMode=VerifyFull` với CA bundle của RDS |
+| S15 | CloudFront chưa gửi `Content-Security-Policy` | Thêm CSP vào response headers policy |
+| R16 | Bucket CV không bật versioning: xóa nhầm là mất | Bật versioning và lifecycle cho bản cũ |
+
+Các lựa chọn đã có ADR và vẫn sẽ bị hỏi: RDS Single-AZ ([0005](../adr/0005-rds-single-az.md)), NAT instance ([0003](../adr/0003-nat-instance.md)), không dùng RDS Proxy và WAF (chi phí ở quy mô MVP), polling thay WebSocket ([0002](../adr/0002-polling-instead-of-websocket.md)).

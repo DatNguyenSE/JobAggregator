@@ -110,7 +110,7 @@ Kích thước ước lượng tương đối: **S** dưới nửa ngày, **M** 
   - [x] 2.7 Một CloudWatch dashboard (`AWS::CloudWatch::Dashboard`): độ sâu queue và DLQ, lỗi và thời gian chạy của Lambda, độ trễ và 5XX của API, các chỉ số RDS. (S)
     - `<stack>-operations`, Output `DashboardUrl`.
   - [x] 2.8 `.github/dependabot.yml` cho NuGet, npm và GitHub Actions. (S)
-    - Đã nâng ImageSharp 2.1.11 lên 2.1.13 (hết các lỗ hổng mức cao), EF Core 8.0.8 lên 8.0.34 và Npgsql EF 8.0.8 lên 8.0.11 (hết lỗ hổng cao ở `System.Text.Json`, `Microsoft.Extensions.Caching.Memory`). Còn GHSA-gwg2-r3hj-4w44 (mức trung bình, mọi bản tới 4.1.1): ở bản 2.x chỉ chạm tới khi đọc `IccProfile.Entries`, code không dùng.
+    - Đã nâng ImageSharp 2.1.11 lên 2.1.13 (hết các lỗ hổng mức cao biết lúc đó; từ 2026-12-21 có thêm 3 lỗ hổng cao chỉ vá ở 3.2.0, xem vấn đề S4 trong well-architected.md), EF Core 8.0.8 lên 8.0.34 và Npgsql EF 8.0.8 lên 8.0.11 (hết lỗ hổng cao ở `System.Text.Json`, `Microsoft.Extensions.Caching.Memory`). Còn GHSA-gwg2-r3hj-4w44 (mức trung bình, mọi bản tới 4.1.1): ở bản 2.x chỉ chạm tới khi đọc `IccProfile.Entries`, code không dùng.
   - [x] 2.9 `docs/operations/runbooks.md`: redrive DLQ, rollback (CodeDeploy và CloudFormation), khôi phục RDS từ snapshot hoặc theo thời điểm, đổi secret, xử lý lượt kẹt. (M)
     - `docs/operations/runbooks.md`.
   - _Kết quả mong đợi: mỗi pull request có kết quả kiểm tra; deploy không cần máy cá nhân; bản lỗi tự rollback; mỗi alarm có runbook đi kèm._
