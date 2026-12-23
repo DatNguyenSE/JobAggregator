@@ -10,7 +10,7 @@ Cùng một mã nguồn chạy được ở hai chế độ. Hệ thống tự c
 | :--- | :--- | :--- | :--- |
 | Xác thực | Cognito JWT. Token thử `dev-*` chỉ khi bật `Auth:EnableLocalDevTokens` | Cognito JWT Bearer | `app.Environment.IsDevelopment()` và cờ cấu hình |
 | Điều phối cào | `Task.Run` trực tiếp trong tiến trình | `ScrapingQueue` (SQS) → `DataFetcherFunction` | `SCRAPING_QUEUE_URL` rỗng thì chạy trực tiếp |
-| Xử lý AI | Gọi thẳng `AiJobProcessorService` sau khi cào | `AIProcessingQueue` → `AIProcessorFunction` | `AI_PROCESSING_QUEUE_URL` rỗng thì chạy trực tiếp |
+| Xử lý AI | Gọi thẳng `AiJobProcessorService` sau khi cào | `AIProcessingQueue` → `AIProcessorFunction` (dev) hoặc Pipe → Step Functions → task Fargate (prod) | `AI_PROCESSING_QUEUE_URL` rỗng thì chạy trực tiếp |
 | Dữ liệu gốc | Thư mục `temp-storage/raw-jobs/` | S3 `RawDataBucket` | `S3StorageService` tự chuyển sang đĩa khi lỗi S3 hoặc thiếu credentials |
 | Giao diện | `ng serve` tại `localhost:4200` | S3 riêng tư + Amazon CloudFront | `environment.ts` (local), `environment.production.ts` (bản build production) |
 | Cơ sở dữ liệu | PostgreSQL local | RDS PostgreSQL private (`infra/database.yaml`) | `ConnectionStrings:DefaultConnection` (local); `DB_SECRET_ARN` (AWS) |
@@ -29,8 +29,8 @@ Hạ tầng chia thành bốn stack, mỗi stack có vòng đời riêng:
 | Stack | Template | Số lượng | Nội dung |
 |---|---|---|---|
 | `job-aggregator-account` | `infra/account-baseline.yaml` | 1 mỗi tài khoản | CloudTrail, IAM Access Analyzer, Cost Anomaly Detection |
-| `job-aggregator-ci` | `infra/ci-bootstrap.yaml` | 1 mỗi tài khoản | OIDC cho GitHub, role deploy, role thực thi của CloudFormation (mục 8) |
-| `job-aggregator-network` | `infra/network.yaml` | 1 mỗi tài khoản, dev và prod dùng chung | VPC 2 AZ, NAT instance, S3 gateway endpoint, security group |
+| `job-aggregator-ci` | `infra/ci-bootstrap.yaml` | 1 mỗi tài khoản | OIDC cho GitHub, role deploy, role thực thi của CloudFormation (mục 8), ECR và tham số SSM của image AI Processor |
+| `job-aggregator-network` | `infra/network.yaml` | 1 mỗi tài khoản, dev và prod dùng chung | VPC 2 AZ, app subnet dual-stack, egress-only internet gateway (không NAT), S3 gateway endpoint, security group |
 | `job-aggregator-<env>-db` | `infra/database.yaml` | 1 mỗi môi trường dùng RDS | RDS private, login ứng dụng trong Secrets Manager |
 | `job-aggregator-<env>` | `template.yaml` (SAM) | 1 mỗi môi trường | API, Lambda, SQS, S3, Cognito, CloudFront, alarm, dashboard |
 
@@ -39,17 +39,25 @@ Lần đầu cho một tài khoản mới:
 2. **Tài khoản và mạng:**
    ```powershell
    aws cloudformation deploy --template-file infra/account-baseline.yaml --stack-name job-aggregator-account --parameter-overrides AlertEmail=<email> --region ap-southeast-1
-   aws cloudformation deploy --template-file infra/network.yaml --stack-name job-aggregator-network --capabilities CAPABILITY_IAM --region ap-southeast-1
+   aws cloudformation deploy --template-file infra/network.yaml --stack-name job-aggregator-network --region ap-southeast-1
    ```
 3. **Database (prod):**
    ```powershell
    aws cloudformation deploy --template-file infra/database.yaml --stack-name job-aggregator-prod-db --parameter-overrides Environment=prod --region ap-southeast-1
    ```
    Tạo RDS mất khoảng 10 phút.
-4. **Ứng dụng:** `sam build` rồi `sam deploy --config-env prod`. `[prod]` trong `samconfig.toml` đã trỏ `NetworkStackName` và `DatabaseStackName`. Xem change set trước khi thực thi.
-5. **Migration:** `scripts/migrate-database.sh job-aggregator-prod` (bash, cần AWS CLI). Script gọi `MigrationFunction` trong VPC: lần đầu tạo toàn bộ bảng và login ứng dụng. Từ lần sau, pipeline tự chạy script này (mục 8).
-6. **Frontend:** làm theo mục 4 (deploy lần hai với địa chỉ CloudFront, rồi `deploy-frontend.ps1`).
-7. **Kiểm tra:** đăng nhập, tìm tin, một lượt Vieclam24h, một lượt Facebook, một lượt lỗi. Xác nhận email SNS và thử một alarm (mục 6).
+4. **Image AI Processor (prod chạy trên Fargate, [ADR 0008](../adr/0008-ipv6-egress-and-fargate-processor.md)):** stack `job-aggregator-ci` (mục 8) phải có trước. Push image rồi ghi URI vào SSM, từ thư mục gốc của repo:
+   ```bash
+   image=<account>.dkr.ecr.ap-southeast-1.amazonaws.com/job-aggregator/ai-processor:$(git rev-parse HEAD)
+   aws ecr get-login-password --region ap-southeast-1 | docker login --username AWS --password-stdin "${image%%/*}"
+   docker buildx build --platform linux/arm64 -f docker/ai-processor.Dockerfile -t "$image" --push .
+   aws ssm put-parameter --name /job-aggregator/ai-processor-image --type String --value "$image" --overwrite
+   ```
+   Từ lần sau, workflow Deploy tự làm bước này.
+5. **Ứng dụng:** `sam build` rồi `sam deploy --config-env prod`. `[prod]` trong `samconfig.toml` đã trỏ `NetworkStackName` và `DatabaseStackName`. Xem change set trước khi thực thi.
+6. **Migration:** `scripts/migrate-database.sh job-aggregator-prod` (bash, cần AWS CLI). Script gọi `MigrationFunction` trong VPC: lần đầu tạo toàn bộ bảng và login ứng dụng. Từ lần sau, pipeline tự chạy script này (mục 8).
+7. **Frontend:** làm theo mục 4 (deploy lần hai với địa chỉ CloudFront, rồi `deploy-frontend.ps1`).
+8. **Kiểm tra:** đăng nhập, tìm tin, một lượt Vieclam24h, một lượt Facebook, một lượt lỗi. Lượt Facebook là lần đầu Lambda trong VPC đi bằng IPv6 và task Fargate gọi Bedrock: xem log `<stack>/errors` nếu có timeout. Xác nhận email SNS và thử một alarm (mục 6).
 
 Môi trường `dev` có thể chạy ngoài VPC với một PostgreSQL có sẵn: để trống `NetworkStackName` và `DatabaseStackName`, đặt `DatabaseSecretName` là secret có khóa `DB_CONNECTION_STRING`. Khi đó không có `MigrationFunction`; áp migration bằng `dotnet ef database update` từ máy có quyền vào database đó. Template từ chối `DatabaseStackName` khi thiếu `NetworkStackName`, vì RDS không có địa chỉ công khai.
 
@@ -86,8 +94,8 @@ Sau khi kiểm tra bản CloudFront chạy tốt (đăng nhập, gọi API, tả
 | Function | Mạng | Database | Secret đọc lúc khởi động |
 |---|---|---|---|
 | `UserApiFunction` | App subnet (khi có `NetworkStackName`) | Login ứng dụng | DB, Gmail, origin |
-| `DataFetcherFunction` | Ngoài VPC: gọi Apify, Vieclam24h và tải ảnh không qua NAT | Không | Apify |
-| `AIProcessorFunction` | App subnet | Login ứng dụng | DB |
+| `DataFetcherFunction` | Ngoài VPC: gọi Apify, Vieclam24h và tải ảnh trực tiếp | Không | Apify |
+| AI Processor: `AIProcessorFunction` (dev), task Fargate (prod) | Dev: ngoài VPC. Prod: public subnet, IPv4 public trong lúc chạy, không có cổng vào | Login ứng dụng | DB |
 | `StaleRunSweepFunction` (15 phút một lần) | App subnet | Login ứng dụng | DB |
 | `MigrationFunction` (pipeline gọi) | App subnet | Owner (migration) và login ứng dụng | DB, owner |
 
@@ -99,7 +107,8 @@ Template tạo topic SNS `<stack>-alarms` và các alarm gửi vào đó. Mỗi 
 | Alarm | Báo khi | Việc cần làm |
 |---|---|---|
 | `scraping-dlq-not-empty`, `ai-processing-dlq-not-empty` | Có message lỗi 3 lần nằm trong DLQ | Đọc log của Lambda tương ứng, sửa lỗi, rồi bấm **Start DLQ redrive** trong console SQS |
-| `user-api-errors`, `data-fetcher-errors`, `ai-processor-errors`, `stale-run-sweep-errors` | Lambda crash hoặc hết giờ | Truy vấn đã lưu `<stack>/errors` |
+| `ai-processor-failed` (prod) | Task Fargate của một lượt lỗi 3 lần | Execution lỗi trong Step Functions, rồi log group `ai-processor` |
+| `user-api-errors`, `data-fetcher-errors`, `ai-processor-errors` (dev), `stale-run-sweep-errors` | Lambda crash hoặc hết giờ | Truy vấn đã lưu `<stack>/errors` |
 | `*-throttles` | Chạm giới hạn chạy đồng thời của tài khoản | Xin tăng quota Lambda concurrency (Service Quotas) |
 | `api-5xx` | Từ 5 lỗi 5XX trong 5 phút | Đọc log của `UserApiFunction` |
 | `db-cpu-high` | CPU RDS trên 80% trong 15 phút | Tìm truy vấn chậm, nâng cấp máy |

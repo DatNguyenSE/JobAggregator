@@ -56,7 +56,7 @@ flowchart TD
 
 > 👉 **Đặc tả và kiến trúc chi tiết:** [**`docs/SPEC.md`**](docs/SPEC.md) · [Luồng cào Facebook](docs/architecture/facebook-scrape-flow.md)
 
-Kiến trúc triển khai trên AWS (VPC, RDS private, NAT instance, CloudFront, giám sát):
+Kiến trúc triển khai trên AWS (VPC, RDS private, Lambda ra ngoài bằng IPv6 không cần NAT, AI Processor trên Fargate, CloudFront, giám sát):
 
 ![Kiến trúc AWS](docs/architecture/diagrams/aws-architecture.png)
 

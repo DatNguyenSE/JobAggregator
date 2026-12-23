@@ -50,12 +50,13 @@ Không ghi đè instance đang chạy. Khôi phục ra một instance mới, ki�
 3. Chuyển ứng dụng: sửa `host` trong secret `job-aggregator/prod/db-app` sang endpoint mới, rồi deploy lại stack app để function mới đọc secret.
 4. Ghi lại thời gian từ lúc bắt đầu tới lúc ứng dụng chạy lại (RTO) và mốc dữ liệu khôi phục được (RPO) vào [SLO](slo.md).
 
-## 7. NAT instance lỗi
-Lambda trong VPC (User API, AI Processor) không gọi được Bedrock, Cognito, SQS, Secrets Manager. Alarm `job-aggregator-network-nat-recover` tự chuyển instance sang phần cứng khác; `nat-reboot` tự khởi động lại khi hệ điều hành treo. Nếu vẫn lỗi:
-```bash
-aws ec2 reboot-instances --instance-ids <NatInstanceId>
-```
-Thay instance hoàn toàn: deploy lại `infra/network.yaml` sau khi đổi `NatInstanceType` hoặc AMI. Route table trỏ theo instance ID nên CloudFormation tự cập nhật route.
+## 7. Lambda trong VPC không ra được Internet, hoặc AI Processor lỗi
+**Lambda trong VPC** (User API, Sweep, Migration) ra ngoài bằng IPv6 qua egress-only internet gateway ([ADR 0008](../adr/0008-ipv6-egress-and-fargate-processor.md)). Dấu hiệu: timeout khi gọi Secrets Manager, SQS, KMS, Cognito hoặc Gmail. Kiểm tra lần lượt:
+1. Route table của app subnet có `::/0` tới egress-only internet gateway.
+2. Function có `Ipv6AllowedForDualStack` và biến `USE_IPV6_EGRESS=true`.
+3. Dịch vụ có IPv6: `nslookup -type=AAAA <tên miền>`. SQS và KMS dùng tên `*.api.aws`. Dịch vụ chỉ có IPv4 thì không gọi được từ VPC: thêm interface endpoint cho riêng nó.
+
+**AI Processor trên Fargate** (alarm `ai-processor-failed`): mở execution lỗi của state machine `<stack>-ai-processor` để xem lý do task dừng, rồi đọc log group `/aws/ecs/<stack>/ai-processor` theo RunId. Task không khởi động được (không kéo được image, hết capacity) thì kiểm tra tham số SSM `/job-aggregator/ai-processor-image` trỏ tới một image có trong ECR. Sửa xong thì chạy lại lượt từ giao diện.
 
 ## 8. Truy cập database bằng tay
 RDS không có địa chỉ công khai. Dùng **CloudShell → Actions → Create VPC environment**, chọn VPC của `job-aggregator-network`, app subnet và `LambdaSecurityGroupId`. Lấy mật khẩu từ Secrets Manager (`job-aggregator/prod/db-app` cho đọc ghi dữ liệu, secret do RDS quản lý cho owner), rồi `psql "host=<endpoint> dbname=jobaggregator user=jobagg_app sslmode=require"`.

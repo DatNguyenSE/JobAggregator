@@ -1,6 +1,6 @@
 # 0003. NAT instance thay NAT Gateway
 
-Trạng thái: đã chấp nhận (2026-12-20).
+Trạng thái: đã thay thế bởi [ADR 0008](0008-ipv6-egress-and-fargate-processor.md) (2026-12-23). Trước đó đã chấp nhận (2026-12-20).
 
 ## Bối cảnh
 RDS phải nằm trong private subnet, nên User API và AI Processor cũng chạy trong VPC. Hai function này cần ra internet: Bedrock, Cognito, SQS, Secrets Manager, KMS và Gmail API.

@@ -6,8 +6,9 @@ Mỗi file ghi một quyết định kiến trúc: bối cảnh, các phương �
 |---|---|---|
 | [0001](0001-two-sqs-queues.md) | Hai queue SQS cho luồng cào: cào và xử lý tách riêng | Đã chấp nhận |
 | [0002](0002-polling-instead-of-websocket.md) | Theo dõi lượt cào bằng polling (Asynchronous Request-Reply), bỏ WebSocket | Đã chấp nhận |
-| [0003](0003-nat-instance.md) | NAT instance thay NAT Gateway | Đã chấp nhận |
-| [0004](0004-lambda-not-fargate.md) | Giữ Lambda cho worker, không chuyển sang ECS Fargate | Đã chấp nhận |
+| [0003](0003-nat-instance.md) | NAT instance thay NAT Gateway | Đã thay bởi 0008 |
+| [0004](0004-lambda-not-fargate.md) | Giữ Lambda cho worker, không chuyển sang ECS Fargate | Đã chấp nhận, phần AI Processor ở prod thay bởi 0008 |
 | [0005](0005-rds-single-az.md) | RDS PostgreSQL Single-AZ, private, hai login | Đã chấp nhận |
 | [0006](0006-runtime-secrets.md) | Đọc secret lúc function khởi động thay vì lúc deploy | Đã chấp nhận |
 | [0007](0007-migration-function.md) | Chạy migration bằng một Lambda trong VPC | Đã chấp nhận |
+| [0008](0008-ipv6-egress-and-fargate-processor.md) | Bỏ NAT: Lambda trong VPC ra ngoài bằng IPv6, AI Processor chạy trên Fargate | Đã chấp nhận |
