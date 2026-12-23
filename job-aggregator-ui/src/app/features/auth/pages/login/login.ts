@@ -11,6 +11,7 @@ import { AuthService } from '../../../../core/auth/services/auth.service';
 import { ThemeToggleComponent } from '../../../../layout/theme-toggle/theme-toggle';
 import { GoogleLogoComponent } from '../../../../shared/components/google-logo/google-logo';
 import { IconComponent } from '../../../../shared/components/icon/icon';
+import { LogoLoaderComponent } from '../../../../shared/components/logo-loader/logo-loader';
 
 type Mode =
   | 'login'
@@ -33,6 +34,7 @@ type Mode =
     IconComponent,
     GoogleLogoComponent,
     ThemeToggleComponent,
+    LogoLoaderComponent,
   ],
   templateUrl: './login.html',
   styleUrl: './login.scss',

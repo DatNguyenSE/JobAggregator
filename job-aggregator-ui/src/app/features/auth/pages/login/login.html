@@ -1,4 +1,8 @@
-<main class="auth-page" [class.callback-page]="mode === 'callback'">
+<main
+  class="auth-page"
+  [class.callback-page]="mode === 'callback'"
+  [class.callback-loading]="mode === 'callback' && busy"
+>
   <div class="auth-theme"><app-theme-toggle /></div>
   <div class="auth-layout">
     <section class="intro" aria-labelledby="intro-title">
@@ -35,7 +39,7 @@
     </section>
     <section class="form-panel" aria-labelledby="form-title" [attr.aria-busy]="busy">
       @if (mode === 'callback' && busy) {
-        <span class="auth-spinner" aria-hidden="true"></span>
+        <app-logo-loader class="auth-loader" label="" [size]="56" />
       }
       <h2 id="form-title">
         {{

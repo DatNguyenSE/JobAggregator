@@ -452,25 +452,33 @@ footer {
   }
 }
 
-.auth-spinner {
-  display: block;
-  width: 36px;
-  height: 36px;
+// The shared loader's own padding is for in-page sections; the card already has padding.
+.auth-loader {
+  padding: 0;
   margin: 0 auto 24px;
-  border: 3px solid var(--border-color);
-  border-top-color: var(--primary-color);
-  border-radius: 50%;
-  animation: auth-spin 0.85s linear infinite;
 }
 
-@keyframes auth-spin {
-  to {
-    transform: rotate(360deg);
+// While the session is being restored only the loader shows: no card, and the heading and
+// status text stay available to screen readers but are hidden visually.
+.callback-loading {
+  .auth-layout {
+    background: none;
+    border: none;
+    box-shadow: none;
   }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .auth-spinner {
-    animation: none;
+  .auth-loader {
+    margin: 0 auto;
+  }
+  #form-title,
+  .subtitle {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
   }
 }
