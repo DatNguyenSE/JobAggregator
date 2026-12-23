@@ -19,4 +19,9 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
+  <ItemGroup>
+    <!-- Unit tests cover internal helpers (queue message, failure codes, run id parsing). -->
+    <InternalsVisibleTo Include="JobAggregator.UnitTests" />
+  </ItemGroup>
+
 </Project>

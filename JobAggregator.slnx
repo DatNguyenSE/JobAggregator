@@ -2,4 +2,7 @@
   <Project Path="JobAggregator.BusinessLogic/JobAggregator.BusinessLogic.csproj" />
   <Project Path="JobAggregator.DataAccess/JobAggregator.DataAccess.csproj" />
   <Project Path="JobAggregator.Presentation/JobAggregator.Presentation.csproj" />
+  <Folder Name="/tests/">
+    <Project Path="tests/JobAggregator.UnitTests/JobAggregator.UnitTests.csproj" />
+  </Folder>
 </Solution>

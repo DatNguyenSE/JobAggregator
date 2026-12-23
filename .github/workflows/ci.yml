@@ -46,6 +46,28 @@ jobs:
           dotnet build tests/FacebookFlow.Checks/FacebookFlow.Checks.csproj -c Release
           dotnet build tests/Auth.Checks/Auth.Checks.csproj -c Release
 
+      - name: Unit tests (xUnit, coverage)
+        run: >-
+          dotnet test tests/JobAggregator.UnitTests/JobAggregator.UnitTests.csproj -c Release
+          --settings tests/JobAggregator.UnitTests/coverlet.runsettings --collect "XPlat Code Coverage"
+          --results-directory test-results --logger trx --logger "console;verbosity=minimal"
+
+      - name: Coverage summary
+        run: |
+          dotnet tool install --global dotnet-reportgenerator-globaltool --version 5.4.18
+          reportgenerator -reports:"test-results/**/coverage.cobertura.xml" -targetdir:coverage -reporttypes:"MarkdownSummaryGithub;Cobertura"
+          cat coverage/SummaryGithub.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unit-test-results
+          if-no-files-found: ignore
+          path: |
+            test-results/**/*.trx
+            coverage/
+
       - name: Unit checks (no database)
         run: |
           dotnet run --no-build -c Release --project tests/Auth.Checks

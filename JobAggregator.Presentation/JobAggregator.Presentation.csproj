@@ -31,4 +31,9 @@
     <ProjectReference Include="..\JobAggregator.DataAccess\JobAggregator.DataAccess.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Unit tests cover internal helpers (queue message, failure codes, run id parsing). -->
+    <InternalsVisibleTo Include="JobAggregator.UnitTests" />
+  </ItemGroup>
+
 </Project>

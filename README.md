@@ -133,7 +133,7 @@ JobAggregatorMVP/
 ├── JobAggregator.BusinessLogic/    # Xử lý nghiệp vụ lõi (Clean Architecture)
 ├── JobAggregator.DataAccess/       # Tầng truy xuất dữ liệu (Entity Framework Core 8)
 ├── job-aggregator-ui/              # Ứng dụng Frontend (Angular 20 Standalone)
-├── tests/                          # Bộ kiểm thử tự động (Auth.Checks, FacebookFlow.Checks)
+├── tests/                          # Unit test xUnit (JobAggregator.UnitTests) và kiểm thử tích hợp (Auth.Checks, FacebookFlow.Checks)
 ├── docs/                           # Thư mục toàn bộ tài liệu kỹ thuật chi tiết
 ├── template.yaml                   # AWS SAM CloudFormation template cho production
 └── README.md                       # Tài liệu hướng dẫn chính (File này)

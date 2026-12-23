@@ -96,6 +96,7 @@ Giao diện luôn dùng phiên Cognito. Cơ chế này tắt ở môi trường 
 | :--- | :--- |
 | Unit test Angular | `cd job-aggregator-ui` rồi `npx ng test --watch=false --browsers=ChromeHeadless` |
 | Build Angular | `cd job-aggregator-ui` rồi `npx ng build` |
+| Unit test (xUnit, không cần DB) | `dotnet test tests\JobAggregator.UnitTests -c Release` |
 | Kiểm tra luồng Facebook | `cd tests\FacebookFlow.Checks` rồi `dotnet run` |
 | Kiểm tra xác thực | `cd tests\Auth.Checks` rồi `dotnet run` |
 
