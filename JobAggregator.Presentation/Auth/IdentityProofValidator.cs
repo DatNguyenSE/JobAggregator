@@ -4,6 +4,7 @@ using System.Text.Json;
 using Microsoft.IdentityModel.Protocols;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 using Microsoft.IdentityModel.Tokens;
+using JobAggregator.BusinessLogic.Networking;
 
 namespace JobAggregator.Presentation.Auth;
 
@@ -17,9 +18,13 @@ public sealed class IdentityProofValidator
     {
         issuer = config["Cognito:Issuer"] ?? throw new InvalidOperationException("Missing Cognito issuer.");
         clientId = config["Cognito:ClientId"] ?? throw new InvalidOperationException("Missing Cognito client.");
+        // In the VPC the Cognito metadata and signing keys are fetched over IPv6 (Ipv6Egress); elsewhere as before.
+        var documents = Ipv6Egress.Enabled
+            ? new HttpDocumentRetriever(new HttpClient(Ipv6Egress.CreateHandler(allowAutoRedirect: false)))
+            : new HttpDocumentRetriever();
         metadata = new ConfigurationManager<OpenIdConnectConfiguration>(
             issuer.TrimEnd('/') + "/.well-known/openid-configuration",
-            new OpenIdConnectConfigurationRetriever());
+            new OpenIdConnectConfigurationRetriever(), documents);
     }
     public async Task<ClaimsPrincipal> ValidateAsync(string token, string subject, bool google, DateTime since, CancellationToken ct)
     {
