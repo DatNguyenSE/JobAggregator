@@ -1,5 +1,37 @@
-import { JobUserStatusFilter } from '../../jobs/models/job.model';
+import {
+  EXPERIENCE_LEVEL_LABELS,
+  ExperienceLevel,
+  JobUserStatusFilter,
+} from '../../jobs/models/job.model';
 import { PROFILE_PARAM_LABELS, ProfileFilterParam } from '../../profile/utils/profile-filter';
+
+/** Years each experience level covers, lowest first; null = no upper bound. */
+const EXPERIENCE_YEARS: Record<ExperienceLevel, [number, number | null]> = {
+  NoExperience: [0, 0],
+  UnderOneYear: [0, 1],
+  OneToTwoYears: [1, 2],
+  ThreeToFiveYears: [3, 5],
+  OverFiveYears: [5, null],
+};
+
+/**
+ * The experience filter in a few words, for its pill: one level by its name, a range by the years
+ * it spans ("1 – 5 năm", "Tối đa 2 năm", "Từ 3 năm"). Null when nothing is chosen.
+ */
+export function describeExperience(levels: readonly string[]): string | null {
+  const order = Object.keys(EXPERIENCE_YEARS) as ExperienceLevel[];
+  const picked = order.filter((level) => levels.includes(level));
+  if (!picked.length) return null;
+  const first = picked[0];
+  if (picked.length === 1) return EXPERIENCE_LEVEL_LABELS[first];
+  const low = EXPERIENCE_YEARS[first][0];
+  const high = EXPERIENCE_YEARS[picked[picked.length - 1]][1];
+  if (high === null) {
+    if (first === 'NoExperience') return 'Mọi mức kinh nghiệm';
+    return first === 'UnderOneYear' ? 'Có yêu cầu kinh nghiệm' : `Từ ${low} năm`;
+  }
+  return low === 0 ? `Tối đa ${high} năm` : `${low} – ${high} năm`;
+}
 
 export type HomeSource = 'all' | 'vieclam24h' | 'facebook';
 

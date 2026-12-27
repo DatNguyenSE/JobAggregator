@@ -4,12 +4,9 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { AuthService } from '../../../../core/auth/services/auth.service';
 import { FilterPopoverComponent } from '../../../../shared/components/filter-popover/filter-popover';
-import { IconComponent } from '../../../../shared/components/icon/icon';
+import { IconComponent, IconName } from '../../../../shared/components/icon/icon';
 import { JobTileSkeletonComponent } from '../../../../shared/components/job-tile-skeleton/job-tile-skeleton';
-import {
-  RangeFilterComponent,
-  describeRange,
-} from '../../../../shared/components/range-filter/range-filter';
+import { RangeFilterComponent } from '../../../../shared/components/range-filter/range-filter';
 import {
   SelectFilterComponent,
   SelectOption,
@@ -33,7 +30,6 @@ import {
   availableParams,
   buildProfileCriteria,
   describeParam,
-  describeProfileFilter,
 } from '../../../profile/utils/profile-filter';
 import { ProfilePayload } from '../../../profile/utils/profile-form';
 import {
@@ -41,6 +37,7 @@ import {
   HomeFilters,
   HomeSource,
   HomeStatusFilter,
+  describeExperience,
   loadHomeFilters,
   saveHomeFilters,
   statusFilterValues,
@@ -98,6 +95,7 @@ export class HomePage {
   readonly experienceOptions = (Object.keys(EXPERIENCE_LEVEL_LABELS) as ExperienceLevel[]).map(
     (value) => ({ value, label: EXPERIENCE_LEVEL_LABELS[value] }),
   );
+  readonly experienceSummary = computed(() => describeExperience(this.experienceLevels()));
   /** Area filter: a province, then optionally one of its districts. */
   readonly province = signal<string | null>(null);
   readonly district = signal<string | null>(null);
@@ -151,8 +149,16 @@ export class HomePage {
   });
   /** What the popover pill shows while the filter is on. */
   readonly profileSummary = computed(() =>
-    this.profileOn() ? `${this.profileParams().size} mục` : null,
+    this.profileOn() ? `Theo hồ sơ · ${this.profileParams().size} mục` : null,
   );
+  readonly profileIcons: Record<ProfileFilterParam, IconName> = {
+    occupations: 'briefcase',
+    skills: 'tag',
+    province: 'mapPin',
+    district: 'mapPin',
+    shifts: 'clock',
+    salary: 'banknote',
+  };
   readonly profileCriteria = computed<ProfileFilterCriteria>(() => {
     const profile = this.profile();
     return profile && this.profileOn() ? buildProfileCriteria(profile, this.profileParams()) : {};
@@ -164,56 +170,22 @@ export class HomePage {
   readonly groupOptions = computed<SelectOption[]>(() =>
     this.groups().map((group) => ({ value: group.id, label: group.name, count: group.jobCount })),
   );
-  /** One removable chip per filter the user has turned on (job type and group are not listed). */
-  readonly activeFilters = computed(() => {
-    const rows: { key: string; label: string; remove: () => void }[] = [];
-    if (this.keyword()) {
-      rows.push({
-        key: 'keyword',
-        label: `Từ khóa: ${this.keyword()}`,
-        remove: () => this.clearKeyword(),
-      });
-    }
-    if (this.occupation()) {
-      rows.push({
-        key: 'occupation',
-        label: `Ngành: ${this.occupation()}`,
-        remove: () => this.setOccupation(null),
-      });
-    }
-    const profile = this.profile();
-    if (profile && this.profileOn()) {
-      rows.push({
-        key: 'profile',
-        label: `Theo hồ sơ: ${describeProfileFilter(profile, this.profileParams())}`,
-        remove: () => this.clearProfileFilter(),
-      });
-    }
-    const experience = describeRange(this.experienceOptions, this.experienceLevels());
-    if (experience) {
-      rows.push({
-        key: 'experience',
-        label: `Kinh nghiệm: ${experience}`,
-        remove: () => this.setExperienceLevels([]),
-      });
-    }
-    if (this.areaFilter()) {
-      rows.push({
-        key: 'area',
-        label: `Khu vực: ${this.areaFilter()}`,
-        remove: () => this.setProvince(null),
-      });
-    }
-    const status = HOME_STATUS_OPTIONS.find((option) => option.value === this.userStatus());
-    if (status) {
-      rows.push({
-        key: 'status',
-        label: `Trạng thái: ${status.label}`,
-        remove: () => this.setUserStatus(null),
-      });
-    }
-    return rows;
-  });
+  /**
+   * True when any filter the toolbar shows is on, so "Xóa bộ lọc" has something to clear. Each pill
+   * shows its own choice and its own ×, so the choices are not listed again elsewhere.
+   */
+  readonly hasActiveFilters = computed(
+    () =>
+      !!this.keyword() ||
+      !!this.occupation() ||
+      this.profileOn() ||
+      this.experienceLevels().length > 0 ||
+      !!this.province() ||
+      !!this.userStatus() ||
+      this.includeExpired() ||
+      (this.source() === 'vieclam24h' && !!this.jobType()) ||
+      (this.source() === 'facebook' && !!this.groupId()),
+  );
   /** True while the experience filter is on. */
   readonly levelFilterOn = computed(() => this.experienceLevels().length > 0);
   /** Everything kept across reloads (see home-filters.ts). */
@@ -362,19 +334,6 @@ export class HomePage {
     this.profileParams.set(new Set(draft));
     this.profileOn.set(draft.size > 0);
     if (reload) this.reload();
-  }
-
-  /** The header button: turns the filter on with every part of the profile. */
-  filterByMyProfile(): void {
-    if (!this.profileLoaded()) {
-      this.applyProfileWhenLoaded = 'all';
-      return;
-    }
-    if (!this.profile() || !availableParams(this.profile()!).length) {
-      void this.router.navigate(['/profile']);
-      return;
-    }
-    this.turnOnWholeProfile(true);
   }
 
   private turnOnWholeProfile(reload: boolean): void {

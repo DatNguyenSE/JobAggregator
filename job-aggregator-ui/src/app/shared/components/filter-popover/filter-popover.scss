@@ -1,24 +1,31 @@
 :host {
   position: relative;
-  display: inline-block;
+  display: inline-flex;
+  flex: none;
+  max-width: 100%;
 }
 
+// Off: a quiet outline. On: tinted, showing the choice itself. Every pill is 34px tall.
 .trigger {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   max-width: 100%;
-  padding: 6px 10px 6px 14px;
+  height: 34px;
+  box-sizing: border-box;
+  padding: 0 10px 0 14px;
   border: 1px solid var(--border-color);
   border-radius: 999px;
   background: var(--surface-color);
   color: var(--text-main);
   font-size: 0.84rem;
   font-weight: 500;
+  white-space: nowrap;
   cursor: pointer;
   transition:
-    background 0.15s ease,
+    background-color 0.15s ease,
     border-color 0.15s ease,
+    color 0.15s ease,
     box-shadow 0.15s ease;
 
   &:hover {
@@ -37,22 +44,60 @@
   }
 
   &.active {
-    border-color: var(--primary-soft);
+    border-color: color-mix(in srgb, var(--primary-color) 45%, var(--border-color));
     background: var(--primary-light);
+    color: var(--primary-hover);
+    font-weight: 600;
 
-    .name {
-      color: var(--text-muted);
+    &:hover {
+      border-color: var(--primary-color);
+      background: var(--primary-light);
+    }
+
+    .chevron {
+      color: currentColor;
+    }
+  }
+
+  // Room for the × that sits on top of the pill's right end.
+  &.clearable {
+    padding-right: 34px;
+  }
+
+  // The brand pill: a green outline and icon while off, solid green while on.
+  &.accent {
+    border-color: color-mix(in srgb, var(--primary-color) 45%, var(--border-color));
+
+    .icon {
+      color: var(--primary-color);
+    }
+
+    &:hover {
+      border-color: var(--primary-color);
+      background: var(--primary-light);
+    }
+
+    &.active {
+      border-color: var(--primary-color);
+      background: var(--primary-color);
+      color: var(--on-primary);
+
+      .icon {
+        color: currentColor;
+      }
+
+      &:hover {
+        border-color: var(--primary-hover);
+        background: var(--primary-hover);
+      }
     }
   }
 }
 
 .summary {
-  max-width: 200px;
+  max-width: 190px;
   overflow: hidden;
-  color: var(--primary-color);
-  font-weight: 600;
   text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .chevron {
@@ -68,6 +113,47 @@
 
 .open .chevron {
   transform: rotate(180deg);
+}
+
+// A sibling of the pill (a button cannot hold a button), placed over its right end. 26px target.
+.clear {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--primary-hover);
+  cursor: pointer;
+
+  svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+  }
+
+  &:hover {
+    background: color-mix(in srgb, var(--primary-color) 16%, transparent);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 1px;
+  }
+}
+
+.accent.active + .clear {
+  color: var(--on-primary);
+
+  &:hover {
+    background: color-mix(in srgb, var(--on-primary) 18%, transparent);
+  }
 }
 
 .panel {
@@ -157,6 +243,16 @@
     font-size: 0.85rem;
     font-weight: 600;
     cursor: pointer;
+
+    &.plain {
+      background: transparent;
+      color: var(--text-muted);
+
+      &:hover {
+        background: var(--surface-alt);
+        color: var(--text-main);
+      }
+    }
   }
 
   .body {

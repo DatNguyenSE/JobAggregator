@@ -116,6 +116,11 @@ export function formatPosted(value?: string, now = new Date()): string {
 export interface ExpiryInfo {
   /** "Còn 12 ngày", "Chưa rõ hạn (ước tính: 12 ngày)", "Đã hết hạn", "Có thể đã hết tuyển". */
   text: string;
+  /**
+   * `text` sized for a badge. An estimate is only the posting date plus a default, so the badge says just
+   * "Chưa rõ hạn" and leaves the estimate to `text`; every other state is the same as `text`.
+   */
+  short: string;
   /** open: more than 3 days left. soon: 3 days or less. estimated: open but the deadline is only an estimate. expired: past. */
   state: 'open' | 'soon' | 'estimated' | 'expired';
 }
@@ -131,9 +136,17 @@ export function describeExpiry(
   if (Number.isNaN(deadline.getTime())) return null;
   const remaining = deadline.getTime() - now.getTime();
   if (remaining < 0) {
-    return { text: estimated ? 'Có thể đã hết tuyển' : 'Đã hết hạn', state: 'expired' };
+    const text = estimated ? 'Có thể đã hết tuyển' : 'Đã hết hạn';
+    return { text, short: text, state: 'expired' };
   }
   const days = Math.max(1, Math.ceil(remaining / 86_400_000));
-  if (estimated) return { text: `Chưa rõ hạn (ước tính: ${days} ngày)`, state: 'estimated' };
-  return { text: `Còn ${days} ngày`, state: days <= 3 ? 'soon' : 'open' };
+  if (estimated) {
+    return {
+      text: `Chưa rõ hạn (ước tính: ${days} ngày)`,
+      short: 'Chưa rõ hạn',
+      state: 'estimated',
+    };
+  }
+  const text = `Còn ${days} ngày`;
+  return { text, short: text, state: days <= 3 ? 'soon' : 'open' };
 }

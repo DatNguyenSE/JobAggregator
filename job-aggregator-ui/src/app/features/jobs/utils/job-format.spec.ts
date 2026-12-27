@@ -1,4 +1,4 @@
-import { formatSalary, parseSalary } from './job-format';
+import { describeExpiry, formatSalary, parseSalary } from './job-format';
 
 describe('parseSalary', () => {
   it('takes the first amount as the headline and lists the other items', () => {
@@ -71,5 +71,33 @@ describe('formatSalary', () => {
     const long =
       'Lương học việc: 22k - 23k / h\nLương chính thức: 25k/h\nThưởng chuyên cần\nTăng lương 6 tháng';
     expect(formatSalary(long)).toBe('25k/h');
+  });
+});
+
+describe('describeExpiry', () => {
+  const now = new Date('2026-05-10T00:00:00Z');
+  const inDays = (days: number) => new Date(now.getTime() + days * 86_400_000).toISOString();
+
+  it('counts the days left and flags the last three', () => {
+    expect(describeExpiry(inDays(12), false, now)).toEqual({
+      text: 'Còn 12 ngày',
+      short: 'Còn 12 ngày',
+      state: 'open',
+    });
+    expect(describeExpiry(inDays(2), false, now)?.state).toBe('soon');
+  });
+
+  it('keeps the estimate out of the badge wording', () => {
+    expect(describeExpiry(inDays(20), true, now)).toEqual({
+      text: 'Chưa rõ hạn (ước tính: 20 ngày)',
+      short: 'Chưa rõ hạn',
+      state: 'estimated',
+    });
+  });
+
+  it('reports a past deadline and nothing without one', () => {
+    expect(describeExpiry(inDays(-1), false, now)?.short).toBe('Đã hết hạn');
+    expect(describeExpiry(inDays(-1), true, now)?.short).toBe('Có thể đã hết tuyển');
+    expect(describeExpiry(null, false, now)).toBeNull();
   });
 });

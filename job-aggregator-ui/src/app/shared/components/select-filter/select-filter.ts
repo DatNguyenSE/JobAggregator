@@ -26,7 +26,12 @@ export interface SelectOption {
   imports: [FilterPopoverComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <app-filter-popover [label]="label()" [summary]="summary()">
+    <app-filter-popover
+      [label]="label()"
+      [summary]="summary()"
+      [clearable]="clearable() && !!allLabel()"
+      (cleared)="pick(null)"
+    >
       @if (searchable()) {
         <input
           class="search"
@@ -81,6 +86,8 @@ export class SelectFilterComponent {
   /** Text of the "no filter" row. Leave empty when one value must always be chosen. */
   readonly allLabel = input('');
   readonly searchable = input(false);
+  /** Show an × on the pill that goes back to "all". Needs `allLabel`, since "all" must be a choice. */
+  readonly clearable = input(false);
   /** Value of the chosen option; null means "all". */
   readonly selected = model<string | null>(null);
 

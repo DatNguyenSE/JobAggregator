@@ -49,7 +49,12 @@ export function describeRange(
   imports: [FilterPopoverComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <app-filter-popover [label]="label()" [summary]="summary()">
+    <app-filter-popover
+      [label]="label()"
+      [summary]="summary()"
+      [clearable]="clearable()"
+      (cleared)="selected.set([])"
+    >
       <ol class="steps" [attr.aria-label]="label()">
         @for (option of options(); track option.value; let i = $index) {
           <li [class.linked]="isLinked(i)">
@@ -82,8 +87,15 @@ export class RangeFilterComponent {
   readonly options = input.required<readonly RangeOption[]>();
   /** Every level in the chosen range. */
   readonly selected = model<string[]>([]);
+  /** Show an × on the pill that clears the range. */
+  readonly clearable = input(false);
+  /** Pill text for the chosen range, when the scale has a shorter way to say it (null = nothing chosen). */
+  readonly summaryText = input<string | null | undefined>(undefined);
 
-  protected readonly summary = computed(() => describeRange(this.options(), this.selected()));
+  protected readonly summary = computed(() => {
+    const text = this.summaryText();
+    return text !== undefined ? text : describeRange(this.options(), this.selected());
+  });
 
   private readonly bounds = computed(() => {
     const indexes = this.options()

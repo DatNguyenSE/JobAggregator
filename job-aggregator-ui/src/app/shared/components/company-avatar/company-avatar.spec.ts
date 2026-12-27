@@ -1,5 +1,10 @@
 import { TestBed } from '@angular/core/testing';
-import { CompanyAvatarComponent, companyHue, companyLabel } from './company-avatar';
+import {
+  CompanyAvatarComponent,
+  companyHue,
+  companyInitials,
+  companyLabel,
+} from './company-avatar';
 
 describe('companyLabel', () => {
   it('drops the legal-form words that start the name and keeps the rest whole', () => {
@@ -14,6 +19,25 @@ describe('companyLabel', () => {
   it('falls back to the job title, then a question mark', () => {
     expect(companyLabel('', 'Nhân viên phục vụ')).toBe('Nhân viên phục vụ');
     expect(companyLabel(null)).toBe('?');
+  });
+});
+
+describe('companyInitials', () => {
+  it('takes the first letters of the first two words after the legal-form words', () => {
+    expect(companyInitials('Công Ty TNHH Thương Mại Dịch Vụ Minh Phát')).toBe('MP');
+    expect(companyInitials('Công Ty Cổ Phần Giao Hàng Tiết Kiệm')).toBe('GH');
+    expect(companyInitials('Công Ty TNHH Licon')).toBe('L');
+  });
+  it('keeps an acronym the name starts with', () => {
+    expect(companyInitials('FPT Software')).toBe('FPT');
+    expect(companyInitials('VNG Corporation')).toBe('VNG');
+  });
+  it('upper-cases Vietnamese letters and skips punctuation', () => {
+    expect(companyInitials('"điện" máy xanh')).toBe('ĐM');
+  });
+  it('falls back to a question mark when there is no name', () => {
+    expect(companyInitials(null)).toBe('?');
+    expect(companyInitials('  ')).toBe('?');
   });
 });
 
@@ -43,6 +67,16 @@ describe('CompanyAvatarComponent', () => {
     const el: HTMLElement = create(null).nativeElement;
     expect(el.querySelector('img')).toBeNull();
     expect(el.querySelector('.tile')?.textContent?.trim()).toBe('Licon');
+  });
+
+  it('prints initials, with the name as the tile title, when asked for a monogram', () => {
+    const fixture = TestBed.createComponent(CompanyAvatarComponent);
+    fixture.componentRef.setInput('name', 'Công Ty TNHH Minh Phát');
+    fixture.componentRef.setInput('monogram', true);
+    fixture.detectChanges();
+    const tile: HTMLElement | null = fixture.nativeElement.querySelector('.tile');
+    expect(tile?.textContent?.trim()).toBe('MP');
+    expect(tile?.getAttribute('title')).toBe('Minh Phát');
   });
 
   it('falls back to the name tile when the logo fails to load', () => {

@@ -21,13 +21,12 @@
     font-size: 0.9rem;
     font-variant-numeric: tabular-nums;
   }
+  .sub-match {
+    color: var(--primary-hover);
+    font-weight: 600;
+  }
 }
 
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
 .cta {
   display: inline-flex;
   align-items: center;
@@ -69,6 +68,7 @@
   }
 }
 
+// ── Filter bar: one row of 34px pills. Each pill shows its own choice and clears it with its ×. ──
 .toolbar {
   display: flex;
   flex-wrap: wrap;
@@ -76,26 +76,39 @@
   gap: 8px;
 }
 
+.divider {
+  flex: none;
+  width: 1px;
+  height: 20px;
+  margin: 0 4px;
+  background: var(--border-color);
+}
+
 // Job type: one connected control, the active option sits on a raised card.
 .segmented {
   display: inline-flex;
+  flex: none;
+  box-sizing: border-box;
+  height: 34px;
   padding: 3px;
   border-radius: 999px;
   background: var(--sage);
   button {
-    padding: 5px 14px;
+    padding: 0 14px;
     border: 0;
     border-radius: 999px;
     background: transparent;
     color: var(--text-muted);
     font-size: 0.84rem;
     font-weight: 500;
+    white-space: nowrap;
     cursor: pointer;
     transition:
       background 0.15s ease,
       color 0.15s ease,
       box-shadow 0.15s ease;
     &:hover:not(.active) {
+      background: transparent;
       color: var(--text-main);
     }
     &:focus-visible {
@@ -111,65 +124,127 @@
   }
 }
 
-.active-filters {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-
-.chip {
+// The search word from the top bar, shown like a pill that is on, with its own ×.
+.keyword {
+  position: relative;
   display: inline-flex;
+  flex: none;
   align-items: center;
   gap: 6px;
-  padding: 5px 12px;
-  border: 1px solid var(--primary-soft);
+  max-width: 220px;
+  height: 34px;
+  box-sizing: border-box;
+  padding: 0 34px 0 12px;
+  border: 1px solid color-mix(in srgb, var(--primary-color) 45%, var(--border-color));
   border-radius: 999px;
   background: var(--primary-light);
   color: var(--primary-hover);
-  font-size: 0.82rem;
+  font-size: 0.84rem;
+  font-weight: 600;
+  animation: pill-in 0.16s ease-out;
+}
+
+.keyword-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.keyword-clear {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  &:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--primary-color) 16%, transparent);
+  }
+}
+
+// An on/off option in the same shape as the filter pills, instead of a bare checkbox.
+.toggle-pill {
+  flex: none;
+  gap: 8px;
+  height: 34px;
+  box-sizing: border-box;
+  padding: 0 14px 0 10px;
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  background: var(--surface-color);
+  color: var(--text-main);
+  font-size: 0.84rem;
   font-weight: 500;
-  cursor: pointer;
-  animation: chip-in 0.16s ease-out;
-  &:hover {
-    border-color: var(--primary-color);
+  white-space: nowrap;
+  &:hover:not(:disabled) {
+    border-color: var(--border-strong);
+    background: var(--surface-alt);
   }
-  &:focus-visible {
-    outline: 2px solid var(--primary-color);
-    outline-offset: 2px;
+  .box {
+    display: grid;
+    place-items: center;
+    width: 16px;
+    height: 16px;
+    box-sizing: border-box;
+    border: 1.5px solid var(--border-strong);
+    border-radius: 5px;
+    transition:
+      background 0.15s ease,
+      border-color 0.15s ease;
   }
-  .x {
-    font-size: 1.05rem;
-    line-height: 1;
+  &.on {
+    border-color: color-mix(in srgb, var(--primary-color) 45%, var(--border-color));
+    background: var(--primary-light);
+    color: var(--primary-hover);
+    font-weight: 600;
+    &:hover:not(:disabled) {
+      border-color: var(--primary-color);
+      background: var(--primary-light);
+    }
+    .box {
+      border-color: var(--primary-color);
+      background: var(--primary-color);
+      color: var(--on-primary);
+    }
   }
 }
 
 .clear-all {
-  padding: 5px 6px;
+  flex: none;
+  height: 34px;
+  padding: 0 8px;
   border: 0;
   background: transparent;
   color: var(--text-muted);
-  font-size: 0.82rem;
+  font-size: 0.84rem;
   font-weight: 500;
+  white-space: nowrap;
   cursor: pointer;
-  &:hover {
+  animation: pill-in 0.16s ease-out;
+  &:hover:not(:disabled) {
+    background: transparent;
     color: var(--text-main);
     text-decoration: underline;
   }
 }
 
-@keyframes chip-in {
+@keyframes pill-in {
   from {
     opacity: 0;
-    transform: scale(0.92);
+    transform: scale(0.94);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .chip {
+  .keyword,
+  .clear-all {
     animation: none;
   }
 }
+
 .grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
@@ -215,58 +290,80 @@
   .grid {
     grid-template-columns: minmax(0, 1fr);
   }
-}
-
-.toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 0 4px;
-  color: var(--text-muted);
-  font-size: 0.84rem;
-  cursor: pointer;
-  input {
-    width: 16px;
-    height: 16px;
-    margin: 0;
-    accent-color: var(--primary-color);
+  // One swipeable row instead of four wrapped ones, so the first job stays near the top. The row
+  // runs to the screen edges, so the pill cut off on the right shows there is more. The vertical
+  // padding keeps focus rings inside the scroll box. (No mask: it would also hide the panels.)
+  .toolbar {
+    flex-wrap: nowrap;
+    margin: -4px -10px;
+    padding: 4px 10px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    &::-webkit-scrollbar {
+      display: none;
+    }
   }
 }
 
-// ── Lọc theo hồ sơ (popover content) ───────────────────────────────────────
+// ── "Lọc theo hồ sơ" panel ──────────────────────────────────────────────────
+// The panel is at most 360px including its own 8px padding.
 .profile-filter {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  width: min(340px, calc(100vw - 48px));
-  padding: 8px;
+  box-sizing: border-box;
+  width: min(344px, calc(100vw - 48px));
+  padding: 4px 2px;
+}
+
+@media (max-width: 640px) {
+  .profile-filter {
+    width: auto;
+  }
 }
 
 .pf-note {
   margin: 0;
+  padding: 0 4px;
   color: var(--text-muted);
-  font-size: 0.85rem;
+  font-size: 0.84rem;
+  line-height: 1.45;
 }
 
 .pf-list {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 6px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+// A row per part of the profile: what it is, the value the filter will use, and its checkbox.
 .pf-row {
   display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 8px 10px;
-  border-radius: var(--radius-sm);
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px 10px 10px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
   cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease;
 
   &:hover:not(.disabled) {
-    background: var(--surface-alt);
+    border-color: var(--border-strong);
+  }
+
+  &.checked {
+    border-color: color-mix(in srgb, var(--primary-color) 40%, var(--border-color));
+    background: color-mix(in srgb, var(--primary-light) 70%, var(--surface-color));
+
+    .pf-icon {
+      background: var(--surface-color);
+      color: var(--primary-color);
+    }
   }
 
   &.disabled {
@@ -274,28 +371,51 @@
     opacity: 0.5;
   }
 
+  &:has(input:focus-visible) {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 1px;
+  }
+
   input {
     flex: none;
-    width: 16px;
-    height: 16px;
-    margin: 3px 0 0;
+    width: 18px;
+    height: 18px;
+    margin: 0;
     accent-color: var(--primary-color);
+    cursor: inherit;
   }
+}
+
+.pf-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-alt);
+  color: var(--text-muted);
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
 }
 
 .pf-text {
   display: flex;
+  flex: 1;
   flex-direction: column;
+  gap: 1px;
   min-width: 0;
 
   strong {
-    font-size: 0.88rem;
+    font-size: 0.86rem;
     font-weight: 600;
   }
 
   small {
     color: var(--text-muted);
     font-size: 0.8rem;
+    line-height: 1.4;
     overflow-wrap: anywhere;
   }
 }
@@ -305,7 +425,8 @@
   align-items: center;
   justify-content: flex-end;
   gap: 8px;
-  padding-top: 8px;
+  margin-top: 2px;
+  padding: 10px 4px 0;
   border-top: 1px solid var(--border-color);
 
   .pf-link {
@@ -314,13 +435,18 @@
 }
 
 .pf-link {
-  color: var(--primary-color);
+  color: var(--primary-hover);
   font-size: 0.84rem;
   font-weight: 600;
+  &:hover {
+    text-decoration: underline;
+  }
 }
 
 .pf-btn {
-  padding: 7px 14px;
+  display: inline-flex;
+  align-items: center;
+  padding: 7px 16px;
   border: 1px solid var(--border-strong);
   border-radius: 999px;
   background: var(--surface-color);
@@ -331,7 +457,8 @@
   cursor: pointer;
 
   &:hover:not(:disabled) {
-    border-color: var(--primary-color);
+    border-color: var(--text-faint);
+    background: var(--surface-alt);
   }
 
   &.primary {
@@ -340,7 +467,9 @@
     color: var(--on-primary);
 
     &:hover:not(:disabled) {
+      border-color: var(--primary-hover);
       background: var(--primary-hover);
+      color: var(--on-primary);
     }
   }
 
@@ -348,4 +477,30 @@
     cursor: not-allowed;
     opacity: 0.5;
   }
+}
+
+// Empty profile: say why there is nothing to tick and offer the way to fix it.
+.pf-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 12px 8px;
+  text-align: center;
+
+  p {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 0.86rem;
+  }
+}
+
+.pf-empty-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--primary-light);
+  color: var(--primary-color);
 }

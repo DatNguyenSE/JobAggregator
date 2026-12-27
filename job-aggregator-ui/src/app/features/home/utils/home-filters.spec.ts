@@ -1,5 +1,6 @@
 import {
   DEFAULT_HOME_FILTERS,
+  describeExperience,
   homeFiltersKey,
   isDefaultHomeFilters,
   loadHomeFilters,
@@ -50,6 +51,25 @@ describe('home filters storage', () => {
     expect(statusFilterValues(null)).toEqual([]);
     expect(statusFilterValues('hide-rejected')).toEqual(['none', 'applied']);
     expect(statusFilterValues('rejected')).toEqual(['rejected']);
+  });
+
+  it('says an experience range by the years it spans', () => {
+    expect(describeExperience([])).toBeNull();
+    expect(describeExperience(['OneToTwoYears'])).toBe('1 đến 2 năm');
+    expect(describeExperience(['OneToTwoYears', 'ThreeToFiveYears'])).toBe('1 – 5 năm');
+    expect(describeExperience(['NoExperience', 'UnderOneYear', 'OneToTwoYears'])).toBe(
+      'Tối đa 2 năm',
+    );
+    expect(describeExperience(['ThreeToFiveYears', 'OverFiveYears'])).toBe('Từ 3 năm');
+    expect(
+      describeExperience([
+        'NoExperience',
+        'UnderOneYear',
+        'OneToTwoYears',
+        'ThreeToFiveYears',
+        'OverFiveYears',
+      ]),
+    ).toBe('Mọi mức kinh nghiệm');
   });
 
   it('drops a district without its province', () => {

@@ -42,6 +42,27 @@ export function companyLabel(name: string | null | undefined, fallback = ''): st
   return (start > 0 ? words.slice(start).join(' ') : full) || fallback.trim() || '?';
 }
 
+/**
+ * One to four letters for a small avatar, taken from `companyLabel`: the brand's own acronym when the
+ * name starts with one ("FPT Software" becomes "FPT"), otherwise the first letters of the first two
+ * words ("Công Ty TNHH Minh Phát" becomes "MP").
+ */
+export function companyInitials(name: string | null | undefined, fallback = ''): string {
+  const words = companyLabel(name, fallback)
+    .normalize('NFC')
+    .split(' ')
+    .map((word) => word.replace(/[^\p{L}\p{N}&]/gu, ''))
+    .filter(Boolean);
+  if (!words.length) return '?';
+  const [first] = words;
+  if (/^[\p{Lu}\p{N}&]{2,4}$/u.test(first) && /\p{Lu}/u.test(first)) return first;
+  return words
+    .slice(0, 2)
+    .map((word) => word.charAt(0))
+    .join('')
+    .toLocaleUpperCase('vi');
+}
+
 /** Stable hue per company so the same name always gets the same colour. */
 export function companyHue(seed: string): number {
   let hash = 0;
@@ -67,6 +88,14 @@ export function companyHue(seed: string): number {
         referrerpolicy="no-referrer"
         (error)="failedUrl.set(logoUrl())"
       />
+    } @else if (monogram()) {
+      <span
+        class="tile mono"
+        [attr.data-len]="initials().length"
+        [style.--h]="hue()"
+        [attr.title]="label()"
+        >{{ initials() }}</span
+      >
     } @else {
       <span class="tile" [attr.data-len]="sizeClass()" [style.--h]="hue()" [attr.title]="label()">{{
         label()
@@ -117,6 +146,23 @@ export function companyHue(seed: string): number {
       font-size: calc(var(--avatar-size, 44px) * 0.135);
       font-weight: 600;
     }
+    /* Soft tint of the company hue, mixed with the theme's surface and text so it works in both themes. */
+    .tile.mono {
+      --tone: hsl(var(--h) 60% 45%);
+      background: color-mix(in srgb, var(--tone) 14%, var(--surface-color, #fff));
+      box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone) 22%, transparent);
+      color: color-mix(in srgb, var(--tone) 55%, var(--text-main, #0f1720));
+      font-size: calc(var(--avatar-size, 44px) * 0.38);
+      letter-spacing: 0.01em;
+      line-height: 1;
+      text-shadow: none;
+    }
+    .tile.mono[data-len='3'] {
+      font-size: calc(var(--avatar-size, 44px) * 0.3);
+    }
+    .tile.mono[data-len='4'] {
+      font-size: calc(var(--avatar-size, 44px) * 0.25);
+    }
   `,
 })
 export class CompanyAvatarComponent {
@@ -124,12 +170,15 @@ export class CompanyAvatarComponent {
   /** Printed in the tile when the company name is missing. */
   readonly fallback = input('');
   readonly logoUrl = input<string | null | undefined>(null);
+  /** Print initials instead of the name: for avatars too small for a name to stay readable. */
+  readonly monogram = input(false);
 
   protected readonly failedUrl = signal<string | null | undefined>(null);
   protected readonly showLogo = computed(
     () => !!this.logoUrl() && this.failedUrl() !== this.logoUrl(),
   );
   protected readonly label = computed(() => companyLabel(this.name(), this.fallback()));
+  protected readonly initials = computed(() => companyInitials(this.name(), this.fallback()));
   /** Longer names get a smaller font so the whole name fits inside the tile. */
   protected readonly sizeClass = computed(() => {
     const length = this.label().length;

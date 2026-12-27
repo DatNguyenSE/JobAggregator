@@ -1,85 +1,101 @@
-<article class="tile linked" [class.is-rejected]="status() === 'rejected'">
-  <div class="head">
-    <app-company-avatar
-      class="logo"
-      [name]="job().employerName"
-      [fallback]="job().title"
-      [logoUrl]="job().employerLogoUrl"
-    />
+<article class="tile" [class.is-dimmed]="dimmed()">
+  <header class="head">
+    @if (hasEmployer()) {
+      <app-company-avatar
+        class="logo"
+        [name]="job().employerName"
+        [logoUrl]="job().employerLogoUrl"
+        [monogram]="true"
+      />
+    } @else {
+      <span class="logo logo-ph" aria-hidden="true">
+        <app-icon [name]="isFacebook() ? 'users' : 'building'" [size]="22" />
+      </span>
+    }
     <div class="titles">
-      <h3 class="title">
+      <h2 class="title">
         <a [routerLink]="['/jobs', job().id]">{{ job().title }}</a>
-      </h3>
+      </h2>
       @if (job().employerName) {
         <p class="employer">{{ job().employerName }}</p>
       }
     </div>
+  </header>
+
+  <div class="pay" [class.muted]="!salary() || negotiable()">
+    <p class="salary">
+      <app-icon name="banknote" [size]="16" />
+      <span>{{ salary() || 'Chưa rõ mức lương' }}</span>
+    </p>
+    @if (extraPay().length) {
+      <ul class="extras" aria-label="Khoản thu nhập khác">
+        @for (item of extraPay(); track $index) {
+          <li>{{ item }}</li>
+        }
+        @if (morePay()) {
+          <li class="more">+{{ morePay() }}<span class="visually-hidden"> khoản khác</span></li>
+        }
+      </ul>
+    }
   </div>
 
-  @if (salary()) {
-    <div class="pay">
-      <p class="salary" [attr.title]="job().salaryInfo">
-        <app-icon name="banknote" [size]="16" />
-        <span>{{ salary() }}</span>
-      </p>
-      @if (extraPay().length) {
-        <ul class="pay-extras" aria-label="Khoản thu nhập khác">
-          @for (item of extraPay(); track $index) {
-            <li>{{ item }}</li>
-          }
-          @if (morePay()) {
-            <li class="more">+{{ morePay() }}</li>
-          }
-        </ul>
+  @if (job().location || job().workingFormat || experience()) {
+    <ul class="meta">
+      @if (job().location) {
+        <li class="place">
+          <app-icon name="mapPin" [size]="15" />
+          <span>{{ job().location }}</span>
+        </li>
       }
-    </div>
-  }
-
-  <ul class="meta">
-    @if (job().location) {
-      <li>
-        <app-icon name="mapPin" [size]="15" />
-        <span>{{ job().location }}</span>
-      </li>
-    }
-    @if (job().workingFormat) {
-      <li>
-        <app-icon name="clock" [size]="15" />
-        <span>{{ job().workingFormat }}</span>
-      </li>
-    }
-    @if (experience()) {
-      <li>
-        <app-icon name="briefcase" [size]="15" />
-        <span>{{ experience() }}</span>
-      </li>
-    }
-  </ul>
-
-  @if (tags().length) {
-    <ul class="tags" aria-label="Ngành nghề">
-      @for (tag of tags(); track $index) {
-        <li>{{ tag }}</li>
+      @if (job().workingFormat) {
+        <li>
+          <app-icon name="clock" [size]="15" />
+          <span>{{ job().workingFormat }}</span>
+        </li>
       }
-      @if (moreTags()) {
-        <li class="more" [attr.title]="job().occupations?.join(', ')">+{{ moreTags() }}</li>
+      @if (experience()) {
+        <li>
+          <app-icon name="briefcase" [size]="15" />
+          <span>{{ experience() }}</span>
+        </li>
       }
     </ul>
   }
 
-  <footer class="foot">
-    <span class="source" [class.fb]="isFacebook()">
-      <span class="dot" aria-hidden="true"></span>{{ sourceLabel() }}
-    </span>
-    @if (status(); as mark) {
-      <span class="mark" [class]="mark">{{ statusLabels[mark] }}</span>
+  <div class="end">
+    @if (tags().length) {
+      <ul class="tags" aria-label="Ngành nghề">
+        @for (tag of tags(); track $index) {
+          <li>{{ tag }}</li>
+        }
+        @if (hiddenTags().length) {
+          <li class="more">
+            <span aria-hidden="true">+{{ hiddenTags().length }}</span>
+            <span class="visually-hidden">{{ hiddenTags().join(', ') }}</span>
+          </li>
+        }
+      </ul>
     }
-    @if (expiry(); as info) {
-      <span class="expiry" [class]="info.state">{{ info.text }}</span>
-    }
-    @if (posted()) {
-      <time [attr.datetime]="job().postedDate">{{ posted() }}</time>
-    }
-    <app-icon class="open" name="arrowRight" [size]="16" />
-  </footer>
+
+    <footer class="foot">
+      <p class="origin">
+        <span class="source" [class.fb]="isFacebook()">
+          <span class="dot" aria-hidden="true"></span>{{ sourceLabel() }}
+        </span>
+        @if (posted()) {
+          <span class="sep" aria-hidden="true">·</span>
+          <time [attr.datetime]="job().postedDate">{{ posted() }}</time>
+        }
+      </p>
+      <!-- One badge: the user's own mark wins over the deadline, which no longer matters once they acted. -->
+      @if (status(); as mark) {
+        <span class="badge" [class]="mark">
+          <app-icon [name]="mark === 'applied' ? 'check' : 'x'" [size]="13" />
+          {{ statusLabels[mark] }}
+        </span>
+      } @else if (expiry(); as info) {
+        <span class="badge" [class]="info.state">{{ info.short }}</span>
+      }
+    </footer>
+  </div>
 </article>
