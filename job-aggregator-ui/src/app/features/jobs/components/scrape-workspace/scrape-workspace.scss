@@ -1,170 +1,142 @@
-// ═══════════════════════════════════════════════════════════════════════════
-// JOB WORKSPACE STYLES - MODERN, RESPONSIVE, COHESIVE
-// ═══════════════════════════════════════════════════════════════════════════
-
-.job-container {
-  max-width: var(--content-max);
-  margin: 1.5rem auto 3.5rem;
-  padding: 0 1.25rem;
-}
-
-// ── WORKSPACE HERO ─────────────────────────────────────────────────────────
-.workspace-header {
-  margin-bottom: 1.25rem;
-
-  .header-intro {
-    h2 {
-      font-size: 1.65rem;
-      font-weight: 800;
-      color: var(--text-main);
-      letter-spacing: -0.025em;
-      margin: 0 0 0.3rem 0;
-    }
-
-    p {
-      font-size: 0.92rem;
-      color: var(--text-muted);
-      margin: 0;
-    }
-  }
-}
-
-// ── SEARCH PANEL ───────────────────────────────────────────────────────────
-.search-panel {
-  background: var(--surface-color);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-md);
-  border: 1.5px solid var(--border-strong);
-  overflow: hidden;
-  margin-bottom: 2rem;
-  transition:
-    border-color 0.2s ease,
-    box-shadow 0.2s ease;
-
-  &:focus-within {
-    box-shadow: var(--shadow-lg);
-  }
-}
-
-// ── SEGMENTED TAB SWITCHER ─────────────────────────────────────────────────
-.tab-switcher {
+// Scrape page: one heading, one form card that ends with its action, then the results.
+.scrape-page {
   display: flex;
-  background: var(--surface-alt);
-  border: 1px solid var(--border-color);
-  padding: 5px;
-  border-radius: var(--radius-md);
-  margin: 1.25rem 1.5rem 0.5rem;
-  gap: 4px;
-
-  .tab-btn {
-    flex: 1;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.5rem;
-    padding: 0.65rem 1rem;
-    font-size: 0.9rem;
-    font-weight: 500;
-    color: var(--text-muted);
-    background: transparent;
-    border: 1.5px solid transparent;
-    border-radius: var(--radius-sm);
-    cursor: pointer;
-    transition:
-      background-color 0.15s ease,
-      border-color 0.15s ease,
-      color 0.15s ease,
-      box-shadow 0.15s ease;
-
-    .tab-icon {
-      font-size: 1.05rem;
-    }
-
-    &.active {
-      background: var(--surface-color);
-      color: var(--primary-color);
-      font-weight: 600;
-      border: 1.5px solid var(--primary-color);
-      box-shadow: var(--shadow-sm);
-    }
-
-    &:hover:not(.active) {
-      background: var(--surface-color);
-      color: var(--text-main);
-    }
-  }
+  flex-direction: column;
+  gap: 20px;
+  max-width: var(--content-max);
+  margin: 0 auto;
+  padding: 8px 0 56px;
 }
 
-// ── Entrance + interaction ─────────────────────────────────────────────────
-@keyframes rise-in {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.workspace-header,
-.search-panel {
-  animation: rise-in 0.35s ease both;
-}
-
-.search-panel {
-  animation-delay: 0.05s;
-}
-
-.tab-switcher .tab-btn:hover:not(.active):not(:disabled) {
-  background: var(--surface-color);
-}
-// ── Single-source header (replaces the two tabs) ───────────────────────────
-.source-head {
+.page-head {
   display: flex;
   align-items: center;
   gap: 14px;
-  margin: 1.25rem 1.5rem 0.25rem;
-  padding-bottom: 1rem;
-  border-bottom: 1px solid var(--border-color);
 
-  h3 {
+  h1 {
     margin: 0;
-    font-size: 1.05rem;
+    font-size: 1.6rem;
     font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
   }
 
   p {
-    margin: 2px 0 0;
+    margin: 4px 0 0;
     color: var(--text-muted);
-    font-size: 0.85rem;
+    font-size: 0.9rem;
   }
 }
 
-.source-mark {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  flex: none;
-  border-radius: 12px;
-  background: var(--sage-ink);
-  color: var(--surface-color);
-  font-size: 0.95rem;
-  font-weight: 800;
-  letter-spacing: -0.02em;
+.page-titles {
+  flex: 1;
+  min-width: 0;
 }
 
-.source-head.fb .source-mark {
-  background: #1877f2;
-  color: #fff;
+.brand {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: var(--sage-ink);
+  color: var(--surface-color);
+  font-size: 1rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+
+  &.fb {
+    background: #1877f2;
+    color: #fff;
+  }
+}
+
+.quota {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 6px 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  background: var(--surface-color);
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+// The form card. Its sections (panel fields, filters, action bar) bring their own padding.
+.panel {
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  background: var(--surface-color);
+  box-shadow: var(--shadow-sm);
 }
 
 .level-filters {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem;
-  padding: 1rem 1.5rem;
-  border-top: 1px solid var(--border-color);
+  gap: 8px;
+  padding: 0 24px 22px;
+
+  .row-label {
+    margin-right: 4px;
+    color: var(--text-muted);
+    font-size: 0.84rem;
+    font-weight: 600;
+  }
+}
+
+// Admin page only: both sources on one page.
+.tab-switcher {
+  display: inline-flex;
+  align-self: flex-start;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--sage);
+
+  .tab-btn {
+    gap: 8px;
+    padding: 7px 16px;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 0.88rem;
+
+    &:hover:not(:disabled) {
+      background: transparent;
+      color: var(--text-main);
+    }
+
+    &.active {
+      background: var(--surface-color);
+      box-shadow: var(--shadow-sm);
+      color: var(--text-main);
+      font-weight: 600;
+    }
+  }
+}
+
+@media (max-width: 640px) {
+  .page-head {
+    flex-wrap: wrap;
+    gap: 12px;
+
+    h1 {
+      font-size: 1.35rem;
+    }
+  }
+
+  .quota {
+    white-space: normal;
+  }
+
+  .level-filters {
+    padding: 0 16px 18px;
+  }
 }

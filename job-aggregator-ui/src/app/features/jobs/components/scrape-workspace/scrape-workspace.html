@@ -1,72 +1,61 @@
-<div class="job-container">
-  <!-- ══ HEADER ═════════════════════════════════════════════════════════ -->
-  <header class="workspace-header">
-    <div class="header-intro">
-      <h2>
+<div class="scrape-page">
+  <!-- One heading for the page: the source, what the page does and what a run may take. -->
+  <header class="page-head">
+    <span class="brand" [class.fb]="activeTab === 'facebook'" aria-hidden="true">
+      @if (activeTab === 'facebook') {
+        <svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" focusable="false">
+          <path
+            d="M9.101 23.691v-7.98H6.627v-3.667h2.474v-1.58c0-4.085 1.848-5.978 5.858-5.978.401 0 .955.042 1.468.103a8.68 8.68 0 0 1 1.141.195v3.325a8.623 8.623 0 0 0-.653-.036 26.805 26.805 0 0 0-.733-.009c-.707 0-1.259.096-1.675.309a1.686 1.686 0 0 0-.679.622c-.258.42-.374.995-.374 1.752v1.297h3.919l-.386 2.103-.287 1.564h-3.246v8.245C19.396 23.238 24 18.179 24 12.044c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.628 3.874 10.35 9.101 11.647Z"
+          />
+        </svg>
+      } @else {
+        24h
+      }
+    </span>
+    <div class="page-titles">
+      <h1>
+        {{ activeTab === 'facebook' ? 'Lấy tin từ nhóm Facebook' : 'Lấy tin từ Vieclam24h' }}
+      </h1>
+      <p>
         {{
           activeTab === 'facebook'
-            ? 'Tin việc làm từ nhóm Facebook'
-            : 'Tin việc làm từ Việc Làm 24h'
+            ? 'Chọn một nhóm công khai. Hệ thống đọc bài trong nhóm và chỉ giữ lại tin tuyển dụng.'
+            : 'Lấy tin mới trên vieclam24h.vn theo từ khóa, hoặc tìm lại trong những tin đã lưu.'
         }}
-      </h2>
-      <p>Tìm trong kho tin đã lưu hoặc lấy thêm tin mới theo hạn mức của bạn.</p>
+      </p>
     </div>
+    @if (quotaText) {
+      <p class="quota"><app-icon name="usage" [size]="15" /> {{ quotaText }}</p>
+    }
   </header>
 
-  <!-- ══ SEARCH PANEL ══════════════════════════════════════════════════ -->
-  <div class="search-panel">
-    @if (adminWorkspace) {
-      <div class="tab-switcher">
-        <button
-          class="tab-btn"
-          [class.active]="activeTab === 'vieclam24h'"
-          (click)="setTab('vieclam24h')"
-        >
-          <span class="tab-icon"><app-icon name="briefcase" [size]="18" /></span>
-          <span class="tab-label">Việc Làm 24h</span>
-        </button>
-        <button
-          class="tab-btn"
-          [class.active]="activeTab === 'facebook'"
-          (click)="setTab('facebook')"
-        >
-          <span class="tab-icon"><app-icon name="users" [size]="18" /></span>
-          <span class="tab-label">Facebook Groups</span>
-        </button>
-      </div>
-    } @else {
-      <div class="source-head" [class.fb]="activeTab === 'facebook'">
-        <span class="source-mark" aria-hidden="true">
-          @if (activeTab === 'facebook') {
-            <svg
-              class="brand-svg"
-              viewBox="0 0 24 24"
-              width="24"
-              height="24"
-              fill="currentColor"
-              aria-hidden="true"
-              focusable="false"
-            >
-              <path
-                d="M9.101 23.691v-7.98H6.627v-3.667h2.474v-1.58c0-4.085 1.848-5.978 5.858-5.978.401 0 .955.042 1.468.103a8.68 8.68 0 0 1 1.141.195v3.325a8.623 8.623 0 0 0-.653-.036 26.805 26.805 0 0 0-.733-.009c-.707 0-1.259.096-1.675.309a1.686 1.686 0 0 0-.679.622c-.258.42-.374.995-.374 1.752v1.297h3.919l-.386 2.103-.287 1.564h-3.246v8.245C19.396 23.238 24 18.179 24 12.044c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.628 3.874 10.35 9.101 11.647Z"
-              />
-            </svg>
-          } @else {
-            24h
-          }
-        </span>
-        <div>
-          <h3>{{ activeTab === 'facebook' ? 'Nhóm Facebook' : 'Việc Làm 24h' }}</h3>
-          <p>
-            {{
-              activeTab === 'facebook'
-                ? 'Chọn một nhóm công khai để xem tin đã lưu hoặc lấy tin mới.'
-                : 'Tìm trong tin đã lưu hoặc lấy thêm tin mới từ vieclam24h.vn.'
-            }}
-          </p>
-        </div>
-      </div>
-    }
+  @if (adminWorkspace) {
+    <div class="tab-switcher" role="tablist" aria-label="Nguồn">
+      <button
+        type="button"
+        role="tab"
+        class="tab-btn"
+        [class.active]="activeTab === 'vieclam24h'"
+        [attr.aria-selected]="activeTab === 'vieclam24h'"
+        (click)="setTab('vieclam24h')"
+      >
+        <app-icon name="briefcase" [size]="17" /> Việc Làm 24h
+      </button>
+      <button
+        type="button"
+        role="tab"
+        class="tab-btn"
+        [class.active]="activeTab === 'facebook'"
+        [attr.aria-selected]="activeTab === 'facebook'"
+        (click)="setTab('facebook')"
+      >
+        <app-icon name="users" [size]="17" /> Facebook Groups
+      </button>
+    </div>
+  }
+
+  <!-- The form reads top to bottom and ends with its action, so it needs no "next step" hints. -->
+  <section class="panel" aria-label="Lấy tin">
     @if (activeTab === 'facebook') {
       <app-facebook-panel
         [canScrape]="canScrape"
@@ -105,8 +94,9 @@
       />
     }
 
-    @if (activeTab !== 'facebook' || session.selectedGroup) {
-      <div class="level-filters" role="group" aria-label="Bộ lọc kinh nghiệm">
+    @if (showLevelFilters) {
+      <div class="level-filters" role="group" aria-label="Lọc theo kinh nghiệm và cấp bậc">
+        <span class="row-label">Lọc thêm</span>
         <app-range-filter
           label="Kinh nghiệm"
           [options]="experienceOptions"
@@ -130,9 +120,8 @@
       (searchRequested)="searchJobs()"
       (scrape)="startScrape()"
     />
-  </div>
+  </section>
 
-  <!-- ══ RESULTS ═══════════════════════════════════════════════════════ -->
   <app-job-results-section
     [isLoading]="session.isLoading"
     [message]="resultMessage"
@@ -148,12 +137,7 @@
     [jobs]="session.jobs"
     [page]="session.page"
     [hasMore]="session.hasMore"
-    [expandedJobIds]="session.expandedJobIds"
-    [newScrapedJobIds]="session.newScrapedJobIds"
     (retry)="retryProcessing()"
     (pageChange)="changePage($event)"
-    (toggleJob)="session.toggleJob($event)"
-    (expandAll)="session.expandAll()"
-    (collapseAll)="session.collapseAll()"
   />
 </div>

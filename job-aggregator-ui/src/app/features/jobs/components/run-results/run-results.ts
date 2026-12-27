@@ -10,22 +10,25 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { JobPost } from '../../models/job.model';
+import { JobPost, JobSearchResponse } from '../../models/job.model';
 import { IconComponent } from '../../../../shared/components/icon/icon';
-import { JobCardComponent } from '../job-card/job-card';
+import { JobTileSkeletonComponent } from '../../../../shared/components/job-tile-skeleton/job-tile-skeleton';
+import { JobTileComponent } from '../job-tile/job-tile';
+import { ScrapeProgressComponent } from '../scrape-progress/scrape-progress';
 
 /** Pause between two jobs appearing, and the shorter pause used when many are waiting. */
 const REVEAL_MS = 220;
 const REVEAL_FAST_MS = 90;
 
 /**
- * Jobs found by the current run. They appear one at a time, in the order the worker found them,
- * even when several arrive between two status checks.
+ * The current run in one panel: live count and progress, the jobs it finds, then its outcome. Jobs appear
+ * one at a time, in the order the worker found them, even when several arrive between two status checks.
+ * Content projected into the panel (the outcome message) is placed after the jobs.
  */
 @Component({
   selector: 'app-run-results',
   standalone: true,
-  imports: [IconComponent, JobCardComponent],
+  imports: [IconComponent, JobTileComponent, JobTileSkeletonComponent, ScrapeProgressComponent],
   templateUrl: './run-results.html',
   styleUrl: './run-results.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -36,23 +39,29 @@ export class RunResultsComponent {
   readonly running = input(false);
   /** Number of jobs the user asked for. 0 when unknown. */
   readonly target = input(0);
-  readonly expandedJobIds = input<ReadonlySet<string>>(new Set());
   readonly viewSavedLabel = input('Xem tin đã lưu');
+  /** What the run is doing, e.g. "Đang gửi yêu cầu cào...". Shown until the first counts arrive. */
+  readonly statusText = input('');
+  /** Latest status response, for the counts line; null hides it. */
+  readonly progress = input<JobSearchResponse | null>(null);
 
-  readonly toggleJob = output<string>();
-  readonly expandAll = output<void>();
-  readonly collapseAll = output<void>();
   readonly viewSaved = output<void>();
 
   /** The jobs already revealed on screen. */
   protected readonly shown = signal<JobPost[]>([]);
 
+  /** Placeholders for the jobs still to come, at most one row of the grid. */
   protected readonly skeletons = computed(() => {
     if (!this.running()) return [] as number[];
     const target = this.target();
     const remaining = target > 0 ? Math.max(0, target - this.shown().length) : 1;
-    return Array.from({ length: Math.min(2, remaining) }, (_, index) => index);
+    return Array.from({ length: Math.min(3, remaining) }, (_, index) => index);
   });
+
+  protected readonly showStatus = computed(
+    () =>
+      this.running() && !!this.statusText() && typeof this.progress()?.matchedCount !== 'number',
+  );
 
   protected readonly percent = computed(() => {
     const target = this.target();

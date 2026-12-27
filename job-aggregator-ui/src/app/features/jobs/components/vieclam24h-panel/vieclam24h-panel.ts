@@ -1,11 +1,12 @@
 import { Component, model, output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { IconComponent } from '../../../../shared/components/icon/icon';
 import { LOCATIONS } from '../../data/locations';
 
 @Component({
   selector: 'app-vieclam24h-panel',
   standalone: true,
-  imports: [FormsModule],
+  imports: [FormsModule, IconComponent],
   templateUrl: './vieclam24h-panel.html',
   styleUrl: './vieclam24h-panel.scss',
 })

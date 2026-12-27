@@ -1,131 +1,155 @@
-.slider-section {
-  padding: 1.1rem 1.5rem 1.25rem;
+// Last part of the form card: the count on the left, the actions on the right.
+.action-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px 24px;
   border-top: 1px solid var(--border-color);
+  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
   background: var(--surface-alt);
-  .slider-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    margin-bottom: 0.9rem;
-    .field-label {
-      margin: 0;
-      font-size: 0.9rem;
-      font-weight: 500;
-      color: var(--text-main);
-      strong {
-        color: var(--primary-color);
-        font-variant-numeric: tabular-nums;
-      }
-    }
+}
+
+.action-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+}
+
+.count {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.count-label {
+  color: var(--text-main);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.count-limit {
+  color: var(--text-faint);
+  font-size: 0.8rem;
+}
+
+// − [10] + in one bordered control; 38px tall, each button a 36px target.
+.stepper {
+  display: inline-flex;
+  align-items: stretch;
+  height: 38px;
+  box-sizing: border-box;
+  overflow: hidden;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface-color);
+
+  &:focus-within {
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary-color) 18%, transparent);
   }
-  .slider-limit-tag {
-    padding: 0.2rem 0.6rem;
-    border: 1px solid var(--border-color);
-    border-radius: 999px;
-    background: var(--surface-color);
-    color: var(--text-muted);
-    font-size: 0.75rem;
-    white-space: nowrap;
-  }
-  .modern-slider {
-    width: 100%;
-    margin: 0;
+
+  button {
+    width: 36px;
     padding: 0;
-    height: 6px;
-    appearance: none;
-    -webkit-appearance: none;
-    border: none;
-    border-radius: 999px;
-    background: linear-gradient(
-      to right,
-      var(--primary-color) var(--fill, 0%),
-      var(--border-strong) var(--fill, 0%)
-    );
-    accent-color: var(--primary-color);
-    cursor: pointer;
-    &::-webkit-slider-thumb {
-      -webkit-appearance: none;
-      width: 20px;
-      height: 20px;
-      border: 3px solid var(--surface-color);
-      border-radius: 50%;
-      background: var(--primary-color);
-      box-shadow: var(--shadow-md);
-      transition: transform 0.15s ease;
+    border-radius: 0;
+    background: transparent;
+    color: var(--text-main);
+
+    &:hover:not(:disabled) {
+      background: var(--surface-alt);
     }
-    &:hover::-webkit-slider-thumb {
-      transform: scale(1.15);
-    }
-    &:active::-webkit-slider-thumb {
-      transform: scale(1.25);
-    }
-    &::-moz-range-thumb {
-      width: 16px;
-      height: 16px;
-      border: 3px solid var(--surface-color);
-      border-radius: 50%;
-      background: var(--primary-color);
-    }
+
     &:focus-visible {
-      outline: 2px solid var(--primary-color);
-      outline-offset: 4px;
+      outline-offset: -2px;
+    }
+
+    &:disabled {
+      opacity: 0.35;
     }
   }
-  .slider-ticks {
-    display: flex;
-    justify-content: space-between;
-    margin-top: 0.4rem;
-    color: var(--text-faint);
-    font-size: 0.75rem;
+
+  input {
+    width: 52px;
+    height: auto;
+    padding: 0;
+    border: 0;
+    border-inline: 1px solid var(--border-color);
+    border-radius: 0;
+    background: transparent;
+    font-size: 0.95rem;
+    font-weight: 700;
     font-variant-numeric: tabular-nums;
+    text-align: center;
+    -moz-appearance: textfield;
+    appearance: textfield;
+
+    &::-webkit-inner-spin-button,
+    &::-webkit-outer-spin-button {
+      margin: 0;
+      -webkit-appearance: none;
+    }
+
+    &:focus {
+      border-color: var(--border-color);
+      box-shadow: none;
+    }
   }
 }
 
-.action-footer {
-  padding: 1.1rem 1.5rem 1.25rem;
-  border-top: 1px solid var(--border-color);
-  .action-buttons-group {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.75rem;
-  }
-  .main-search-btn,
-  .main-scrape-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.5rem;
-    padding: 0.7rem 1.4rem;
-    font-size: 0.95rem;
-    font-weight: 600;
-  }
-  .main-search-btn {
-    flex: 1.2;
-    min-width: 220px;
-    border: 1px solid var(--border-strong);
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-left: auto;
+}
+
+.main-search-btn,
+.main-scrape-btn {
+  height: 42px;
+  gap: 8px;
+  padding: 0 18px;
+  font-size: 0.92rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.main-search-btn {
+  border: 1px solid var(--border-strong);
+  background: var(--surface-color);
+  color: var(--text-main);
+
+  &:hover:not(:disabled) {
+    border-color: var(--primary-color);
     background: var(--surface-color);
-    color: var(--text-main);
-    &:hover:not(:disabled) {
-      background: var(--surface-alt);
-      border-color: var(--primary-color);
-      color: var(--primary-color);
-    }
+    color: var(--primary-hover);
   }
-  .main-scrape-btn {
-    flex: 1;
-    min-width: 200px;
-    background: var(--primary-color);
-    color: var(--on-primary);
-    box-shadow: 0 6px 16px -6px var(--primary-color);
-    &:hover:not(:disabled) {
-      background: var(--primary-hover);
-      transform: translateY(-1px);
-    }
+}
+
+.main-scrape-btn {
+  padding: 0 22px;
+  box-shadow: 0 6px 16px -8px var(--primary-color);
+}
+
+.action-notice {
+  margin: 0;
+  color: var(--text-faint);
+  font-size: 0.78rem;
+}
+
+@media (max-width: 640px) {
+  .action-bar {
+    padding: 14px 16px;
   }
-  .action-notice {
-    margin: 0.75rem 0 0;
-    color: var(--text-muted);
-    font-size: 0.8rem;
+
+  .actions {
+    width: 100%;
+    margin-left: 0;
+
+    button {
+      flex: 1;
+    }
   }
 }

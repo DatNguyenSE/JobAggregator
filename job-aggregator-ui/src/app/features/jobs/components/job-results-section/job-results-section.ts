@@ -1,20 +1,24 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { Component, input, output } from '@angular/core';
 import { JobPost, JobSearchResponse } from '../../models/job.model';
-import { ScrapeProgressComponent } from '../scrape-progress/scrape-progress';
-import { JobCardComponent } from '../job-card/job-card';
+import { JobTileComponent } from '../job-tile/job-tile';
 import { RunResultsComponent } from '../run-results/run-results';
 import { IconComponent } from '../../../../shared/components/icon/icon';
-import { LogoLoaderComponent } from '../../../../shared/components/logo-loader/logo-loader';
+import { JobTileSkeletonComponent } from '../../../../shared/components/job-tile-skeleton/job-tile-skeleton';
 
+/**
+ * Results under the scrape form: the jobs the current run finds, or the saved jobs that match the form.
+ * Both use the job tiles of the home page, so a job looks the same everywhere it is listed.
+ */
 @Component({
   selector: 'app-job-results-section',
   standalone: true,
   imports: [
     IconComponent,
-    JobCardComponent,
-    ScrapeProgressComponent,
+    JobTileComponent,
+    JobTileSkeletonComponent,
+    NgTemplateOutlet,
     RunResultsComponent,
-    LogoLoaderComponent,
   ],
   templateUrl: './job-results-section.html',
   styleUrl: './job-results-section.scss',
@@ -29,8 +33,6 @@ export class JobResultsSectionComponent {
   readonly jobs = input<JobPost[]>([]);
   readonly page = input(1);
   readonly hasMore = input(false);
-  readonly expandedJobIds = input<ReadonlySet<string>>(new Set());
-  readonly newScrapedJobIds = input<ReadonlySet<string>>(new Set());
   /** 'scrape' lists only what the current run found; 'search' lists stored jobs. */
   readonly mode = input<'search' | 'scrape'>('search');
   readonly runJobs = input<JobPost[]>([]);
@@ -40,7 +42,6 @@ export class JobResultsSectionComponent {
   readonly viewSaved = output<void>();
   readonly retry = output<void>();
   readonly pageChange = output<number>();
-  readonly toggleJob = output<string>();
-  readonly expandAll = output<void>();
-  readonly collapseAll = output<void>();
+
+  protected readonly skeletons = [1, 2, 3];
 }

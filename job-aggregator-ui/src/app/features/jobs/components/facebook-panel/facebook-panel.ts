@@ -12,13 +12,27 @@ import {
   normalizeFacebookUrl,
 } from '../../services/facebook-url';
 import { IconComponent } from '../../../../shared/components/icon/icon';
-
 import { LogoLoaderComponent } from '../../../../shared/components/logo-loader/logo-loader';
+import {
+  SelectFilterComponent,
+  SelectOption,
+} from '../../../../shared/components/select-filter/select-filter';
 
+/**
+ * The Facebook half of the scrape form, in three states: pick a saved group, work with the chosen group
+ * (its saved jobs, or fetch new ones), or add a group by its link.
+ */
 @Component({
   selector: 'app-facebook-panel',
   standalone: true,
-  imports: [IconComponent, DatePipe, FormsModule, NgTemplateOutlet, LogoLoaderComponent],
+  imports: [
+    IconComponent,
+    DatePipe,
+    FormsModule,
+    NgTemplateOutlet,
+    LogoLoaderComponent,
+    SelectFilterComponent,
+  ],
   templateUrl: './facebook-panel.html',
   styleUrl: './facebook-panel.scss',
 })
@@ -56,6 +70,18 @@ export class FacebookPanelComponent {
   readonly showFreshnessDays = computed(
     () => !this.hasKeyword() && this.facebookViewOption() === 'CHRONOLOGICAL',
   );
+
+  /** Region filter of the group list, as a filter pill; groups without a region have their own choice. */
+  readonly provinceOptions = computed<SelectOption[]>(() =>
+    this.groupProvinces().length || this.groupProvince()
+      ? [
+          ...this.groupProvinces().map((province) => ({ value: province, label: province })),
+          { value: NO_PROVINCE, label: 'Chưa rõ khu vực' },
+        ]
+      : [],
+  );
+  /** The chosen group's "Lấy tin mới" tab is open. */
+  readonly fetchMode = computed(() => this.showScrapeForm() && this.canScrape());
 
   readonly loadGroups = output<number>();
   readonly filterProvince = output<string>();
@@ -95,9 +121,6 @@ export class FacebookPanelComponent {
       this.pasteFailed.set(true);
     }
   }
-  /** Lets the user reopen the saved-group list while filling in the new-group form. */
-  readonly catalogExpanded = signal(false);
-
   /** True while the user is adding a brand-new group (no saved group selected). */
   readonly newGroupMode = computed(
     () => this.canScrape() && this.showScrapeForm() && !this.selectedGroup(),
@@ -109,12 +132,10 @@ export class FacebookPanelComponent {
   }
 
   openNewGroup(): void {
-    this.catalogExpanded.set(false);
     this.newGroup.emit();
   }
 
   backToCatalog(): void {
-    this.catalogExpanded.set(false);
     this.facebookUrlError.set('');
     this.showScrapeForm.set(false);
   }

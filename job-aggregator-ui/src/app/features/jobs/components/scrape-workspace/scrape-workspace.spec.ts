@@ -245,7 +245,7 @@ describe('Stored catalog and explicit scraping', () => {
     expect(component.message).not.toBe('stale');
     expect(component.jobs).toEqual([]);
   });
-  it('renders Facebook duties and schedules without inventing missing benefits', () => {
+  it('lists saved jobs as the tiles of the home page', () => {
     component.session.jobs = [
       {
         id: 'flower',
@@ -254,38 +254,26 @@ describe('Stored catalog and explicit scraping', () => {
         externalId: 'flower',
         sourceUrl: '',
         postedDate: '2026-09-15',
-        jobInfo: 'Gói hoa, cắm hoa, soạn và đóng hàng',
-        gender: 'Nữ',
-        ageRequirement: '18–25 tuổi',
-        workingHours: '8h30–12h; 13h–17h30',
-        workingDays: 'Thứ 2–Thứ 7; Chủ nhật khi tăng ca',
       },
     ];
-    component.session.expandedJobIds.add('flower');
+    component.session.hasSearched = true;
     fixture.detectChanges();
-    const card = fixture.nativeElement.querySelector('.job-card');
-    expect(card.textContent).toContain('Nhân viên gói hoa, cắm hoa, soạn và đóng hàng');
-    expect(card.textContent).toContain('8h30–12h; 13h–17h30');
-    expect(card.textContent).toContain('Chủ nhật khi tăng ca');
-    expect(card.textContent).toContain('18–25 tuổi');
-    expect(card.textContent).not.toContain('Lương thỏa thuận');
-    expect(card.textContent).not.toContain('Bất kỳ đâu');
+    const tiles = fixture.nativeElement.querySelectorAll('app-job-tile');
+    expect(tiles.length).toBe(1);
+    expect(tiles[0].textContent).toContain('Nhân viên gói hoa, cắm hoa, soạn và đóng hàng');
   });
-  it('hides empty general information and schedules on sparse posts', () => {
-    component.session.jobs = [
-      {
-        id: 'sparse',
-        title: 'Tin tuyển dụng',
-        platform: 'facebook',
-        externalId: 'sparse',
-        sourceUrl: '',
-        postedDate: '2026-09-15',
-      },
-    ];
-    component.session.expandedJobIds.add('sparse');
+  it('shows the fetch count and action only once a group can be fetched', () => {
+    component.setTab('facebook');
     fixture.detectChanges();
-    const card = fixture.nativeElement.querySelector('.job-card');
-    expect(card.querySelector('.general-info-container')).toBeNull();
-    expect(card.querySelector('.job-meta')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.main-scrape-btn')).toBeNull();
+    expect(fixture.nativeElement.querySelector('#scrape-count')).toBeNull();
+    component.selectGroup(group);
+    component.showScrapeForm = true;
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.main-scrape-btn')).not.toBeNull();
+    const count: HTMLInputElement = fixture.nativeElement.querySelector('#scrape-count');
+    count.value = '999';
+    count.dispatchEvent(new Event('change'));
+    expect(component.maxJobs).toBe(component.postLimit);
   });
 });

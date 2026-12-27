@@ -1,95 +1,81 @@
-<!-- Loading state -->
-@if (isLoading()) {
-  <div class="ai-status-card">
-    <app-logo-loader label="" [size]="64" />
-    <div class="status-text" role="status">
-      <h4>Đang xử lý yêu cầu</h4>
-      <p class="status-msg">{{ message() || 'Đang kết nối và trích xuất dữ liệu việc làm...' }}</p>
+<ng-template #notice>
+  @if (!isLoading() && message()) {
+    <div [class.error-alert]="messageIsError()" [class.info-alert]="!messageIsError()">
+      <app-icon [name]="messageIsError() ? 'alert' : 'info'" [size]="18" />
+      <span>{{ message() }}</span>
     </div>
-  </div>
-} @else if (message()) {
-  <div [class.error-alert]="messageIsError()" [class.info-alert]="!messageIsError()">
-    <span class="alert-icon"
-      ><app-icon [name]="messageIsError() ? 'alert' : 'info'" [size]="18"
-    /></span>
-    <span>{{ message() }}</span>
-  </div>
-}
-
-<app-scrape-progress [response]="progress()" />
-
-<!-- Retry action -->
-@if (showRetry()) {
-  <div class="retry-card">
-    <span>Phiên quét trước có dữ liệu chưa hoàn tất.</span>
-    <button class="btn-secondary" (click)="retry.emit()">Thử xử lý lại dữ liệu đã lấy</button>
-  </div>
-}
+  }
+  @if (showRetry()) {
+    <div class="retry-card">
+      <span>Lượt trước còn dữ liệu chưa xử lý xong.</span>
+      <button type="button" class="secondary-btn" (click)="retry.emit()">Xử lý lại</button>
+    </div>
+  }
+</ng-template>
 
 @if (mode() === 'scrape') {
-  <!-- Jobs found by the current run, shown one at a time -->
+  <!-- One run panel: live count, progress, the jobs as they are found, then the outcome. -->
   @if (hasSearched()) {
     <app-run-results
       [jobs]="runJobs()"
       [running]="isLoading()"
       [target]="target()"
-      [expandedJobIds]="expandedJobIds()"
+      [statusText]="isLoading() ? message() : ''"
+      [progress]="isLoading() || !message() ? progress() : null"
       [viewSavedLabel]="viewSavedLabel()"
-      (toggleJob)="toggleJob.emit($event)"
-      (expandAll)="expandAll.emit()"
-      (collapseAll)="collapseAll.emit()"
       (viewSaved)="viewSaved.emit()"
-    />
+    >
+      <ng-container *ngTemplateOutlet="notice" />
+    </app-run-results>
   }
 } @else {
-  <!-- Results header & pagination -->
-  @if (hasSearched() || jobs().length > 0) {
-    <div class="results-toolbar">
-      <div class="toolbar-left">
-        <h3 class="results-heading">Tin việc làm</h3>
-        @if (jobs().length) {
-          <span class="results-counter">{{ jobs().length }} kết quả</span>
-        }
-      </div>
+  <ng-container *ngTemplateOutlet="notice" />
 
-      <div class="toolbar-right">
-        @if (jobs().length > 0) {
-          <div class="toggle-actions">
-            @if (expandedJobIds().size < jobs().length) {
-              <button class="link-btn" (click)="expandAll.emit()">Mở rộng tất cả</button>
-            }
-            @if (expandedJobIds().size > 0) {
-              <button class="link-btn" (click)="collapseAll.emit()">Thu gọn tất cả</button>
-            }
-          </div>
-        }
-
-        @if (hasSearched() && (page() > 1 || hasMore())) {
-          <div class="pagination compact">
-            <button [disabled]="page() === 1 || isLoading()" (click)="pageChange.emit(-1)">
+  @if (isLoading() || hasSearched() || jobs().length > 0) {
+    <section class="saved" aria-labelledby="saved-title" [attr.aria-busy]="isLoading()">
+      <header class="results-head">
+        <div class="results-title">
+          <h2 id="saved-title">Tin đã lưu</h2>
+          @if (!isLoading() && jobs().length) {
+            <span class="results-count">{{ jobs().length }}{{ hasMore() ? '+' : '' }} tin</span>
+          }
+        </div>
+        @if (!isLoading() && hasSearched() && (page() > 1 || hasMore())) {
+          <div class="pagination">
+            <button
+              type="button"
+              class="secondary-btn"
+              [disabled]="page() === 1"
+              (click)="pageChange.emit(-1)"
+            >
               <app-icon name="chevronLeft" [size]="15" /> Trước
             </button>
             <span class="page-badge">Trang {{ page() }}</span>
-            <button [disabled]="!hasMore() || isLoading()" (click)="pageChange.emit(1)">
+            <button
+              type="button"
+              class="secondary-btn"
+              [disabled]="!hasMore()"
+              (click)="pageChange.emit(1)"
+            >
               Sau <app-icon name="chevronRight" [size]="15" />
             </button>
           </div>
         }
-      </div>
-    </div>
-  }
+      </header>
 
-  <!-- Job list -->
-  @if (jobs().length > 0) {
-    <div class="job-list">
-      @for (job of jobs(); track job.id) {
-        <app-job-card
-          [job]="job"
-          [expanded]="expandedJobIds().has(job.id)"
-          [isNew]="newScrapedJobIds().has(job.id)"
-          (toggled)="toggleJob.emit(job.id)"
-        />
+      @if (isLoading()) {
+        <div class="tile-grid" aria-hidden="true">
+          @for (n of skeletons; track n) {
+            <app-job-tile-skeleton />
+          }
+        </div>
+      } @else if (jobs().length) {
+        <div class="tile-grid">
+          @for (job of jobs(); track job.id) {
+            <app-job-tile [job]="job" />
+          }
+        </div>
       }
-    </div>
+    </section>
   }
 }

@@ -1,61 +1,81 @@
-@if (showScrapeControls()) {
-  <div class="slider-section">
-    <div class="slider-header">
-      <label class="field-label">
-        Số tin phù hợp cần lấy: <strong>{{ maxJobs() }} tin</strong>
-      </label>
-      <span class="slider-limit-tag">{{ limitTagLabel() }}: {{ postLimit() }} tin/lượt</span>
-    </div>
-    <input
-      type="range"
-      min="1"
-      [max]="postLimit()"
-      step="1"
-      [ngModel]="maxJobs()"
-      (ngModelChange)="maxJobs.set($event)"
-      class="modern-slider"
-      [style.--fill]="fillPercent() + '%'"
-    />
-    <div class="slider-ticks">
-      <span>1</span>
-      <span>{{ postLimit() / 2 | number: '1.0-0' }}</span>
-      <span>{{ postLimit() }}</span>
-    </div>
-  </div>
-}
+@if (activeTab() === 'vieclam24h' || showScrapeControls()) {
+  <div class="action-bar">
+    <div class="action-row">
+      @if (showScrapeControls()) {
+        <div class="count">
+          <label class="count-label" for="scrape-count">Số tin cần lấy</label>
+          <div class="stepper">
+            <button
+              type="button"
+              aria-label="Bớt một tin"
+              [disabled]="maxJobs() <= 1 || isLoading()"
+              (click)="setCount(maxJobs() - 1)"
+            >
+              <app-icon name="minus" [size]="16" />
+            </button>
+            <input
+              id="scrape-count"
+              type="number"
+              inputmode="numeric"
+              min="1"
+              step="1"
+              [max]="postLimit()"
+              [value]="maxJobs()"
+              [disabled]="isLoading()"
+              aria-describedby="scrape-count-limit"
+              (change)="commit($event)"
+            />
+            <button
+              type="button"
+              aria-label="Thêm một tin"
+              [disabled]="maxJobs() >= postLimit() || isLoading()"
+              (click)="setCount(maxJobs() + 1)"
+            >
+              <app-icon name="plus" [size]="16" />
+            </button>
+          </div>
+          <span id="scrape-count-limit" class="count-limit">tối đa {{ postLimit() }}</span>
+        </div>
+      }
 
-<div class="action-footer">
-  <div class="action-buttons-group">
-    @if (activeTab() === 'vieclam24h') {
-      <button
-        class="btn-primary main-search-btn"
-        (click)="searchRequested.emit()"
-        [disabled]="isLoading()"
-      >
-        <app-icon name="search" [size]="18" />
-        Tìm trong dữ liệu đã lưu
-      </button>
-    }
+      <div class="actions">
+        @if (activeTab() === 'vieclam24h') {
+          <button
+            type="button"
+            class="main-search-btn"
+            (click)="searchRequested.emit()"
+            [disabled]="isLoading()"
+          >
+            <app-icon name="search" [size]="17" />
+            Tìm trong tin đã lưu
+          </button>
+        }
+        @if (showScrapeControls()) {
+          <button
+            type="button"
+            class="main-scrape-btn"
+            (click)="scrape.emit()"
+            [disabled]="isLoading()"
+          >
+            <app-icon name="searchSparkle" [size]="18" />
+            @if (activeTab() === 'facebook') {
+              {{ hasFacebookKeyword() ? 'Lấy tin theo từ khóa' : 'Lấy tin mới từ nhóm' }}
+            } @else {
+              Lấy tin mới
+            }
+          </button>
+        }
+      </div>
+    </div>
 
     @if (showScrapeControls()) {
-      <button class="btn-accent main-scrape-btn" (click)="scrape.emit()" [disabled]="isLoading()">
-        <app-icon name="searchSparkle" [size]="18" />
-        @if (activeTab() === 'facebook') {
-          {{ hasFacebookKeyword() ? 'Lấy tin theo từ khóa' : 'Lấy tin mới từ nhóm' }}
-        } @else {
-          Cào thêm từ Vieclam24h
-        }
-      </button>
+      <p class="action-notice">
+        {{
+          activeTab() === 'facebook'
+            ? 'Hệ thống đọc tối đa khoảng gấp ba số tin cần lấy và dừng ngay khi đủ số tin phù hợp. Lượt lấy tin chạy nền, bạn có thể rời trang.'
+            : 'Số tin lấy được phụ thuộc vào nguồn. Lượt lấy tin chạy nền, bạn có thể rời trang.'
+        }}
+      </p>
     }
   </div>
-
-  @if (showScrapeControls()) {
-    <p class="action-notice">
-      {{
-        activeTab() === 'facebook'
-          ? 'Hệ thống đọc tối đa khoảng gấp ba số tin cần lấy từ nguồn và dừng ngay khi đủ số tin phù hợp.'
-          : 'Hệ thống thu thập tin theo tiêu chí. Số tin lấy được phụ thuộc vào nguồn.'
-      }}
-    </p>
-  }
-</div>
+}

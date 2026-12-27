@@ -1,5 +1,4 @@
 import { ChangeDetectorRef, Component, Input, OnInit, inject } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../../../core/auth/services/auth.service';
 import {
   EXPERIENCE_LEVEL_LABELS,
@@ -37,7 +36,6 @@ import { RangeFilterComponent } from '../../../../shared/components/range-filter
   standalone: true,
   imports: [
     IconComponent,
-    FormsModule,
     RangeFilterComponent,
     FacebookPanelComponent,
     Vieclam24hPanelComponent,
@@ -107,6 +105,21 @@ export class ScrapeWorkspaceComponent implements OnInit {
   }
   get showScrapeControls(): boolean {
     return this.canScrape && (this.activeTab === 'vieclam24h' || this.showScrapeForm);
+  }
+  /** Experience and seniority apply once there is something to search or fetch: a source, a group or a new group. */
+  get showLevelFilters(): boolean {
+    return this.activeTab !== 'facebook' || !!this.session.selectedGroup || this.showScrapeForm;
+  }
+  /** What one run may take, and on Facebook how many new groups are left today. Empty for viewers. */
+  get quotaText(): string {
+    if (!this.canScrape) return '';
+    const perRun = `tối đa ${this.postLimit} tin mỗi lượt`;
+    const limits = this.auth.user()?.limits;
+    if (this.isAdmin || !limits || this.activeTab !== 'facebook') {
+      return perRun.charAt(0).toUpperCase() + perRun.slice(1);
+    }
+    const left = Math.max(0, limits.facebookGroupLimit - limits.groupsUsed);
+    return `Hôm nay còn ${left}/${limits.facebookGroupLimit} nhóm · ${perRun}`;
   }
   get showRetry(): boolean {
     return this.canScrape && ['partial', 'failed'].includes(this.session.runStatus);
