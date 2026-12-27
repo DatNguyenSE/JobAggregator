@@ -13,7 +13,7 @@ Bắt đầu từ [SPEC.md](SPEC.md). Đó là đặc tả tổng quát và là 
 | | [architecture/admin-account-status-api.md](architecture/admin-account-status-api.md) | Hợp đồng API khóa và mở khóa tài khoản. |
 | | [architecture/well-architected.md](architecture/well-architected.md) | Tự đánh giá kiến trúc AWS theo 6 trụ cột Well-Architected. |
 | | [architecture/cost-estimate.md](architecture/cost-estimate.md) | Chi phí hằng tháng ước tính và các đánh đổi để giảm chi phí. |
-| | [architecture/diagrams/aws-architecture.p2a.yaml](architecture/diagrams/aws-architecture.p2a.yaml) | Nguồn sơ đồ kiến trúc AWS, vẽ bằng prompt2aws (bản PNG cùng thư mục). |
+| | [architecture/diagrams/aws-architecture.drawio](architecture/diagrams/aws-architecture.drawio) | Sơ đồ kiến trúc AWS, mở và sửa bằng draw.io (bản PNG cùng thư mục). |
 | | [adr/](adr/README.md) | Quyết định kiến trúc và lý do (queue, polling, NAT, Lambda, RDS, secret, migration). |
 | Vận hành | [operations/local-development.md](operations/local-development.md) | Chạy và debug ở máy cá nhân. |
 | | [operations/release-guide.md](operations/release-guide.md) | Thứ tự triển khai các stack, cảnh báo, giới hạn, CI/CD. |
