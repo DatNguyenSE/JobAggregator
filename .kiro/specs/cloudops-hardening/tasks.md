@@ -6,7 +6,7 @@ Mục tiêu: đưa kiến trúc từ mức "dựng được" lên mức "vận h
 
 Phạm vi: `template.yaml`, `samconfig.toml`, CI/CD (GitHub Actions), code .NET ở mức cần thiết (gỡ WebSocket, đọc secret, log, chạy tiếp lượt), tài liệu trong `docs/`. Đã quyết định giữ Lambda, không chuyển sang Fargate (2026-12-20).
 
-Tài liệu liên quan: `docs/operations/release-guide.md` (mục 6: cảnh báo), `docs/architecture/sererless-scaling.md`, `docs/architecture/diagrams/aws-architecture.drawio`, `.kiro/specs/job-retention/tasks.md`, `.kiro/specs/profile-background-scrape/tasks.md`.
+Tài liệu liên quan: `docs/operations/release-guide.md` (mục 6: cảnh báo), `docs/architecture/sererless-scaling.md`, `docs/architecture/diagrams/aws-architecture.p2a.yaml`, `.kiro/specs/job-retention/tasks.md`, `.kiro/specs/profile-background-scrape/tasks.md`.
 
 ## Thứ tự ưu tiên và đánh đổi
 
@@ -176,7 +176,7 @@ Kích thước ước lượng tương đối: **S** dưới nửa ngày, **M** 
     - `docs/architecture/cost-estimate.md`.
   - [x] 5.4 `docs/operations/slo.md`: SLO và alarm tương ứng. Đề xuất: 95% request API dưới 1 giây; 99% lượt cào kết thúc trong 20 phút; không có message nằm trong DLQ quá 24 giờ. (S)
     - `docs/operations/slo.md`.
-  - [x] 5.5 Cập nhật `aws-architecture.drawio` và README sau mỗi giai đoạn. (S)
+  - [x] 5.5 Cập nhật sơ đồ (`aws-architecture.p2a.yaml` và PNG) và README sau mỗi giai đoạn. (S)
     - Sơ đồ và README cập nhật theo kiến trúc hiện tại.
 
 ## Thứ tự và phụ thuộc
