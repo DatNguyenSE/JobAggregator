@@ -52,10 +52,10 @@ src/
           scrape-workspace/           Container: giữ state form, dựng tiêu chí, nối các panel với JobSearchSession (dùng chung với admin)
           facebook-panel/             Danh mục nhóm Facebook, form cào nhóm (presentational)
           vieclam24h-panel/           Form tìm Vieclam24h: từ khóa, hình thức, tỉnh/quận (presentational)
-          scrape-limit-controls/      Thanh trượt số bài và nút tìm/cào (presentational)
-          job-results-section/        Trạng thái, retry, phân trang, danh sách kết quả (presentational)
-          job-tile/                   Thẻ gọn một tin cho kho việc làm (Trang chủ)
-          job-card/                   Thẻ một tin việc làm (presentational)
+          scrape-limit-controls/      Cuối form lấy tin: ô số tin cần lấy và nút tìm/lấy tin (presentational)
+          job-results-section/        Thông báo, retry, phân trang, lưới tin đã lưu (presentational)
+          run-results/                Khung một lượt lấy tin: tiến độ, tin tìm được, kết quả (presentational)
+          job-tile/                   Thẻ gọn một tin, dùng ở Trang chủ và trang lấy tin
         utils/job-format.ts           Định dạng lương, ngày đăng và mô tả hạn nộp hồ sơ (describeExpiry)
         data/locations.ts             Dữ liệu/mapping địa danh
         models/job.model.ts           DTO của tính năng jobs

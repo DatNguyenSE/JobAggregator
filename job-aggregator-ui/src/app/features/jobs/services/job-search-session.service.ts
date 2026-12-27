@@ -50,11 +50,6 @@ export class JobSearchSession implements OnDestroy {
   isLoading = false;
   message = '';
   messageIsError = false;
-  expandedJobIds = new Set<string>();
-  newScrapedJobIds = new Set<string>();
-
-  private knownOldJobIds = new Set<string>();
-  private isFirstResponseOfScrape = false;
 
   constructor() {
     this.eventsSub = this.facade.events.subscribe((event) => {
@@ -170,19 +165,9 @@ export class JobSearchSession implements OnDestroy {
     this.jobs = [];
     this.runJobs = [];
     this.resultMode = scrape ? 'scrape' : 'search';
-    this.expandedJobIds.clear();
     this.lastResponse = null;
     this.isLoading = true;
     this.messageIsError = false;
-
-    if (scrape) {
-      this.knownOldJobIds.clear();
-      this.newScrapedJobIds.clear();
-      this.isFirstResponseOfScrape = true;
-    } else {
-      this.newScrapedJobIds.clear();
-    }
-
     this.message = scrape ? 'Đang gửi yêu cầu cào...' : 'Đang tìm trong dữ liệu đã lưu...';
     this.facade.execute(input, scrape);
   }
@@ -191,21 +176,6 @@ export class JobSearchSession implements OnDestroy {
     if (this.isLoading || !['partial', 'failed'].includes(this.runStatus)) return;
     this.isLoading = true;
     this.facade.retry();
-  }
-
-  toggleJob(id: string): void {
-    if (this.expandedJobIds.has(id)) this.expandedJobIds.delete(id);
-    else this.expandedJobIds.add(id);
-  }
-
-  expandAll(): void {
-    for (const job of this.resultMode === 'scrape' ? this.runJobs : this.jobs) {
-      this.expandedJobIds.add(job.id);
-    }
-  }
-
-  collapseAll(): void {
-    this.expandedJobIds.clear();
   }
 
   /**
@@ -248,20 +218,7 @@ export class JobSearchSession implements OnDestroy {
     }
     const unique = new Map<string, JobPost>();
     for (const job of response.jobs ?? []) {
-      const id = `${job.platform}:${job.externalId || job.id}`;
-      unique.set(id, job);
-
-      if (this.isLoading) {
-        if (this.isFirstResponseOfScrape) {
-          this.knownOldJobIds.add(id);
-        } else if (!this.knownOldJobIds.has(id)) {
-          this.newScrapedJobIds.add(id);
-        }
-      }
-    }
-
-    if (this.isFirstResponseOfScrape) {
-      this.isFirstResponseOfScrape = false;
+      unique.set(`${job.platform}:${job.externalId || job.id}`, job);
     }
 
     this.jobs = [...unique.values()];
