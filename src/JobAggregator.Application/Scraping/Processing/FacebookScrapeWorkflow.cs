@@ -66,11 +66,15 @@ internal sealed class FacebookScrapeWorkflow(IUnitOfWork unitOfWork, ScrapeCatal
         var expiryDays = await catalog.GetDefaultExpiryDaysAsync();
         run.Status = ScrapeRunStatus.Processing;
         run.FetchedCount = posts.Count;
+        run.ApifyCostUsd = batch.ApifyCostUsd ?? run.ApifyCostUsd;
         await unitOfWork.SaveChangesAsync();
 
         var postsById = posts.ToDictionary(p => p.ExternalId);
         var postIds = posts.Select(p => p.ExternalId).ToList();
         var extractor = new FacebookJobExtractor(model, images, storage, _loggers.CreateLogger<FacebookJobExtractor>());
+        // Every pass over the raw data (a continuation, "Xử lý lại") adds its own model calls to the run's total;
+        // the counters are saved with each post's receipt.
+        var (inputTokensBefore, outputTokensBefore) = (run.ModelInputTokens, run.ModelOutputTokens);
 
         async Task<string> Judge(string id)
         {
@@ -106,6 +110,8 @@ internal sealed class FacebookScrapeWorkflow(IUnitOfWork unitOfWork, ScrapeCatal
             {
                 extracted = await extractor.ExtractAsync(
                     new FacebookPostBatch { Posts = new() { post } }, new SearchCriteriaDto { MaxJobs = 1 });
+                run.ModelInputTokens = inputTokensBefore + extractor.InputTokens;
+                run.ModelOutputTokens = outputTokensBefore + extractor.OutputTokens;
             }
             catch (Exception error)
             {

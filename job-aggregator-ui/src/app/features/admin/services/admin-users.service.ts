@@ -73,12 +73,19 @@ export interface OverviewDay {
   vieclam24h: number;
   facebook: number;
 }
+/** What the runs of the period cost: Apify in USD as Apify reported it, and the model's tokens. */
+export interface OverviewCosts {
+  apifyUsd: number;
+  modelInputTokens: number;
+  modelOutputTokens: number;
+}
 /** System-wide figures (GET /api/admin/overview?days=N); every day of the period is present. */
 export interface OverviewStats {
   days: number;
   accounts: OverviewAccounts;
   runs: OverviewRuns;
   daily: OverviewDay[];
+  costs: OverviewCosts;
 }
 @Injectable({ providedIn: 'root' })
 export class AdminUsersService {

@@ -11,10 +11,11 @@ namespace JobAggregator.Application.Abstractions;
 /// </summary>
 public interface IJobPostRepository
 {
-    /// <summary>The stored search profile (keyword, location, job type; compared ignoring case), tracked, or null.</summary>
-    Task<SearchKeyword?> GetSearchKeywordAsync(string keyword, string location, string jobType);
-
-    Task AddSearchKeywordAsync(SearchKeyword searchKeyword);
+    /// <summary>
+    /// The stored search profile (keyword, location, job type; trimmed, compared ignoring case), tracked. It is
+    /// created at once when missing; a unique index makes two workers that race here share one row.
+    /// </summary>
+    Task<SearchKeyword> GetOrAddSearchKeywordAsync(string keyword, string location, string jobType, DateTime initialTimestamp);
 
     Task UpdateSearchKeywordAsync(SearchKeyword searchKeyword);
 

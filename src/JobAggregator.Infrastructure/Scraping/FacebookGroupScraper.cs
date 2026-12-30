@@ -59,19 +59,25 @@ public sealed class FacebookGroupScraper
         _logger.LogInformation("Apify run {ApifyRunId} started with actor {Actor}", runId, actor);
         if (_onRunStarted != null) await _onRunStarted(runId);
 
-        var datasetId = await WaitForDatasetAsync(run, runId, cancellation);
+        var (datasetId, costUsd) = await WaitForDatasetAsync(run, runId, cancellation);
         var batch = await ReadDatasetAsync(datasetId, runId, limit, criteria.ExcludedExternalIds, cancellation);
+        batch.ApifyCostUsd = costUsd;
         _logger.LogInformation(
             "Apify run {ApifyRunId}: {DatasetItems} dataset items, {UsablePosts} usable posts, {Skipped} skipped",
             runId, batch.SourceItemCount, batch.Posts.Count, batch.SourceItemCount - batch.Posts.Count);
         return JsonSerializer.Serialize(batch);
     }
 
-    /// <summary>Polls the actor run until it succeeds and returns the id of its dataset.</summary>
-    private async Task<string> WaitForDatasetAsync(JsonElement run, string runId, CancellationToken cancellation)
+    /// <summary>
+    /// Polls the actor run until it succeeds and returns the id of its dataset, with what Apify charged for the run
+    /// (<c>usageTotalUsd</c>) when it says so.
+    /// </summary>
+    private async Task<(string DatasetId, decimal? CostUsd)> WaitForDatasetAsync(JsonElement run, string runId,
+        CancellationToken cancellation)
     {
         var status = run.GetProperty("status").GetString();
         var datasetId = run.GetProperty("defaultDatasetId").GetString();
+        var costUsd = CostOf(run);
         while (status != "SUCCEEDED")
         {
             if (status is "FAILED" or "ABORTED" or "TIMED-OUT")
@@ -82,9 +88,16 @@ public sealed class FacebookGroupScraper
             var data = polled.RootElement.GetProperty("data");
             status = data.GetProperty("status").GetString();
             datasetId = data.GetProperty("defaultDatasetId").GetString();
+            costUsd = CostOf(data) ?? costUsd;
         }
-        return !string.IsNullOrWhiteSpace(datasetId) ? datasetId : throw new JsonException("Missing Apify dataset ID.");
+        return !string.IsNullOrWhiteSpace(datasetId)
+            ? (datasetId, costUsd)
+            : throw new JsonException("Missing Apify dataset ID.");
     }
+
+    private static decimal? CostOf(JsonElement run) =>
+        run.TryGetProperty("usageTotalUsd", out var usage) && usage.ValueKind == JsonValueKind.Number &&
+        usage.TryGetDecimal(out var usd) && usd >= 0 ? Math.Round(usd, 4, MidpointRounding.AwayFromZero) : null;
 
     /// <summary>Reads the dataset page by page, including Apify error records (so not with clean=true).</summary>
     private async Task<FacebookPostBatch> ReadDatasetAsync(string datasetId, string runId, int limit,

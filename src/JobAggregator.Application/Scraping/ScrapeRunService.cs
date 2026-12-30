@@ -154,26 +154,23 @@ public sealed class ScrapeRunService(IScrapeRunRepository runs, IAccountReposito
             throw new ScrapeConflictException("Đang có lượt cào/xử lý. Chờ lượt hiện tại kết thúc trước khi cào tiếp.");
         if (policy is not null) await RequireDailyJobsAsync(ownerId, policy, source, criteria.MaxJobs, now);
 
-        string scope;
         FacebookGroup? group = null;
         if (facebookInput is not null)
         {
             group = await groups.FindOrAddAsync(criteria, facebookInput, now);
             criteria.FacebookGroupId = group.Id;
-            scope = $"{Platforms.Facebook}:{group.Id}";
             if (requester != null && policy != null) await groups.ReserveDailySlotAsync(requester, policy, group.Id, now);
         }
         else
         {
             criteria.FacebookGroupId = null;
-            scope = $"{Platforms.Vieclam24h}:{criteria.Keyword.ToLowerInvariant()}:{criteria.Location.ToLowerInvariant()}:{criteria.JobType.ToLowerInvariant()}";
         }
 
         criteria.RequestId = Guid.NewGuid();
         var run = new ScrapeRun
         {
             Id = criteria.RequestId.Value, Platform = source, FacebookGroupId = criteria.FacebookGroupId,
-            OwnerId = ownerId, ScopeKey = scope, IdempotencyKey = idempotencyKey, CreatedAt = now,
+            OwnerId = ownerId, IdempotencyKey = idempotencyKey, CreatedAt = now,
             // With a queue the fetch step has no database, so this run is marked scraping here. Local runs keep the
             // pending state that the in-process fetcher claims.
             Status = queued ? ScrapeRunStatus.Scraping : ScrapeRunStatus.Pending,

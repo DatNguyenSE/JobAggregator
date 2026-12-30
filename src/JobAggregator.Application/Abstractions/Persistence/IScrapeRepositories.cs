@@ -37,12 +37,18 @@ public interface IScrapeRunRepository
     /// <summary>How many runs were created since a moment, per status.</summary>
     Task<Dictionary<string, int>> CountByStatusSinceAsync(DateTime since, CancellationToken ct = default);
 
+    /// <summary>What the runs created since a moment cost, summed over every account.</summary>
+    Task<RunCostTotals> CostSinceAsync(DateTime since, CancellationToken ct = default);
+
     /// <summary>One page of an owner's runs, newest first.</summary>
     Task<IReadOnlyList<RunHistoryRow>> HistoryPageAsync(string ownerSub, int skip, int take, CancellationToken ct = default);
 
     /// <summary>An owner's runs since a moment, oldest first, at most <paramref name="max"/>.</summary>
     Task<IReadOnlyList<RunReportRow>> ReportRowsAsync(string ownerSub, DateTime since, int max, CancellationToken ct = default);
 }
+
+/// <summary>The summed cost of some runs: Apify in USD, and the model's tokens.</summary>
+public sealed record RunCostTotals(decimal ApifyUsd, long ModelInputTokens, long ModelOutputTokens);
 
 /// <summary>A run as the history page lists it.</summary>
 public sealed record RunHistoryRow(Guid Id, string Platform, string? GroupName, string CriteriaJson, DateTime CreatedAt,

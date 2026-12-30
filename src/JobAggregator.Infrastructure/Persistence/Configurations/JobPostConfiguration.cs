@@ -23,7 +23,8 @@ internal sealed class JobPostConfiguration : IEntityTypeConfiguration<JobPost>
             .HasOne(j => j.SearchKeyword)
             .WithMany(k => k.JobPosts)
             .HasForeignKey(j => j.SearchKeywordId)
-            .OnDelete(DeleteBehavior.Cascade);
+            // Removing a search profile must never remove the jobs found under it.
+            .OnDelete(DeleteBehavior.Restrict);
         builder
             .HasIndex(j => new { j.Platform, j.ExternalId })
             .IsUnique();

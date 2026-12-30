@@ -33,6 +33,12 @@
     icon="checkCircle"
     tone="success"
   />
+  <app-stat-card
+    label="Chi phí Apify"
+    [value]="apifyCost()"
+    [hint]="modelTokens() + ', ' + period()"
+    icon="banknote"
+  />
 </section>
 
 <div class="grid">

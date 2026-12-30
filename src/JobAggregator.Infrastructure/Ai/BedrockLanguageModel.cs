@@ -18,7 +18,7 @@ public sealed class BedrockLanguageModel(IAmazonBedrockRuntime bedrock) : ILangu
     /// </summary>
     internal const string ModelId = "apac.amazon.nova-lite-v1:0";
 
-    public async Task<string> GenerateAsync(string instruction, string text, int maxTokens,
+    public async Task<LanguageModelAnswer> GenerateAsync(string instruction, string text, int maxTokens,
         IReadOnlyList<byte[]>? jpegImages = null)
     {
         var content = new List<ContentBlock> { new() { Text = text } };
@@ -61,7 +61,8 @@ public sealed class BedrockLanguageModel(IAmazonBedrockRuntime bedrock) : ILangu
             }
             var blocks = response.Output?.Message?.Content
                 ?? throw new InvalidOperationException("Bedrock returned no conversation output.");
-            return string.Concat(blocks.Select(block => block.Text)).Trim();
+            return new LanguageModelAnswer(string.Concat(blocks.Select(block => block.Text)).Trim(),
+                response.Usage?.InputTokens ?? 0, response.Usage?.OutputTokens ?? 0);
         }
         finally
         {

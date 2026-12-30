@@ -8,6 +8,8 @@ public sealed class FacebookPostBatch
 
     public string Kind { get; set; } = BatchKind;
     public int? SourceItemCount { get; set; }
+    /// <summary>What Apify charged for the run that read these posts, in USD; null when it did not say.</summary>
+    public decimal? ApifyCostUsd { get; set; }
     public List<FacebookRawPost> Posts { get; set; } = new();
 }
 

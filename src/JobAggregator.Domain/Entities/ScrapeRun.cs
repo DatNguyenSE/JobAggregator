@@ -10,7 +10,6 @@ public class ScrapeRun
     public string Platform { get; set; } = "";
     public Guid? FacebookGroupId { get; set; }
     public FacebookGroup? FacebookGroup { get; set; }
-    public string ScopeKey { get; set; } = "";
     public string? IdempotencyKey { get; set; }
     public string CriteriaJson { get; set; } = "";
     public int RequestedLimit { get; set; }
@@ -40,6 +39,13 @@ public class ScrapeRun
     // Why the run stopped, and Vieclam24h read statistics (JSON).
     public string? StopReason { get; set; }
     public string? ReadStatsJson { get; set; }
+
+    // What the run cost. Null or zero when the source or the model reported nothing.
+    /// <summary>What Apify charged for the run that read the Facebook group, in USD, as Apify reported it.</summary>
+    public decimal? ApifyCostUsd { get; set; }
+    /// <summary>Tokens the model read and wrote for this run, over every processing pass ("Xử lý lại" included).</summary>
+    public int ModelInputTokens { get; set; }
+    public int ModelOutputTokens { get; set; }
 
     /// <summary>
     /// Whether a run uses up the daily quotas of its owner: its requested jobs and its Facebook group slot. A run

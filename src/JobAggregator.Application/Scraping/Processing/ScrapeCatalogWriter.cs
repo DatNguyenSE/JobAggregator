@@ -12,20 +12,10 @@ namespace JobAggregator.Application.Scraping.Processing;
 internal sealed class ScrapeCatalogWriter(IJobPostRepository repository, IUserJobRepository userJobs,
     ICatalogSettingsRepository settings, IUnitOfWork unitOfWork)
 {
-    public async Task<SearchKeyword> GetOrCreateSearchProfileAsync(string keyword, string location, string jobType, DateTime initialTimestamp)
-    {
-        var existing = await repository.GetSearchKeywordAsync(keyword, location, jobType);
-        if (existing is not null)
-        {
-            return existing;
-        }
-
-        var profile = new SearchKeyword { Id = Guid.NewGuid(), Keyword = keyword, Location = location,
-            JobType = jobType, LastScrapedAt = initialTimestamp };
-        await repository.AddSearchKeywordAsync(profile);
-        await unitOfWork.SaveChangesAsync();
-        return profile;
-    }
+    /// <summary>The stored search profile of a run, created the first time it is used (two workers may race here).</summary>
+    public Task<SearchKeyword> GetOrCreateSearchProfileAsync(string keyword, string location, string jobType,
+        DateTime initialTimestamp) =>
+        repository.GetOrAddSearchKeywordAsync(keyword, location, jobType, initialTimestamp);
 
     /// <summary>
     /// Days added to a posting date when a job states no deadline (admin-tunable, default 30).

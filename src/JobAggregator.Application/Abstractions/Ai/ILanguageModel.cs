@@ -12,8 +12,12 @@ public interface ILanguageModel
     /// <param name="jpegImages">Images sent with the message, as JPEG bytes.</param>
     /// <exception cref="LanguageModelIncompleteException">The model stopped before finishing its answer.</exception>
     /// <exception cref="LanguageModelRequestException">The model service refused or failed the request.</exception>
-    Task<string> GenerateAsync(string instruction, string text, int maxTokens, IReadOnlyList<byte[]>? jpegImages = null);
+    Task<LanguageModelAnswer> GenerateAsync(string instruction, string text, int maxTokens,
+        IReadOnlyList<byte[]>? jpegImages = null);
 }
+
+/// <summary>The model's text answer and the tokens it was billed for (zero when the service did not say).</summary>
+public sealed record LanguageModelAnswer(string Text, int InputTokens, int OutputTokens);
 
 /// <summary>The model stopped before it finished its answer, for example on its output limit (<c>max_tokens</c>).</summary>
 public sealed class LanguageModelIncompleteException(string? stopReason)

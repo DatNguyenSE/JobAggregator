@@ -14,17 +14,29 @@ namespace JobAggregator.Infrastructure.Persistence.Repositories;
 /// </summary>
 public sealed class JobPostRepository(AppDbContext db) : IJobPostRepository
 {
-    public Task<SearchKeyword?> GetSearchKeywordAsync(string keyword, string location, string jobType)
+    public async Task<SearchKeyword> GetOrAddSearchKeywordAsync(string keyword, string location, string jobType,
+        DateTime initialTimestamp)
     {
-        var key = keyword.Trim().ToLowerInvariant();
-        var area = (location ?? "").Trim().ToLowerInvariant();
-        var type = (jobType ?? "").Trim().ToLowerInvariant();
-        return db.SearchKeywords.FirstOrDefaultAsync(k => k.Keyword.ToLower() == key
-            && k.Location.ToLower() == area && k.JobType.ToLower() == type);
+        // Stored trimmed and in lower case (by .NET, which knows Vietnamese capitals whatever the database locale),
+        // so the unique index IX_SearchKeywords_Lower on lower(...) and this lookup always agree.
+        var (key, area, type) = (keyword.Trim().ToLowerInvariant(), (location ?? "").Trim().ToLowerInvariant(),
+            (jobType ?? "").Trim().ToLowerInvariant());
+        var existing = await FindSearchKeywordAsync(key, area, type);
+        if (existing is not null) return existing;
+        await db.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT INTO "SearchKeywords" ("Id", "Keyword", "Location", "JobType", "LastScrapedAt", "TotalJobsFound")
+            VALUES ({Guid.NewGuid()}, {key}, {area}, {type}, {initialTimestamp}, 0)
+            ON CONFLICT (lower("Keyword"), lower("Location"), lower("JobType")) DO NOTHING
+            """);
+        return await FindSearchKeywordAsync(key, area, type)
+            ?? throw new InvalidOperationException("The search profile was neither found nor created.");
     }
 
-    public async Task AddSearchKeywordAsync(SearchKeyword searchKeyword) =>
-        await db.SearchKeywords.AddAsync(searchKeyword);
+    private Task<SearchKeyword?> FindSearchKeywordAsync(string keyword, string location, string jobType) =>
+        db.SearchKeywords.FromSqlInterpolated($"""
+            SELECT * FROM "SearchKeywords"
+            WHERE lower("Keyword") = {keyword} AND lower("Location") = {location} AND lower("JobType") = {jobType}
+            """).FirstOrDefaultAsync();
 
     public Task UpdateSearchKeywordAsync(SearchKeyword searchKeyword)
     {

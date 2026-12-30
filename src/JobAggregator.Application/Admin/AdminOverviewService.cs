@@ -52,6 +52,8 @@ public sealed class AdminOverviewService(IAccountRepository accounts, IScrapeRun
                 counts.GetValueOrDefault((day, Platforms.Facebook))))
             .ToArray();
 
-        return new AdminOverview(days, totals, runTotals, daily);
+        var cost = await runs.CostSinceAsync(since, ct);
+        return new AdminOverview(days, totals, runTotals, daily,
+            new AdminCostTotals(cost.ApifyUsd, cost.ModelInputTokens, cost.ModelOutputTokens));
     }
 }

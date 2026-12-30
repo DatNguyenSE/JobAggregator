@@ -27,8 +27,9 @@ internal sealed class LegacyScrapeNormalizer(ILanguageModel model, ILogger<Legac
 
         try
         {
-            return await model.GenerateAsync(SystemPrompt(maxJobs),
+            var answer = await model.GenerateAsync(SystemPrompt(maxJobs),
                 "Extract jobs from the following text:\n\n" + text, MaxOutputTokens);
+            return answer.Text;
         }
         catch (LanguageModelRequestException error)
         {

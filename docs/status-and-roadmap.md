@@ -28,6 +28,8 @@ Ký hiệu: ✅ đã xong, ◐ xong một phần, ☐ chưa làm.
 | HybridCache cho nhãn nghề, OpenTelemetry (trace, log) qua OTLP | ✅ | [ADR 0009](adr/0009-observability-otlp.md), [ADR 0010](adr/0010-hybrid-cache-in-memory.md) |
 | Trang tổng quan admin với số liệu thật | ✅ | ADMIN-08 |
 | Hoàn suất cào khi lượt lỗi | ✅ | Làm khi kiểm tra hạn mức, không cần outbox (QUOTA-05) |
+| Siết schema: hồ sơ tìm kiếm không trùng (unique theo chữ thường) và không xóa dây chuyền tin; bỏ cột `ScopeKey` không dùng; check trạng thái lượt cào; index riêng cho lượt đang chạy | ✅ | Migration `TightenScrapeRunsAndSearchProfiles` |
+| Ghi chi phí mỗi lượt cào (Apify USD, token Bedrock) và hiện ở tab Tổng quan của admin | ✅ | ADMIN-08 |
 | Ví tiền / mua thêm credit | ☐ | Hoãn, chưa có trong SPEC |
 | Tự gộp ID số và slug URL của cùng một nhóm Facebook | ◐ | Nhóm được tìm theo URL chuẩn hoặc ID số; hai dòng tạo trước đó không tự gộp |
 
@@ -64,6 +66,16 @@ Vấn đề hạ tầng nằm ở [well-architected.md](architecture/well-archit
 | 11 | Route trong code và `template.yaml` lệch nhau | Thấp | ◐ đã sửa 2 route, chưa có cơ chế chặn |
 | 12 | Suất nhóm bị trừ khi lượt không chạy được | Thấp | ✅ |
 | 13 | Hoàn tất liên kết Google lần thứ hai trả 409 | Thấp | ☐ |
+
+### Schema, cần chốt nghiệp vụ trước khi làm
+
+| Việc | Trạng thái | Cần chốt |
+| :--- | :--- | :--- |
+| `ScrapeRuns` dùng `AppUserId` (có khóa ngoại) thay chuỗi `OwnerId` | ☐ | Đổi chủ lượt cào khi liên kết tài khoản |
+| Xóa tài khoản theo yêu cầu (Nghị định 13/2023): các khóa ngoại `Restrict` đang chặn | ☐ | Xóa hẳn hay ẩn danh hóa |
+| Gói và hạn mức thành dữ liệu (`PlanLimits`), lịch sử gói, bảng thanh toán | ☐ | Mô hình bán gói |
+| Thời hạn lưu tin cào (có số điện thoại, email người đăng) | ☐ | Giữ bao lâu |
+| Khóa chính Guid v7 thay v4 cho bảng lớn | ☐ | Không cần, làm khi bảng lớn |
 
 ## 5. Lộ trình sau khi MVP ổn định
 

@@ -40,6 +40,12 @@ interface TrendPoint {
   facebookPercent: number;
 }
 
+/** 1234 -> "1.2K", 2500000 -> "2.5M". */
+function compact(value: number): string {
+  if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(1)}M`;
+  if (value >= 1_000) return `${(value / 1_000).toFixed(1)}K`;
+  return `${value}`;
+}
 /** "2026-12-28" -> "T2". The value is a calendar day, so it is read as UTC: the weekday is the same in any time zone. */
 function weekday(date: string): string {
   return WEEKDAYS[new Date(`${date}T00:00:00Z`).getUTCDay()] ?? shortDay(date);
@@ -91,6 +97,17 @@ export class AdminOverview {
         facebookPercent: (day.facebook / top) * 100,
       };
     });
+  });
+  /** Apify's charge for the period, e.g. "$1.25". */
+  readonly apifyCost = computed(() => {
+    const costs = this.stats()?.costs;
+    return costs ? `$${costs.apifyUsd.toFixed(2)}` : '—';
+  });
+  /** The model's tokens of the period, e.g. "Bedrock: 120K token vào, 8K ra". */
+  readonly modelTokens = computed(() => {
+    const costs = this.stats()?.costs;
+    if (!costs) return 'Chi phí Apify của các lượt cào';
+    return `Bedrock: ${compact(costs.modelInputTokens)} token vào, ${compact(costs.modelOutputTokens)} ra`;
   });
   readonly trendTotal = computed(() =>
     (this.stats()?.daily ?? []).reduce((sum, day) => sum + day.vieclam24h + day.facebook, 0),

@@ -651,6 +651,10 @@ namespace JobAggregator.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<decimal?>("ApifyCostUsd")
+                        .HasPrecision(10, 4)
+                        .HasColumnType("numeric(10,4)");
+
                     b.Property<string>("ApifyRunId")
                         .HasColumnType("text");
 
@@ -682,6 +686,12 @@ namespace JobAggregator.Infrastructure.Persistence.Migrations
                     b.Property<string>("Message")
                         .HasColumnType("text");
 
+                    b.Property<int>("ModelInputTokens")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("ModelOutputTokens")
+                        .HasColumnType("integer");
+
                     b.Property<string>("OwnerId")
                         .HasColumnType("text");
 
@@ -708,10 +718,6 @@ namespace JobAggregator.Infrastructure.Persistence.Migrations
                     b.Property<int>("RetryCount")
                         .HasColumnType("integer");
 
-                    b.Property<string>("ScopeKey")
-                        .IsRequired()
-                        .HasColumnType("text");
-
                     b.Property<DateTime?>("StartedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -737,11 +743,17 @@ namespace JobAggregator.Infrastructure.Persistence.Migrations
                     b.HasIndex("OwnerId", "IdempotencyKey")
                         .IsUnique();
 
-                    b.HasIndex("ScopeKey", "CreatedAt");
+                    b.HasIndex("Status", "OwnerId")
+                        .HasDatabaseName("IX_ScrapeRuns_Active")
+                        .HasFilter("\"Status\" IN ('pending', 'scraping', 'processing')");
 
                     b.ToTable("ScrapeRuns", null, t =>
                         {
+                            t.HasCheckConstraint("CK_ScrapeRuns_Cost", "(\"ApifyCostUsd\" IS NULL OR \"ApifyCostUsd\" >= 0) AND \"ModelInputTokens\" >= 0 AND \"ModelOutputTokens\" >= 0");
+
                             t.HasCheckConstraint("CK_ScrapeRuns_Platform_Lowercase", "\"Platform\" = lower(\"Platform\")");
+
+                            t.HasCheckConstraint("CK_ScrapeRuns_Status", "\"Status\" IN ('pending', 'scraping', 'processing', 'complete', 'partial', 'failed')");
                         });
                 });
 
@@ -1071,7 +1083,7 @@ namespace JobAggregator.Infrastructure.Persistence.Migrations
                     b.HasOne("JobAggregator.Domain.Entities.SearchKeyword", "SearchKeyword")
                         .WithMany("JobPosts")
                         .HasForeignKey("SearchKeywordId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("FacebookGroup");

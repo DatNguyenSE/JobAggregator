@@ -44,6 +44,16 @@ public sealed class ScrapeRunRepository(AppDbContext db) : IScrapeRunRepository
             .GroupBy(r => r.Status).Select(g => new { Status = g.Key, Count = g.Count() })
             .ToDictionaryAsync(g => g.Status, g => g.Count, ct);
 
+    public async Task<RunCostTotals> CostSinceAsync(DateTime since, CancellationToken ct = default)
+    {
+        var totals = await db.ScrapeRuns.AsNoTracking().Where(r => r.CreatedAt >= since)
+            .GroupBy(_ => 1)
+            .Select(g => new RunCostTotals(g.Sum(r => r.ApifyCostUsd ?? 0), g.Sum(r => (long)r.ModelInputTokens),
+                g.Sum(r => (long)r.ModelOutputTokens)))
+            .FirstOrDefaultAsync(ct);
+        return totals ?? new RunCostTotals(0, 0, 0);
+    }
+
     public async Task<IReadOnlyList<RunHistoryRow>> HistoryPageAsync(string ownerSub, int skip, int take,
         CancellationToken ct = default) =>
         await db.ScrapeRuns.AsNoTracking()
