@@ -1,3 +1,5 @@
+import { describeError, ErrorView } from '../../../../core/errors/error-view';
+import { StatePanelComponent } from '../../../../shared/components/state-panel/state-panel';
 import { DatePipe, Location } from '@angular/common';
 import { Component, DestroyRef, computed, inject, linkedSignal, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -26,6 +28,7 @@ import { LogoLoaderComponent } from '../../../../shared/components/logo-loader/l
 @Component({
   selector: 'app-job-detail',
   imports: [
+    StatePanelComponent,
     DatePipe,
     RouterLink,
     IconComponent,
@@ -48,6 +51,7 @@ export class JobDetailPage {
   readonly job = signal<JobPost | null>(null);
   readonly loading = signal(true);
   readonly error = signal<'' | 'notFound' | 'failed'>('');
+  readonly failure = signal<ErrorView | null>(null);
   /** The user's own mark, from the loaded job and then the buttons. */
   readonly status = linkedSignal<JobUserStatus | null>(() => this.job()?.userStatus ?? null);
   readonly hasApplyInfo = computed(() => hasApplyInfo(this.job()));
@@ -124,6 +128,7 @@ export class JobDetailPage {
         this.loading.set(false);
       },
       error: (failure: { status?: number }) => {
+        this.failure.set(describeError(failure));
         this.job.set(null);
         this.loading.set(false);
         this.error.set(failure?.status === 404 ? 'notFound' : 'failed');

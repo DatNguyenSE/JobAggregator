@@ -329,3 +329,34 @@ tbody tr:hover {
     position: static;
   }
 }
+
+/* Row actions: change plan is routine, locking is rare; red only appears on intent (hover/focus). */
+.row-actions .btn-ghost.lock:hover:not(:disabled),
+.row-actions .btn-ghost.lock:focus-visible {
+  background: var(--danger-bg);
+  color: var(--danger-text);
+}
+.row-actions .btn-ghost.unlock {
+  color: var(--success-text);
+}
+.person-text .muted {
+  color: var(--text-faint);
+  font-style: italic;
+}
+.notice {
+  margin-bottom: 12px;
+}
+.policy-notes {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 8px 0 0;
+  padding-left: 18px;
+  color: var(--text-muted);
+  font-size: 0.84rem;
+  line-height: 1.5;
+}
+.field-hint {
+  color: var(--text-faint);
+  font-size: 0.8rem;
+}

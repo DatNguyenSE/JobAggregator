@@ -195,12 +195,14 @@
         </p>
       }
       @if (cvError()) {
-        <p class="message error" role="alert">
+        <app-alert class="cv-alert" tone="error">
           {{ cvError() }}
           @if (cvLoadFailed()) {
-            <button type="button" class="link" (click)="loadCv()">Thử lại</button>
+            <button type="button" class="btn btn-sm btn-secondary cv-retry" (click)="loadCv()">
+              <app-icon name="refresh" [size]="14" />Thử lại
+            </button>
           }
-        </p>
+        </app-alert>
       }
     </section>
 

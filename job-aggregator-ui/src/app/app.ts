@@ -16,6 +16,10 @@ import { AppSkeletonComponent } from './layout/app-skeleton/app-skeleton';
 import { SidebarComponent } from './layout/sidebar/sidebar';
 import { ThemeToggleComponent } from './layout/theme-toggle/theme-toggle';
 import { TopbarComponent } from './layout/topbar/topbar';
+import { ToastHostComponent } from './layout/toast-host/toast-host';
+import { ConfirmHostComponent } from './layout/confirm-host/confirm-host';
+import { AlertComponent } from './shared/components/alert/alert';
+import { IconComponent } from './shared/components/icon/icon';
 
 @Component({
   selector: 'app-root',
@@ -26,6 +30,10 @@ import { TopbarComponent } from './layout/topbar/topbar';
     SidebarComponent,
     ThemeToggleComponent,
     TopbarComponent,
+    ToastHostComponent,
+    ConfirmHostComponent,
+    AlertComponent,
+    IconComponent,
   ],
   templateUrl: './app.html',
   styleUrl: './app.scss',
@@ -76,6 +84,9 @@ export class App implements OnInit {
     return path === '/login' || path === '/register' || path === '/auth/callback';
   }
 
+  reload(): void {
+    location.reload();
+  }
   async logout(): Promise<void> {
     this.signingOut = true;
     this.logoutError = '';
@@ -83,7 +94,8 @@ export class App implements OnInit {
       await this.auth.logout();
       await this.router.navigateByUrl('/login');
     } catch {
-      this.logoutError = 'Không thể đăng xuất. Vui lòng thử lại.';
+      this.logoutError =
+        'Kết nối bị gián đoạn trong lúc đăng xuất. Kiểm tra mạng rồi bấm Đăng xuất lần nữa.';
     } finally {
       this.signingOut = false;
     }

@@ -2,16 +2,16 @@
   <header class="panel-head">
     <div>
       <h2 id="users-title">Người dùng & gói</h2>
-      <p>Cấp Pro không cấp quyền Admin. Thời điểm nhập dùng múi giờ trình duyệt.</p>
+      <p>Đổi gói hoặc khoá tài khoản. Nâng lên Pro không cấp quyền quản trị.</p>
     </div>
     <button type="button" class="btn ghost" (click)="load(page)" [disabled]="busy">
       <app-icon name="refresh" [size]="16" />Tải lại
     </button>
   </header>
-  @if (message) {
-    <p class="notice" role="status">
-      <app-icon name="info" [size]="18" /><span>{{ message }}</span>
-    </p>
+  @if (message && !selected && !statusSelected) {
+    <app-alert class="notice" tone="error" [dismissible]="true" (dismissed)="message = ''">{{
+      message
+    }}</app-alert>
   }
   @if (selected) {
     <form
@@ -45,11 +45,24 @@
           }
         </div>
         <label
-          >Lý do<input type="text" name="reason" [(ngModel)]="reason" required maxlength="500"
+          >Lý do<input
+            type="text"
+            name="reason"
+            [(ngModel)]="reason"
+            required
+            maxlength="500"
+            placeholder="Ví dụ: Khách đã thanh toán gói 3 tháng"
         /></label>
+        @if (message) {
+          <app-alert tone="error">{{ message }}</app-alert>
+        }
         <div class="actions">
-          <button type="submit" class="btn primary" [disabled]="busy || planForm.invalid">
-            {{ busy ? 'Đang lưu…' : 'Lưu gói' }}
+          <button type="submit" class="btn btn-primary" [disabled]="busy || planForm.invalid">
+            @if (busy) {
+              <span class="btn-spinner" aria-hidden="true"></span>Đang lưu…
+            } @else {
+              Lưu gói
+            }
           </button>
           <button type="button" class="btn ghost" (click)="selected = null" [disabled]="busy">
             Hủy
@@ -60,23 +73,39 @@
   }
   @if (statusSelected) {
     <form class="editor" (ngSubmit)="saveStatus()" [attr.aria-busy]="busy">
-      <h3>{{ statusSelected.status === 'Active' ? 'Khóa' : 'Mở khóa' }} tài khoản</h3>
+      <h3>{{ statusSelected.status === 'Active' ? 'Khoá' : 'Mở khoá' }} tài khoản</h3>
       <p class="who">
         <strong>{{
           statusSelected.email || statusSelected.displayName || statusSelected.cognitoSub
         }}</strong>
       </p>
+      @if (statusSelected.status === 'Active') {
+        <app-alert tone="warning" heading="Người này sẽ bị đăng xuất ngay">
+          Họ không đăng nhập được cho đến khi bạn mở khoá. Dữ liệu và gói của họ vẫn được giữ.
+        </app-alert>
+      }
       <fieldset [disabled]="busy">
         <label
-          >Lý do bắt buộc<input
+          >Lý do<input
             type="text"
             name="statusReason"
             [(ngModel)]="statusReason"
             required
             maxlength="500"
+            placeholder="Ví dụ: Đăng tin rác nhiều lần"
         /></label>
+        @if (message) {
+          <app-alert tone="error">{{ message }}</app-alert>
+        }
         <div class="actions">
-          <button class="btn primary" [disabled]="busy">Lưu thay đổi</button>
+          <button
+            class="btn"
+            [class.btn-danger]="statusSelected.status === 'Active'"
+            [class.btn-primary]="statusSelected.status !== 'Active'"
+            [disabled]="busy"
+          >
+            {{ statusSelected.status === 'Active' ? 'Khoá tài khoản' : 'Mở khoá tài khoản' }}
+          </button>
           <button type="button" class="btn ghost" (click)="statusSelected = null" [disabled]="busy">
             Hủy
           </button>
@@ -105,7 +134,13 @@
                 <span class="avatar" aria-hidden="true">{{ initials(user) }}</span>
                 <span class="person-text">
                   <strong>{{ userLabel(user) }}</strong>
-                  <small>{{ user.email || 'Chưa tải được email' }}</small>
+                  @if (user.email) {
+                    <small>{{ user.email }}</small>
+                  } @else {
+                    <small class="muted" title="Email chưa được đồng bộ từ dịch vụ đăng nhập"
+                      >Chưa có email</small
+                    >
+                  }
                 </span>
               </span>
             </td>
@@ -114,8 +149,10 @@
                 user.subscription?.planCode || 'Free'
               }}</span>
               @if (user.subscription?.expiresAt) {
-                <small class="expiry"
-                  >đến {{ user.subscription?.expiresAt | date: 'dd/MM/yyyy HH:mm' }}</small
+                <small
+                  class="expiry"
+                  [title]="user.subscription?.expiresAt | date: 'dd/MM/yyyy HH:mm'"
+                  >Hết hạn {{ user.subscription?.expiresAt | date: 'dd/MM/yyyy' }}</small
                 >
               }
             </td>
@@ -125,33 +162,49 @@
                 [class.success]="user.status !== 'Suspended'"
                 [class.danger]="user.status === 'Suspended'"
               >
-                {{ user.status === 'Suspended' ? 'Bị khóa' : 'Hoạt động' }}
+                {{ user.status === 'Suspended' ? 'Bị khoá' : 'Hoạt động' }}
               </span>
-              @if (!user.statusActions) {
-                <small class="expiry warn">Cần cập nhật backend</small>
-              }
             </td>
             <td class="row-actions">
-              <button type="button" class="btn small edit" (click)="edit(user)" [disabled]="busy">
-                Đổi gói
+              <button
+                type="button"
+                class="btn btn-secondary btn-sm"
+                (click)="edit(user)"
+                [disabled]="busy"
+                [attr.aria-label]="'Đổi gói cho ' + userLabel(user)"
+              >
+                <app-icon name="crown" [size]="15" />Đổi gói
               </button>
               <button
                 type="button"
-                class="btn small"
-                [class.suspend]="user.status === 'Active'"
-                [class.activate]="user.status !== 'Active'"
+                class="btn btn-ghost btn-sm"
+                [class.lock]="user.status === 'Active'"
+                [class.unlock]="user.status !== 'Active'"
                 (click)="openStatusModal(user)"
                 [disabled]="
                   busy || (!user.statusActions?.canSuspend && !user.statusActions?.canActivate)
                 "
+                [title]="
+                  !user.statusActions?.canSuspend && !user.statusActions?.canActivate
+                    ? 'Không thể đổi trạng thái tài khoản này'
+                    : ''
+                "
+                [attr.aria-label]="
+                  (user.status === 'Active' ? 'Khoá tài khoản ' : 'Mở khoá tài khoản ') +
+                  userLabel(user)
+                "
               >
-                {{ user.status === 'Active' ? 'Khóa' : 'Mở khóa' }}
+                <app-icon [name]="user.status === 'Active' ? 'lock' : 'check'" [size]="15" />{{
+                  user.status === 'Active' ? 'Khoá' : 'Mở khoá'
+                }}
               </button>
             </td>
           </tr>
         } @empty {
           <tr>
-            <td colspan="4" class="empty">{{ busy ? 'Đang tải…' : 'Chưa có người dùng.' }}</td>
+            <td colspan="4" class="empty">
+              {{ busy ? 'Đang tải danh sách…' : 'Chưa có người dùng nào.' }}
+            </td>
           </tr>
         }
       </tbody>
@@ -182,17 +235,17 @@
     <header class="panel-head">
       <div>
         <h2 id="policy-title">Hạn mức Pro mỗi ngày</h2>
-        <p>
-          Reset 00:00 giờ Việt Nam. Cào lại cùng nhóm không tốn thêm suất. Số tin mỗi ngày cộng số
-          tin của mọi lượt; lượt lỗi trước khi đọc được bài nào không bị tính. Áp dụng cho các yêu
-          cầu cào tiếp theo.
-        </p>
+        <p>Giới hạn cho mỗi tài khoản Pro, tính lại từ đầu lúc 0 giờ mỗi ngày (giờ Việt Nam).</p>
+        <ul class="policy-notes">
+          <li>Lấy tin lại từ nhóm đã dùng trong ngày không tốn thêm suất.</li>
+          <li>Lượt bị lỗi trước khi đọc được bài nào không bị tính.</li>
+        </ul>
       </div>
     </header>
     <form class="stack" (ngSubmit)="savePolicy()" [attr.aria-busy]="busy">
       <fieldset [disabled]="busy">
         <label
-          >Số nhóm/ngày<input
+          >Số nhóm Facebook mỗi ngày<input
             type="number"
             name="groups"
             [(ngModel)]="policy.facebookGroupLimit"
@@ -201,7 +254,7 @@
             required
         /></label>
         <label
-          >Số tin phù hợp/lượt<input
+          >Số tin tối đa mỗi lượt<input
             type="number"
             name="posts"
             [(ngModel)]="policy.postsPerRun"
@@ -210,7 +263,7 @@
             required
         /></label>
         <label
-          >Số tin Facebook/ngày<input
+          >Số tin Facebook mỗi ngày<input
             type="number"
             name="facebookJobs"
             [(ngModel)]="policy.facebookJobsPerDay"
@@ -219,7 +272,7 @@
             required
         /></label>
         <label
-          >Số tin Vieclam24h/ngày<input
+          >Số tin Vieclam24h mỗi ngày<input
             type="number"
             name="vieclam24hJobs"
             [(ngModel)]="policy.vieclam24hJobsPerDay"
@@ -230,10 +283,10 @@
         <label class="check">
           <input type="checkbox" name="scraping" [(ngModel)]="policy.scrapingEnabled" />
           <span>
-            Cho phép tài khoản Pro cào tin mới
+            Cho phép tài khoản Pro lấy tin mới
             <small
-              >Tắt để tạm dừng mọi lượt cào mới của tài khoản Pro. Tin đã lưu vẫn tìm được và Admin
-              vẫn cào được.</small
+              >Tắt để tạm dừng mọi lượt lấy tin mới của tài khoản Pro. Tin đã lưu vẫn tìm được và
+              Admin vẫn lấy tin được.</small
             >
           </span>
         </label>
@@ -244,8 +297,10 @@
             [(ngModel)]="policyReason"
             maxlength="500"
             required
+            placeholder="Ví dụ: Tăng hạn mức dịp cao điểm tuyển dụng"
         /></label>
-        <button class="btn primary" [disabled]="busy">Lưu hạn mức</button>
+        <small class="field-hint">Thay đổi áp dụng ngay cho các lượt lấy tin tiếp theo.</small>
+        <button class="btn btn-primary" [disabled]="busy">Lưu hạn mức</button>
       </fieldset>
     </form>
   </section>

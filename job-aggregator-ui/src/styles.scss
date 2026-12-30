@@ -256,6 +256,139 @@ button.secondary-btn:hover:not(:disabled) {
   border-color: var(--border-strong);
 }
 
+/* Button system. Use .btn plus one variant; size and width modifiers are optional.
+   Primary = the one main action of a screen, secondary = alternatives, ghost = low-emphasis, danger = destructive. */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 42px;
+  padding: 0.6rem 1.15rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  font-weight: 600;
+  font-size: 0.92rem;
+  line-height: 1.2;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  box-sizing: border-box;
+
+  &:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 2px;
+  }
+}
+
+button.btn-primary,
+a.btn-primary,
+.btn-primary {
+  background: var(--primary-color);
+  color: var(--on-primary);
+  box-shadow:
+    var(--shadow-sm),
+    inset 0 1px 0 rgb(255 255 255 / 0.12);
+
+  &:hover:not(:disabled) {
+    background: var(--primary-hover);
+    color: var(--on-primary);
+  }
+}
+
+button.btn-secondary,
+a.btn-secondary,
+.btn-secondary {
+  background: var(--surface-color);
+  color: var(--text-main);
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-sm);
+
+  &:hover:not(:disabled) {
+    background: var(--surface-alt);
+    border-color: var(--text-faint);
+    color: var(--text-main);
+  }
+}
+
+button.btn-ghost,
+a.btn-ghost,
+.btn-ghost {
+  background: transparent;
+  color: var(--text-muted);
+
+  &:hover:not(:disabled) {
+    background: var(--surface-alt);
+    color: var(--text-main);
+  }
+}
+
+button.btn-danger,
+a.btn-danger,
+.btn-danger {
+  background: var(--danger-color);
+  color: #fff;
+
+  &:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--danger-color) 85%, #000);
+    color: #fff;
+  }
+}
+
+.btn-sm {
+  min-height: 34px;
+  padding: 0.4rem 0.8rem;
+  font-size: 0.85rem;
+}
+
+.btn-lg {
+  min-height: 48px;
+  padding: 0.75rem 1.4rem;
+  font-size: 1rem;
+}
+
+.btn-block {
+  width: 100%;
+}
+
+/* Spinner inside a busy button: <span class="btn-spinner" aria-hidden="true"></span> */
+.btn-spinner {
+  width: 1em;
+  height: 1em;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: btn-spin 0.7s linear infinite;
+}
+
+@keyframes btn-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Inline field error under an input. */
+.field-error {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 0 0;
+  color: var(--danger-color);
+  font-size: 0.82rem;
+  font-weight: 500;
+}
+
+input.invalid,
+input.ng-invalid.ng-touched:not(form),
+select.ng-invalid.ng-touched,
+textarea.ng-invalid.ng-touched {
+  border-color: var(--danger-color);
+
+  &:focus {
+    box-shadow: 0 0 0 4px var(--danger-bg);
+  }
+}
+
 /* Custom Scrollbar */
 ::-webkit-scrollbar {
   width: 8px;

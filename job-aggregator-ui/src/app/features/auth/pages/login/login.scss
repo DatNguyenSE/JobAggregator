@@ -210,33 +210,8 @@
   }
 
   .notice {
-    display: flex;
-    align-items: flex-start;
-    gap: 0.6rem;
-    padding: 0.8rem 1rem;
     margin-bottom: 1.25rem;
-    border: 1px solid transparent;
-    border-radius: var(--radius-sm);
-    font-size: 0.9rem;
-    line-height: 1.45;
-
-    app-icon {
-      margin-top: 1px;
-    }
-
-    &.error {
-      background: var(--danger-bg);
-      color: var(--danger-text);
-      border-color: var(--danger-color);
-    }
-
-    &.success {
-      background: var(--success-bg);
-      color: var(--success-text);
-      border-color: var(--success-border);
-    }
   }
-
   .google {
     width: 100%;
     gap: 0.7rem;
@@ -355,10 +330,6 @@
   button.primary {
     width: 100%;
     margin-top: 0.9rem;
-    padding: 0.8rem;
-    font-size: 0.98rem;
-    font-weight: 600;
-    box-shadow: var(--shadow-sm);
   }
 
   .text-button {
@@ -437,7 +408,7 @@ footer {
 // A distinct waiting screen avoids presenting the sign-in form as if it stalled.
 .callback-page {
   .auth-layout {
-    max-width: 480px;
+    max-width: 540px;
     grid-template-columns: minmax(0, 1fr);
   }
   .intro {
@@ -481,4 +452,26 @@ footer {
     white-space: nowrap;
     border: 0;
   }
+}
+
+// Session check failed: the brand, then a full explanation with clear next steps.
+.retry-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  align-self: center;
+  margin-bottom: 4px;
+  color: var(--text-main);
+  font-size: 1.1rem;
+  &:hover {
+    color: var(--text-main);
+  }
+  img {
+    object-fit: contain;
+    filter: drop-shadow(0 0 0.75px rgb(0 0 0 / 0.35));
+  }
+}
+
+.form-panel .retry-panel {
+  padding: 24px 0 8px;
 }

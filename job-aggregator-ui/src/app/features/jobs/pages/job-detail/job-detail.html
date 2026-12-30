@@ -9,17 +9,25 @@
   @if (loading()) {
     <app-logo-loader label="Đang tải thông tin việc làm" [size]="64" />
   } @else if (error() === 'notFound') {
-    <div class="state" role="alert">
-      <h1>Không tìm thấy tin này</h1>
-      <p>Tin có thể đã bị xóa hoặc đường dẫn không đúng.</p>
-      <a routerLink="/" class="btn-primary">Về danh sách việc làm</a>
-    </div>
+    <app-state-panel
+      size="page"
+      tone="info"
+      icon="searchX"
+      heading="Không tìm thấy tin tuyển dụng này"
+      message="Tin có thể đã hết hạn và bị gỡ, hoặc đường dẫn không còn đúng."
+      [hints]="[]"
+    >
+      <a routerLink="/" class="btn btn-primary btn-lg">
+        <app-icon name="briefcase" [size]="18" />Xem các việc làm khác
+      </a>
+    </app-state-panel>
   } @else if (error() === 'failed') {
-    <div class="state" role="alert">
-      <h1>Không thể tải tin này</h1>
-      <p>Kiểm tra kết nối rồi thử lại.</p>
-      <button type="button" (click)="load()">Thử lại</button>
-    </div>
+    <app-state-panel size="page" [view]="failure()" heading="Chưa tải được tin tuyển dụng">
+      <button type="button" class="btn btn-primary btn-lg" (click)="load()">
+        <app-icon name="refresh" [size]="18" />Thử lại
+      </button>
+      <a routerLink="/" class="btn btn-secondary btn-lg">Về danh sách việc làm</a>
+    </app-state-panel>
   } @else if (job(); as j) {
     <header class="hero">
       <app-company-avatar

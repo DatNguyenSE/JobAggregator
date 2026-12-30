@@ -1,3 +1,7 @@
+import { IconComponent } from '../../../../shared/components/icon/icon';
+import { ErrorViewPipe } from '../../../../shared/pipes/error-view.pipe';
+import { StatePanelComponent } from '../../../../shared/components/state-panel/state-panel';
+import { AlertComponent } from '../../../../shared/components/alert/alert';
 import { DatePipe } from '@angular/common';
 import { Component, DestroyRef, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -9,7 +13,15 @@ import { LogoLoaderComponent } from '../../../../shared/components/logo-loader/l
 
 @Component({
   selector: 'app-catalog-settings',
-  imports: [DatePipe, FormsModule, LogoLoaderComponent],
+  imports: [
+    IconComponent,
+    ErrorViewPipe,
+    StatePanelComponent,
+    AlertComponent,
+    DatePipe,
+    FormsModule,
+    LogoLoaderComponent,
+  ],
   templateUrl: './catalog-settings.html',
   styleUrl: './catalog-settings.scss',
 })
@@ -60,14 +72,14 @@ export class CatalogSettingsComponent {
     if (!this.settings || this.busy) return;
     const days = Number(this.days);
     if (!Number.isInteger(days) || days < this.min || days > this.max) {
-      this.fail(null, `Số ngày phải là số nguyên từ ${this.min} đến ${this.max}.`);
+      this.fail(null, `Số ngày hết hạn cần là số nguyên từ ${this.min} đến ${this.max}.`);
       return;
     }
     const maxAge = Number(this.maxAgeDays);
     if (!Number.isInteger(maxAge) || maxAge < this.maxAgeMin || maxAge > this.maxAgeMax) {
       this.fail(
         null,
-        `Tuổi tối đa của bài phải là số nguyên từ ${this.maxAgeMin} đến ${this.maxAgeMax}.`,
+        `Số ngày bỏ qua bài Facebook cần là số nguyên từ ${this.maxAgeMin} đến ${this.maxAgeMax}.`,
       );
       return;
     }
@@ -84,7 +96,7 @@ export class CatalogSettingsComponent {
           this.reason = '';
           this.busy = false;
           this.failed = false;
-          this.message = `Đã lưu: hết hạn sau ${saved.defaultExpiryDays} ngày, tuổi tối đa của bài Facebook ${saved.maxPostAgeDays} ngày. ${saved.recalculatedJobs} tin có hạn ước tính đã được tính lại.`;
+          this.message = `Tin không ghi hạn sẽ hết hạn sau ${saved.defaultExpiryDays} ngày, bỏ qua bài Facebook cũ hơn ${saved.maxPostAgeDays} ngày. Đã tính lại hạn cho ${saved.recalculatedJobs} tin.`;
         },
         error: (error: unknown) => this.fail(error, 'Không thể lưu cài đặt.'),
       });

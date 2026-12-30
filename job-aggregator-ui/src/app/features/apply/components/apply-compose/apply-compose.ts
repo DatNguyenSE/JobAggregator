@@ -1,3 +1,5 @@
+import { ConfirmService } from '../../../../core/ui/confirm.service';
+import { AlertComponent } from '../../../../shared/components/alert/alert';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -29,12 +31,13 @@ import {
  */
 @Component({
   selector: 'app-apply-compose',
-  imports: [IconComponent, RouterLink],
+  imports: [AlertComponent, IconComponent, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './apply-compose.html',
   styleUrl: './apply-compose.scss',
 })
 export class ApplyComposeComponent implements OnInit {
+  private readonly confirm = inject(ConfirmService);
   private readonly api = inject(ApplyService);
   private request?: Subscription;
   private closeTimer?: ReturnType<typeof setTimeout>;
@@ -164,9 +167,20 @@ export class ApplyComposeComponent implements OnInit {
       });
   }
 
-  close(): void {
+  async close(): Promise<void> {
     if (this.sending()) return;
-    if (this.dirty() && !this.done() && !window.confirm('Bỏ thư đang soạn?')) return;
+    if (
+      this.dirty() &&
+      !this.done() &&
+      !(await this.confirm.ask({
+        title: 'Bỏ thư đang soạn?',
+        message: 'Nội dung bạn vừa nhập sẽ không được lưu lại.',
+        confirmLabel: 'Bỏ thư',
+        cancelLabel: 'Tiếp tục soạn',
+        danger: true,
+      }))
+    )
+      return;
     this.closed.emit();
   }
 

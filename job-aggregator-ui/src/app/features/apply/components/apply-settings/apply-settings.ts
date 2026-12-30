@@ -1,3 +1,5 @@
+import { ConfirmService } from '../../../../core/ui/confirm.service';
+import { AlertComponent } from '../../../../shared/components/alert/alert';
 import { DatePipe } from '@angular/common';
 import {
   Component,
@@ -80,11 +82,12 @@ interface Step {
  */
 @Component({
   selector: 'app-apply-settings',
-  imports: [DatePipe, IconComponent],
+  imports: [AlertComponent, DatePipe, IconComponent],
   templateUrl: './apply-settings.html',
   styleUrl: './apply-settings.scss',
 })
 export class ApplySettingsComponent {
+  private readonly confirm = inject(ConfirmService);
   private readonly api = inject(ApplyService);
   private readonly profiles = inject(ProfileService);
   private readonly auth = inject(AuthService);
@@ -390,12 +393,17 @@ export class ApplySettingsComponent {
       });
   }
 
-  disconnectGmail(): void {
-    if (
-      this.gmailBusy() ||
-      !window.confirm('Ngắt kết nối Gmail? Bạn sẽ cần cấp quyền lại để gửi thư.')
-    )
-      return;
+  async disconnectGmail(): Promise<void> {
+    if (this.gmailBusy()) return;
+    const confirmed = await this.confirm.ask({
+      title: 'Ngắt kết nối Gmail?',
+      message:
+        'GomViec sẽ không thể gửi thư ứng tuyển thay bạn cho đến khi bạn kết nối và cấp quyền lại.',
+      confirmLabel: 'Ngắt kết nối',
+      cancelLabel: 'Giữ kết nối',
+      danger: true,
+    });
+    if (!confirmed) return;
     this.gmailBusy.set(true);
     this.api
       .disconnectGmail()

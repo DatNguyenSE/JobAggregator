@@ -10,9 +10,9 @@ import { ThemeToggleComponent } from '../theme-toggle/theme-toggle';
 
 const PAGE_TITLES: Record<string, string> = {
   '': 'Trang chủ',
-  scrape: 'Cào dữ liệu',
-  'my-scraped-jobs': 'Tin tôi đã cào',
-  history: 'Lịch sử cào',
+  scrape: 'Lấy tin mới',
+  'my-scraped-jobs': 'Tin tôi đã lấy',
+  history: 'Lịch sử lấy tin',
   jobs: 'Chi tiết việc làm',
   account: 'Tài khoản',
   usage: 'Sử dụng',

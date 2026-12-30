@@ -84,7 +84,7 @@ describe('Personal run history', () => {
   it('shows the statistics for 30 days and reloads them for another range', () => {
     const text: string = fixture.nativeElement.textContent;
     expect(api.getRunStats).toHaveBeenCalledWith(30);
-    expect(text).toContain('Thống kê cào');
+    expect(text).toContain('Thống kê lấy tin');
     expect(text).toContain('Tin mới vào kho');
     expect(text).toContain('15%');
     expect(text).toContain('Có lỗi khi xử lý');

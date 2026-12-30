@@ -1,3 +1,7 @@
+import { AlertComponent } from '../../../../shared/components/alert/alert';
+import { ErrorViewPipe } from '../../../../shared/pipes/error-view.pipe';
+import { StatePanelComponent } from '../../../../shared/components/state-panel/state-panel';
+import { IconComponent } from '../../../../shared/components/icon/icon';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -16,7 +20,16 @@ import { groupByVietnamDay, vietnamDayLabel } from '../../utils/vietnam-day';
  */
 @Component({
   selector: 'app-run-history',
-  imports: [RouterLink, LogoLoaderComponent, RunRowComponent, RunStatsComponent],
+  imports: [
+    AlertComponent,
+    ErrorViewPipe,
+    StatePanelComponent,
+    IconComponent,
+    RouterLink,
+    LogoLoaderComponent,
+    RunRowComponent,
+    RunStatsComponent,
+  ],
   providers: [JobWorkspaceFacade],
   templateUrl: './run-history.html',
   styleUrl: './run-history.scss',

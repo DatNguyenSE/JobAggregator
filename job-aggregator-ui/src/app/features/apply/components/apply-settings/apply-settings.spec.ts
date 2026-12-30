@@ -81,7 +81,7 @@ describe('Apply settings tab', () => {
     open('fail');
     expect(cvInput()).not.toBeNull();
     expect(cvInput()!.disabled).toBeTrue();
-    const retry = host().querySelector<HTMLButtonElement>('#apply-cv .link');
+    const retry = host().querySelector<HTMLButtonElement>('#apply-cv .cv-retry');
     expect(retry?.textContent).toContain('Thử lại');
     api.getCv.and.returnValue(of({ configured: true, cv: null, maxBytes: 5 * 1024 * 1024 }));
     retry!.click();
@@ -111,7 +111,7 @@ describe('Apply settings tab', () => {
     input.dispatchEvent(new Event('change'));
     fixture.detectChanges();
     expect(api.uploadCv).not.toHaveBeenCalled();
-    expect(host().querySelector('#apply-cv .message.error')?.textContent).toContain('PDF');
+    expect(host().querySelector('#apply-cv .cv-alert')?.textContent).toContain('PDF');
   });
 
   it('saves only the name, and shows the account name as the fallback', () => {

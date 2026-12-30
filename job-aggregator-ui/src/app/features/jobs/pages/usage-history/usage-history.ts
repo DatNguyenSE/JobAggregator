@@ -1,3 +1,5 @@
+import { ErrorViewPipe } from '../../../../shared/pipes/error-view.pipe';
+import { StatePanelComponent } from '../../../../shared/components/state-panel/state-panel';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
@@ -12,7 +14,14 @@ import { JobService } from '../../services/job.service';
 /** What each scrape run did, grouped by day: where it went, what it saved and whether it used a group slot. */
 @Component({
   selector: 'app-usage-history',
-  imports: [IconComponent, RouterLink, LogoLoaderComponent, RunRowComponent],
+  imports: [
+    ErrorViewPipe,
+    StatePanelComponent,
+    IconComponent,
+    RouterLink,
+    LogoLoaderComponent,
+    RunRowComponent,
+  ],
   templateUrl: './usage-history.html',
   styleUrl: './usage-history.scss',
 })

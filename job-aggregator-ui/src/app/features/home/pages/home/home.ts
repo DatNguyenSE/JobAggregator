@@ -1,3 +1,5 @@
+import { describeError, ErrorView } from '../../../../core/errors/error-view';
+import { StatePanelComponent } from '../../../../shared/components/state-panel/state-panel';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -35,6 +37,7 @@ const PAGE_SIZE = 24;
 @Component({
   selector: 'app-home',
   imports: [
+    StatePanelComponent,
     FilterPopoverComponent,
     IconComponent,
     JobTileComponent,
@@ -100,9 +103,35 @@ export class HomePage {
   readonly page = signal(1);
   readonly hasMore = signal(false);
   readonly loading = signal(false);
-  readonly error = signal('');
+  readonly error = signal<ErrorView | null>(null);
 
   readonly canScrape = computed(() => this.auth.isAdmin() || this.auth.user()?.canScrape === true);
+  /** Empty result: say why in the user's own terms, then what to change. */
+  readonly emptyTitle = computed(() => {
+    const f = this.filters;
+    if (f.source() === 'facebook' && !this.groups().length) return 'Chưa có nhóm Facebook nào';
+    if (f.keyword()) return `Không có tin nào khớp với “${f.keyword()}”`;
+    if (f.occupation()) return `Chưa có tin ngành “${f.occupation()}”`;
+    return f.hasActiveFilters() ? 'Không có tin khớp bộ lọc' : 'Kho việc làm đang trống';
+  });
+  readonly emptyMessage = computed(() => {
+    const f = this.filters;
+    if (f.source() === 'facebook' && !this.groups().length)
+      return 'Tin từ các nhóm Facebook sẽ hiện ở đây sau khi có người thu thập.';
+    if (f.hasActiveFilters()) return 'Thử nới lỏng điều kiện tìm kiếm để thấy nhiều tin hơn.';
+    return 'Chưa có tin tuyển dụng còn hạn. Hãy quay lại sau ít phút.';
+  });
+  readonly emptyHints = computed(() => {
+    const f = this.filters;
+    const hints: string[] = [];
+    if (f.keyword())
+      hints.push('Dùng từ khoá ngắn hơn, ví dụ “kế toán” thay vì “kế toán tổng hợp”.');
+    if (f.levelFilterOn())
+      hints.push('Nhiều tin không ghi rõ kinh nghiệm nên bị ẩn khi lọc theo mục này.');
+    if (f.profileOn())
+      hints.push('Bỏ bớt một mục trong “Lọc theo hồ sơ”, ví dụ kỹ năng hoặc ngành nghề.');
+    return hints;
+  });
   readonly sourceLabel = computed(() =>
     this.filters.source() === 'facebook'
       ? 'Nhóm Facebook'
@@ -271,7 +300,7 @@ export class HomePage {
     this.request?.unsubscribe();
     const id = ++this.requestId;
     this.loading.set(true);
-    this.error.set('');
+    this.error.set(null);
     if (page === 1) this.jobs.set([]);
     this.request = this.api.searchJobs(this.filters.criteria(page, PAGE_SIZE)).subscribe({
       next: (response) => {
@@ -286,9 +315,7 @@ export class HomePage {
       error: (error: unknown) => {
         if (id !== this.requestId) return;
         this.loading.set(false);
-        this.error.set(
-          error instanceof Error ? error.message : 'Không thể tải việc làm. Vui lòng thử lại.',
-        );
+        this.error.set(describeError(error));
       },
     });
   }

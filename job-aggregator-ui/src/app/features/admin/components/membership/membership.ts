@@ -1,3 +1,5 @@
+import { AlertComponent } from '../../../../shared/components/alert/alert';
+import { ToastService } from '../../../../core/ui/toast.service';
 import {
   afterNextRender,
   Component,
@@ -14,11 +16,12 @@ import { AdminUsersService, ManagedUser, Policy } from '../../services/admin-use
 import { IconComponent } from '../../../../shared/components/icon/icon';
 @Component({
   selector: 'app-membership',
-  imports: [FormsModule, DatePipe, IconComponent],
+  imports: [AlertComponent, FormsModule, DatePipe, IconComponent],
   templateUrl: './membership.html',
   styleUrl: './membership.scss',
 })
 export class Membership {
+  private readonly toast = inject(ToastService);
   private readonly api = inject(AdminUsersService);
   private readonly injector = inject(Injector);
   @ViewChild('planEditor') private planEditor?: ElementRef<HTMLFormElement>;
@@ -27,6 +30,7 @@ export class Membership {
   page = 1;
   hasMore = false;
   busy = false;
+  /** Problem shown above the table; successes go to a toast instead. */
   message = '';
   selected: ManagedUser | null = null;
   plan = 'Pro';
@@ -89,7 +93,7 @@ export class Membership {
   save() {
     if (!this.selected || this.busy) return;
     if (!this.reason.trim() || (this.plan === 'Pro' && !this.expires)) {
-      this.message = 'Nhập lý do và ngày hết hạn Pro.';
+      this.message = 'Hãy nhập lý do và chọn ngày hết hạn gói Pro trước khi lưu.';
       return;
     }
     const expiry = this.plan === 'Pro' ? new Date(this.expires) : null;
@@ -107,7 +111,10 @@ export class Membership {
           user.subscription = s;
           this.selected = null;
           this.busy = false;
-          this.message = `Đã lưu gói ${s.planCode} cho ${user.email || user.displayName || user.cognitoSub}.`;
+          this.toast.success(
+            `Đã chuyển sang gói ${s.planCode}`,
+            user.email || this.userLabel(user),
+          );
         },
         error: (e) => this.error(e),
       });
@@ -118,7 +125,7 @@ export class Membership {
   savePolicy() {
     if (!this.policy || this.busy) return;
     if (!this.policyReason.trim()) {
-      this.message = 'Nhập lý do thay đổi hạn mức.';
+      this.message = 'Hãy nhập lý do thay đổi hạn mức trước khi lưu.';
       return;
     }
     this.busy = true;
@@ -129,7 +136,7 @@ export class Membership {
         next: (p) => {
           this.policy = p;
           this.busy = false;
-          this.message = 'Đã lưu hạn mức. Các yêu cầu cào tiếp theo sẽ dùng chính sách mới.';
+          this.toast.success('Đã lưu hạn mức', 'Các lượt lấy tin tiếp theo dùng hạn mức mới.');
         },
         error: (e) => this.error(e),
       });
@@ -137,6 +144,7 @@ export class Membership {
 
   openStatusModal(user: ManagedUser) {
     this.selected = null;
+    this.message = '';
     this.statusSelected = user;
     this.statusReason = '';
   }
@@ -144,7 +152,7 @@ export class Membership {
   saveStatus() {
     if (!this.statusSelected || this.busy) return;
     if (!this.statusReason.trim()) {
-      this.message = 'Nhập lý do thay đổi trạng thái.';
+      this.message = 'Hãy nhập lý do để lưu lại lịch sử thay đổi.';
       return;
     }
     const user = this.statusSelected;
@@ -158,7 +166,10 @@ export class Membership {
           Object.assign(user, res.user);
           this.statusSelected = null;
           this.busy = false;
-          this.message = 'Đã thay đổi trạng thái.';
+          this.toast.success(
+            user.status === 'Suspended' ? 'Đã khoá tài khoản' : 'Đã mở khoá tài khoản',
+            user.email || this.userLabel(user),
+          );
         },
         error: (e) => this.handleStatusError(e, user),
       });

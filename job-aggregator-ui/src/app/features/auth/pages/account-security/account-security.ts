@@ -1,3 +1,4 @@
+import { AlertComponent } from '../../../../shared/components/alert/alert';
 import { TotpQrComponent } from '../../components/totp-qr/totp-qr';
 import { Component, inject, OnDestroy, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -10,7 +11,7 @@ import { OtpInputComponent } from '../../components/otp-input/otp-input';
 
 @Component({
   selector: 'app-account-security',
-  imports: [FormsModule, TotpQrComponent, OtpInputComponent],
+  imports: [AlertComponent, FormsModule, TotpQrComponent, OtpInputComponent],
   templateUrl: './account-security.html',
   styleUrl: './account-security.scss',
 })

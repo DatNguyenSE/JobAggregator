@@ -87,8 +87,6 @@ header {
   }
   .retry-error {
     margin: 8px 0 0 56px;
-    color: var(--danger-text);
-    font-size: 0.8rem;
   }
   nav {
     display: flex;
@@ -100,24 +98,6 @@ header {
       font-weight: 500;
       color: var(--text-main);
     }
-  }
-}
-
-.notice {
-  background: var(--surface-color);
-  padding: 2rem;
-  border-radius: var(--radius-md);
-  text-align: center;
-  border: 1px solid var(--border-color);
-
-  h2 {
-    margin-bottom: 0.5rem;
-  }
-
-  &.error {
-    background: var(--danger-bg);
-    border-color: var(--danger-color);
-    color: var(--danger-text);
   }
 }
 

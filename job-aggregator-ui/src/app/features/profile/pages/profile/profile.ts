@@ -1,3 +1,6 @@
+import { AlertComponent } from '../../../../shared/components/alert/alert';
+import { ErrorViewPipe } from '../../../../shared/pipes/error-view.pipe';
+import { StatePanelComponent } from '../../../../shared/components/state-panel/state-panel';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
@@ -48,6 +51,9 @@ const RING_LENGTH = 213.63;
 @Component({
   selector: 'app-profile',
   imports: [
+    AlertComponent,
+    ErrorViewPipe,
+    StatePanelComponent,
     ApplySettingsComponent,
     FormsModule,
     IconComponent,

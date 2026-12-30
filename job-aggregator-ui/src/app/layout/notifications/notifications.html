@@ -16,7 +16,7 @@
   <section class="panel" aria-label="Thông báo">
     <header>
       <h2>Thông báo</h2>
-      <a routerLink="/history" (click)="open.set(false)">Lịch sử cào</a>
+      <a routerLink="/history" (click)="open.set(false)">Lịch sử lấy tin</a>
     </header>
     @if (items().length) {
       <ul>
@@ -33,7 +33,7 @@
       </ul>
     } @else {
       <p class="empty" role="status">
-        {{ loading() ? 'Đang tải…' : 'Chưa có thông báo. Kết quả các lượt cào sẽ hiện ở đây.' }}
+        {{ loading() ? 'Đang tải…' : 'Chưa có thông báo. Kết quả các lượt lấy tin sẽ hiện ở đây.' }}
       </p>
     }
   </section>

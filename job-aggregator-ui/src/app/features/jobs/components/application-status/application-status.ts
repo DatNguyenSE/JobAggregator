@@ -1,3 +1,4 @@
+import { AlertComponent } from '../../../../shared/components/alert/alert';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -24,7 +25,7 @@ interface StatusButton {
  */
 @Component({
   selector: 'app-application-status',
-  imports: [IconComponent],
+  imports: [AlertComponent, IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './application-status.html',
   styleUrl: './application-status.scss',

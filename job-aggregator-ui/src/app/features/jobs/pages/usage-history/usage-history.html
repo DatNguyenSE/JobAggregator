@@ -35,21 +35,26 @@
 @if (loading()) {
   <app-logo-loader label="Đang tải lịch sử" [size]="60" />
 } @else if (error()) {
-  <section class="notice error" role="alert">
-    <app-icon name="alert" [size]="20" />
-    <p>{{ error() }}</p>
-    <button type="button" class="btn" (click)="load()">Thử lại</button>
-  </section>
+  <app-state-panel [view]="error() | errorView" heading="Chưa tải được lịch sử sử dụng">
+    <button type="button" class="btn btn-primary" (click)="load()">
+      <app-icon name="refresh" [size]="18" />Thử lại
+    </button>
+  </app-state-panel>
 } @else if (!days().length) {
-  <section class="notice empty">
-    <span class="badge big"><app-icon name="inbox" [size]="24" /></span>
-    <h2>Chưa có lượt lấy tin nào</h2>
-    <p>Trong {{ range() }} ngày qua bạn chưa chạy lượt lấy tin nào.</p>
-    <a class="link" routerLink="/scrape">
-      Bắt đầu lấy tin
-      <app-icon name="arrowRight" [size]="15" />
+  <app-state-panel
+    class="usage-empty"
+    icon="inbox"
+    heading="Chưa có lượt lấy tin nào"
+    [message]="
+      'Trong ' +
+      range() +
+      ' ngày qua bạn chưa lấy tin lần nào. Kết quả mỗi lần lấy tin sẽ được ghi lại ở đây.'
+    "
+  >
+    <a class="btn btn-primary" routerLink="/scrape">
+      <app-icon name="searchSparkle" [size]="18" />Bắt đầu lấy tin
     </a>
-  </section>
+  </app-state-panel>
 } @else {
   @for (day of days(); track day.date; let i = $index) {
     <section class="day" [style.--i]="i < 6 ? i : 6">
@@ -82,7 +87,7 @@
 
   <p class="foot">
     <a class="link" routerLink="/my-scraped-jobs">
-      Xem các tin bạn đã cào
+      Xem các tin bạn đã lấy
       <app-icon name="arrowRight" [size]="15" />
     </a>
   </p>

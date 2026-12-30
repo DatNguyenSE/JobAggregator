@@ -27,7 +27,7 @@
           </li>
           <li>
             <span class="source-icon"><app-icon name="users" [size]="20" /></span>
-            <p>Nhóm Facebook<small>Xem tin đã cào theo từng nhóm</small></p>
+            <p>Nhóm Facebook<small>Xem tin đã lấy theo từng nhóm</small></p>
           </li>
           <li>
             <span class="source-icon"><app-icon name="bookmark" [size]="20" /></span>
@@ -38,199 +38,219 @@
       <p class="intro-foot">Tìm kiếm rõ ràng. Lựa chọn phù hợp.</p>
     </section>
     <section class="form-panel" aria-labelledby="form-title" [attr.aria-busy]="busy">
-      @if (mode === 'callback' && busy) {
-        <app-logo-loader class="auth-loader" label="" [size]="56" />
-      }
-      <h2 id="form-title">
-        {{
-          mode === 'callback'
-            ? sessionRetry
-              ? 'Chưa thể hoàn tất đăng nhập'
-              : 'Đang hoàn tất đăng nhập'
-            : title
-        }}
-      </h2>
-      <p class="subtitle" role="status" aria-live="polite">
-        @if (mode === 'login') {
-          Đăng nhập để khám phá các tin tuyển dụng đã lưu.
-        } @else if (mode === 'signup') {
-          Bắt đầu bằng email của bạn.
-        } @else if (mode === 'challenge') {
-          Nhập mã xác thực từ ứng dụng hoặc phương thức đã thiết lập.
-        } @else if (mode === 'callback') {
-          @if (busy) {
-            Đang xác nhận phiên và tải thông tin tài khoản. Bạn sẽ được chuyển vào ứng dụng tự động.
-          } @else if (sessionRetry && !googleLinkRequired) {
-            Xem thông báo bên dưới và thử lại để tiếp tục.
-          }
-        } @else {
-          Hoàn tất thông tin bên dưới để tiếp tục.
-        }
-      </p>
-      @if (error) {
-        <div class="notice error" role="alert">
-          <app-icon name="alert" [size]="18" /><span>{{ error }}</span>
-        </div>
-      }
-      @if (message) {
-        <div class="notice success" role="status">
-          <app-icon name="checkCircle" [size]="18" /><span>{{ message }}</span>
-        </div>
-      }
-      @if (mode === 'login' || mode === 'signup') {
-        <button class="google" type="button" (click)="google()" [disabled]="busy">
-          <app-google-logo [size]="20" />Tiếp tục với Google
-        </button>
-        <div class="divider"><span>hoặc dùng email</span></div>
-      }
-      @if (mode !== 'callback') {
-        <form #form="ngForm" (ngSubmit)="form.valid && submit()">
-          <fieldset [disabled]="busy">
-            @if (
-              mode === 'login' ||
-              mode === 'signup' ||
-              mode === 'verify' ||
-              mode === 'forgot' ||
-              mode === 'reset'
-            ) {
-              <label for="email">Email</label>
-              <div class="field">
-                <app-icon name="mail" [size]="18" />
-                <input
-                  id="email"
-                  name="email"
-                  type="email"
-                  autocomplete="username"
-                  [(ngModel)]="email"
-                  required
-                  email
-                  placeholder="ban@example.com"
-                  [readOnly]="mode === 'verify' || mode === 'reset'"
-                />
-              </div>
-            }
-            @if (mode === 'totpSetup') {
-              <app-totp-qr [setupUri]="setupUri" />
-              <details>
-                <summary>Không quét được? Nhập khóa thủ công</summary>
-                <p class="help">Thêm tài khoản bằng khóa này và chọn mã theo thời gian.</p>
-                <code class="setup-secret">{{ sharedSecret }}</code>
-              </details>
-            }
-            @if (mode === 'mfaSelection') {
-              <label for="mfa-method">Phương thức xác thực</label>
-              <select id="mfa-method" name="mfaMethod" [(ngModel)]="selectedMfa" required>
-                @for (option of mfaOptions; track option) {
-                  <option [value]="option">
-                    {{
-                      option === 'TOTP'
-                        ? 'Ứng dụng xác thực'
-                        : option === 'SMS'
-                          ? 'Tin nhắn SMS'
-                          : 'Email'
-                    }}
-                  </option>
-                }
-              </select>
-            }
-            @if (mode === 'emailSetup') {
-              <label for="setup-email">Email nhận mã xác thực</label>
-              <div class="field">
-                <app-icon name="mail" [size]="18" />
-                <input
-                  id="setup-email"
-                  name="setupEmail"
-                  type="email"
-                  [(ngModel)]="setupEmail"
-                  required
-                  email
-                />
-              </div>
-            }
-            @if (codeField) {
-              <label for="code">Mã xác nhận</label>
-              <app-otp-input
-                name="code"
-                [(ngModel)]="code"
-                [length]="6"
-                [disabled]="busy"
-                required
-              ></app-otp-input>
-            }
-            @if (passwordField) {
-              <label for="password">{{ mode === 'login' ? 'Mật khẩu' : 'Mật khẩu mới' }}</label>
-              <div class="field">
-                <app-icon name="lock" [size]="18" />
-                <input
-                  id="password"
-                  name="password"
-                  [type]="showPassword ? 'text' : 'password'"
-                  [autocomplete]="mode === 'login' ? 'current-password' : 'new-password'"
-                  [(ngModel)]="password"
-                  required
-                  [minlength]="mode === 'login' ? 1 : 12"
-                  [attr.aria-describedby]="mode !== 'login' ? 'password-help' : null"
-                />
-                <button
-                  type="button"
-                  class="reveal"
-                  (click)="showPassword = !showPassword"
-                  [attr.aria-label]="showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'"
-                  [attr.aria-pressed]="showPassword"
-                >
-                  <app-icon [name]="showPassword ? 'eyeOff' : 'eye'" [size]="18" />
-                </button>
-              </div>
-              @if (mode !== 'login') {
-                <p class="help" id="password-help">
-                  Ít nhất 12 ký tự, gồm chữ hoa, chữ thường, số và ký tự đặc biệt.
-                </p>
-              }
-            }
-            @if (mode === 'login') {
-              <button class="text-button forgot" type="button" (click)="change('forgot')">
-                Quên mật khẩu?
-              </button>
-            }
-            <button class="primary" type="submit" [disabled]="form.invalid || busy">
-              {{ busy ? 'Đang xử lý…' : submitLabel }}
+      @if (retryView; as view) {
+        <a class="retry-brand" href="/" aria-label="GomViec, về trang chủ">
+          <img src="logo_mark.png" alt="" width="34" height="39" />
+          <strong translate="no">GomViec</strong>
+        </a>
+        <app-state-panel class="retry-panel" size="page" [view]="view">
+          @if (!googleLinkRequired) {
+            <button type="button" class="btn btn-primary btn-lg" (click)="restoreSession()">
+              <app-icon name="refresh" [size]="18" />Thử lại
             </button>
-          </fieldset>
-        </form>
-      }
-      @if (mode === 'verify') {
-        <button class="text-button secondary" type="button" (click)="resend()" [disabled]="busy">
-          Gửi lại mã xác minh
-        </button>
-      }
-      @if (mode === 'login') {
-        <p class="switch">
-          Chưa có tài khoản?
-          <button class="text-button" (click)="change('signup')" [disabled]="busy">Đăng ký</button>
+          }
+          <button
+            type="button"
+            class="btn btn-lg"
+            [class.btn-secondary]="!googleLinkRequired"
+            [class.btn-primary]="googleLinkRequired"
+            (click)="switchAccount()"
+          >
+            <app-icon [name]="googleLinkRequired ? 'lock' : 'logout'" [size]="18" />{{
+              googleLinkRequired ? 'Đăng nhập bằng mật khẩu' : 'Dùng tài khoản khác'
+            }}
+          </button>
+        </app-state-panel>
+      } @else {
+        @if (mode === 'callback' && busy) {
+          <app-logo-loader class="auth-loader" label="" [size]="56" />
+        }
+        <h2 id="form-title">
+          {{
+            mode === 'callback'
+              ? sessionRetry
+                ? 'Chưa thể hoàn tất đăng nhập'
+                : 'Đang hoàn tất đăng nhập'
+              : title
+          }}
+        </h2>
+        <p class="subtitle" role="status" aria-live="polite">
+          @if (mode === 'login') {
+            Đăng nhập để khám phá các tin tuyển dụng đã lưu.
+          } @else if (mode === 'signup') {
+            Bắt đầu bằng email của bạn.
+          } @else if (mode === 'challenge') {
+            Nhập mã xác thực từ ứng dụng hoặc phương thức đã thiết lập.
+          } @else if (mode === 'callback') {
+            @if (busy) {
+              Đang xác nhận phiên và tải thông tin tài khoản. Bạn sẽ được chuyển vào ứng dụng tự
+              động.
+            } @else if (sessionRetry && !googleLinkRequired) {
+              Xem thông báo bên dưới và thử lại để tiếp tục.
+            }
+          } @else {
+            Hoàn tất thông tin bên dưới để tiếp tục.
+          }
         </p>
-      } @else if (mode === 'signup') {
-        <p class="switch">
-          Đã có tài khoản?
-          <button class="text-button" (click)="change('login')" [disabled]="busy">Đăng nhập</button>
-        </p>
-      } @else if (mode !== 'callback') {
-        <button class="text-button secondary" (click)="change('login')" [disabled]="busy">
-          <app-icon name="arrowLeft" [size]="16" />Quay lại đăng nhập
-        </button>
-      }
-      @if (sessionRetry) {
-        @if (!googleLinkRequired) {
-          <button class="text-button secondary" (click)="restoreSession()" [disabled]="busy">
-            Thử lại
+        @if (error) {
+          <app-alert class="notice" tone="error">{{ error }}</app-alert>
+        }
+        @if (message) {
+          <app-alert class="notice" tone="success">{{ message }}</app-alert>
+        }
+        @if (mode === 'login' || mode === 'signup') {
+          <button class="google" type="button" (click)="google()" [disabled]="busy">
+            <app-google-logo [size]="20" />Tiếp tục với Google
+          </button>
+          <div class="divider"><span>hoặc dùng email</span></div>
+        }
+        @if (mode !== 'callback') {
+          <form #form="ngForm" (ngSubmit)="form.valid && submit()">
+            <fieldset [disabled]="busy">
+              @if (
+                mode === 'login' ||
+                mode === 'signup' ||
+                mode === 'verify' ||
+                mode === 'forgot' ||
+                mode === 'reset'
+              ) {
+                <label for="email">Email</label>
+                <div class="field">
+                  <app-icon name="mail" [size]="18" />
+                  <input
+                    id="email"
+                    name="email"
+                    type="email"
+                    autocomplete="username"
+                    [(ngModel)]="email"
+                    required
+                    email
+                    placeholder="ban@example.com"
+                    [readOnly]="mode === 'verify' || mode === 'reset'"
+                  />
+                </div>
+              }
+              @if (mode === 'totpSetup') {
+                <app-totp-qr [setupUri]="setupUri" />
+                <details>
+                  <summary>Không quét được? Nhập khóa thủ công</summary>
+                  <p class="help">Thêm tài khoản bằng khóa này và chọn mã theo thời gian.</p>
+                  <code class="setup-secret">{{ sharedSecret }}</code>
+                </details>
+              }
+              @if (mode === 'mfaSelection') {
+                <label for="mfa-method">Phương thức xác thực</label>
+                <select id="mfa-method" name="mfaMethod" [(ngModel)]="selectedMfa" required>
+                  @for (option of mfaOptions; track option) {
+                    <option [value]="option">
+                      {{
+                        option === 'TOTP'
+                          ? 'Ứng dụng xác thực'
+                          : option === 'SMS'
+                            ? 'Tin nhắn SMS'
+                            : 'Email'
+                      }}
+                    </option>
+                  }
+                </select>
+              }
+              @if (mode === 'emailSetup') {
+                <label for="setup-email">Email nhận mã xác thực</label>
+                <div class="field">
+                  <app-icon name="mail" [size]="18" />
+                  <input
+                    id="setup-email"
+                    name="setupEmail"
+                    type="email"
+                    [(ngModel)]="setupEmail"
+                    required
+                    email
+                  />
+                </div>
+              }
+              @if (codeField) {
+                <label for="code">Mã xác nhận</label>
+                <app-otp-input
+                  name="code"
+                  [(ngModel)]="code"
+                  [length]="6"
+                  [disabled]="busy"
+                  required
+                ></app-otp-input>
+              }
+              @if (passwordField) {
+                <label for="password">{{ mode === 'login' ? 'Mật khẩu' : 'Mật khẩu mới' }}</label>
+                <div class="field">
+                  <app-icon name="lock" [size]="18" />
+                  <input
+                    id="password"
+                    name="password"
+                    [type]="showPassword ? 'text' : 'password'"
+                    [autocomplete]="mode === 'login' ? 'current-password' : 'new-password'"
+                    [(ngModel)]="password"
+                    required
+                    [minlength]="mode === 'login' ? 1 : 12"
+                    [attr.aria-describedby]="mode !== 'login' ? 'password-help' : null"
+                  />
+                  <button
+                    type="button"
+                    class="reveal"
+                    (click)="showPassword = !showPassword"
+                    [attr.aria-label]="showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'"
+                    [attr.aria-pressed]="showPassword"
+                  >
+                    <app-icon [name]="showPassword ? 'eyeOff' : 'eye'" [size]="18" />
+                  </button>
+                </div>
+                @if (mode !== 'login') {
+                  <p class="help" id="password-help">
+                    Ít nhất 12 ký tự, gồm chữ hoa, chữ thường, số và ký tự đặc biệt.
+                  </p>
+                }
+              }
+              @if (mode === 'login') {
+                <button class="text-button forgot" type="button" (click)="change('forgot')">
+                  Quên mật khẩu?
+                </button>
+              }
+              <button
+                class="btn btn-primary btn-lg primary"
+                type="submit"
+                [disabled]="form.invalid || busy"
+              >
+                @if (busy) {
+                  <span class="btn-spinner" aria-hidden="true"></span>Đang xử lý…
+                } @else {
+                  {{ submitLabel }}
+                }
+              </button>
+            </fieldset>
+          </form>
+        }
+        @if (mode === 'verify') {
+          <button class="text-button secondary" type="button" (click)="resend()" [disabled]="busy">
+            Gửi lại mã xác minh
           </button>
         }
-        <button class="text-button secondary" (click)="switchAccount()" [disabled]="busy">
-          {{
-            googleLinkRequired
-              ? 'Đăng xuất để đăng nhập bằng mật khẩu'
-              : 'Đăng xuất và dùng tài khoản khác'
-          }}
-        </button>
+        @if (mode === 'login') {
+          <p class="switch">
+            Chưa có tài khoản?
+            <button class="text-button" (click)="change('signup')" [disabled]="busy">
+              Đăng ký
+            </button>
+          </p>
+        } @else if (mode === 'signup') {
+          <p class="switch">
+            Đã có tài khoản?
+            <button class="text-button" (click)="change('login')" [disabled]="busy">
+              Đăng nhập
+            </button>
+          </p>
+        } @else if (mode !== 'callback') {
+          <button class="text-button secondary" (click)="change('login')" [disabled]="busy">
+            <app-icon name="arrowLeft" [size]="16" />Quay lại đăng nhập
+          </button>
+        }
       }
     </section>
   </div>

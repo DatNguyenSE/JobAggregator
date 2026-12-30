@@ -1,183 +1,285 @@
 .scraped-jobs {
   max-width: var(--content-max);
   margin: 0 auto;
-  padding: 36px 20px 56px;
+  padding: 28px 8px 56px;
 }
 
-.page-heading,
-.pagination {
+.page-heading {
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: space-between;
-  gap: 12px;
+  gap: 16px;
   flex-wrap: wrap;
+  margin-bottom: 20px;
+
+  h1 {
+    margin: 0 0 4px;
+    font-size: clamp(1.55rem, 3vw, 1.9rem);
+    letter-spacing: -0.02em;
+  }
+
+  .lead {
+    margin: 0;
+    color: var(--text-muted);
+  }
 }
 
-h1 {
-  margin: 0;
-  font-size: clamp(1.55rem, 4vw, 2.1rem);
-}
-a {
-  color: var(--primary-hover);
-  font-weight: 600;
-}
-
+/* Search bar: one row, the keyword field takes the room. */
 .filters {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(150px, 220px) auto;
-  align-items: end;
-  gap: 12px;
-  margin: 20px 0;
-}
-
-label {
-  display: grid;
-  gap: 5px;
-  font-weight: 600;
-}
-
-input,
-select,
-button {
-  box-sizing: border-box;
-  min-height: 42px;
-  padding: 8px 12px;
+  grid-template-columns: minmax(0, 1fr) 200px auto;
+  gap: 10px;
+  margin-bottom: 16px;
+  padding: 12px;
   border: 1px solid var(--border-color);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-lg);
   background: var(--surface-color);
-  color: var(--text-main);
-  font: inherit;
+  box-shadow: var(--shadow-sm);
 }
 
-input,
-select {
-  width: 100%;
-  font-weight: 400;
-}
-button {
-  cursor: pointer;
-  font-weight: 600;
-}
-button:disabled {
-  cursor: default;
-  opacity: 0.55;
-}
-.primary {
-  background: var(--primary-color);
-  color: var(--on-primary);
-  border-color: var(--primary-color);
-}
-:is(a, button, input, select):focus-visible {
-  outline: 2px solid var(--primary-color);
-  outline-offset: 3px;
+.field {
+  position: relative;
+  display: flex;
+  align-items: center;
+
+  > app-icon {
+    position: absolute;
+    left: 12px;
+    color: var(--text-faint);
+    pointer-events: none;
+  }
+
+  &:focus-within > app-icon {
+    color: var(--primary-color);
+  }
+
+  input,
+  select {
+    min-height: 42px;
+  }
 }
 
-.feedback,
+.keyword input {
+  padding-left: 40px;
+}
+
 .jobs {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
   margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.job {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 16px;
+  padding: 16px 18px;
   border: 1px solid var(--border-color);
   border-radius: var(--radius-md);
   background: var(--surface-color);
-}
-
-.feedback {
-  padding: 24px;
-}
-.feedback p {
-  margin: 0 0 8px;
-}
-.jobs {
-  list-style: none;
-  padding: 0;
-}
-
-.job {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) minmax(175px, auto);
-  gap: 16px;
-  padding: 18px 20px;
   overflow-wrap: anywhere;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease,
+    transform 0.15s ease;
+
+  &:hover {
+    border-color: var(--primary-soft);
+    box-shadow: var(--shadow-md);
+  }
+
+  &:focus-within {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 2px;
+  }
+
+  p {
+    margin: 0;
+  }
 }
 
 .job-logo {
-  --avatar-size: 44px;
+  --avatar-size: 48px;
 }
-.job + .job {
-  border-top: 1px solid var(--border-color);
-}
-.job h2 {
-  margin: 3px 0 5px;
-  font-size: 1.08rem;
-}
-.job p {
-  margin: 0;
-}
-.source,
-.job-meta {
-  color: var(--text-muted);
-  font-size: 0.86rem;
-}
-.salary {
-  color: var(--success-text);
-}
-.job-meta {
+
+.job-main {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 3px;
-}
-.job-meta time {
-  color: var(--text-main);
-  font-variant-numeric: tabular-nums;
-}
-.job-meta a {
-  margin-top: 4px;
-}
-.pagination {
-  margin-top: 16px;
-  justify-content: flex-end;
+  gap: 4px;
+  min-width: 0;
 }
 
-@media (max-width: 640px) {
-  .scraped-jobs {
-    padding: 24px 14px 40px;
+.source {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  color: var(--text-muted);
+  font-size: 0.82rem;
+}
+
+.source-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--primary-light);
+  color: var(--primary-hover);
+  font-weight: 600;
+
+  .dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
   }
-  .filters,
-  .job {
-    grid-template-columns: 1fr;
-  }
-  .job {
-    gap: 8px;
+
+  &.fb {
+    background: color-mix(in srgb, #1877f2 12%, var(--surface-color));
+    color: color-mix(in srgb, #1877f2 80%, var(--text-main));
   }
 }
 
-/* The whole row opens the job detail; "Mở tin gốc" stays a separate link on top. */
-.job {
-  position: relative;
-  transition: background-color 0.15s ease;
-  &:hover {
-    background: var(--surface-alt);
-  }
-  &:focus-within {
-    outline: 2px solid var(--primary-color);
-    outline-offset: -2px;
-  }
+.group {
+  overflow: hidden;
+  max-width: 48ch;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
+
+h2 {
+  margin: 2px 0 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
 .job-link {
-  color: inherit;
+  color: var(--text-main);
+
+  /* The whole card opens the job; "Tin gốc" sits above this layer. */
   &::after {
     content: '';
     position: absolute;
     inset: 0;
   }
+
   &:hover {
     color: var(--primary-color);
   }
+
   &:focus-visible {
     outline: none;
   }
 }
-.job-meta a {
-  position: relative;
-  z-index: 1;
+
+.employer {
+  color: var(--text-muted);
+  font-size: 0.92rem;
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-top: 4px !important;
+  font-size: 0.88rem;
+}
+
+.fact {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-muted);
+
+  app-icon {
+    color: var(--text-faint);
+  }
+
+  &.salary {
+    color: var(--success-text);
+    font-weight: 600;
+
+    app-icon {
+      color: var(--success-color);
+    }
+  }
+}
+
+.job-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  color: var(--text-faint);
+  font-size: 0.8rem;
+  white-space: nowrap;
+
+  .seen {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  time {
+    color: var(--text-muted);
+    font-weight: 500;
+  }
+
+  .origin {
+    position: relative;
+    z-index: 1;
+    margin-top: auto;
+    color: var(--primary-hover);
+  }
+}
+
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 16px;
+
+  .page-no {
+    color: var(--text-muted);
+    font-size: 0.88rem;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@media (max-width: 720px) {
+  .scraped-jobs {
+    padding: 20px 4px 40px;
+  }
+
+  .filters {
+    grid-template-columns: minmax(0, 1fr) auto;
+
+    .keyword {
+      grid-column: 1 / -1;
+    }
+  }
+
+  .job {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .job-meta {
+    grid-column: 2;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 12px;
+    white-space: normal;
+
+    .origin {
+      margin: 0;
+    }
+  }
 }

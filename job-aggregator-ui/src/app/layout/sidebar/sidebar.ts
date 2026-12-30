@@ -95,15 +95,15 @@ export class SidebarComponent {
   private readonly allItems: NavItem[] = [
     { label: 'Trang chủ', icon: 'home', link: '/', exact: true },
     {
-      label: 'Cào dữ liệu',
+      label: 'Lấy tin mới',
       icon: 'searchSparkle',
       children: [
         { label: 'Facebook', link: '/scrape/facebook', brand: 'facebook' },
         { label: 'Vieclam24h', link: '/scrape/vieclam24h', brand: 'vieclam24h' },
       ],
     },
-    { label: 'Tin tôi đã cào', icon: 'bookmark', link: '/my-scraped-jobs' },
-    { label: 'Lịch sử cào', icon: 'history', link: '/history' },
+    { label: 'Tin tôi đã lấy', icon: 'bookmark', link: '/my-scraped-jobs' },
+    { label: 'Lịch sử lấy tin', icon: 'history', link: '/history' },
     { label: 'Hồ sơ tìm việc', icon: 'user', link: '/profile' },
     { label: 'Theo dõi ứng tuyển', icon: 'tracking' },
     { label: 'Quản trị', icon: 'shield', link: '/admin', adminOnly: true },

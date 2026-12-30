@@ -16,7 +16,7 @@
     @if (canScrape()) {
       <a routerLink="/scrape" class="cta">
         <app-icon name="searchSparkle" [size]="16" />
-        Cào tin mới
+        Lấy tin mới
       </a>
     }
   </header>
@@ -228,12 +228,14 @@
   </div>
 
   <div class="results" [attr.aria-busy]="loading()">
-    @if (error()) {
-      <div class="state error" role="alert">
-        <app-icon name="alert" [size]="22" />
-        <p>{{ error() }}</p>
-        <button type="button" class="secondary-btn" (click)="reload()">Thử lại</button>
-      </div>
+    @if (error(); as view) {
+      <app-state-panel [view]="view" heading="Chưa tải được danh sách việc làm">
+        @if (view.retryable) {
+          <button type="button" class="btn btn-primary" (click)="reload()">
+            <app-icon name="refresh" [size]="18" />Thử lại
+          </button>
+        }
+      </app-state-panel>
     } @else if (jobs().length) {
       <div class="grid">
         @for (job of jobs(); track job.id) {
@@ -254,32 +256,23 @@
         }
       </div>
     } @else {
-      <div class="state">
-        <app-icon name="inbox" [size]="26" />
-        @if (filters.source() === 'facebook' && !groups().length) {
-          <p>Chưa có nhóm Facebook nào trong kho.</p>
-        } @else if (filters.occupation()) {
-          <p>Chưa có tin nào còn hạn thuộc ngành “{{ filters.occupation() }}”.</p>
-        } @else if (filters.keyword()) {
-          <p>Không có tin nào khớp với “{{ filters.keyword() }}”.</p>
-        } @else {
-          <p>Chưa có tin phù hợp trong kho việc làm.</p>
-        }
-        @if (filters.levelFilterOn()) {
-          <p class="hint">
-            Nhiều tin không ghi rõ kinh nghiệm nên không hiện khi lọc theo mục này.
-          </p>
-        }
-        @if (filters.profileOn()) {
-          <p class="hint">
-            Thử bỏ bớt một mục trong "Lọc theo hồ sơ", ví dụ kỹ năng hoặc ngành nghề, để thấy nhiều
-            tin hơn.
-          </p>
+      <app-state-panel
+        icon="searchX"
+        [heading]="emptyTitle()"
+        [message]="emptyMessage()"
+        [hints]="emptyHints()"
+      >
+        @if (filters.hasActiveFilters()) {
+          <button type="button" class="btn btn-secondary" (click)="clearFilters()">
+            <app-icon name="x" [size]="16" />Xoá bộ lọc
+          </button>
         }
         @if (canScrape()) {
-          <a routerLink="/scrape">Đến trang cào dữ liệu</a>
+          <a routerLink="/scrape" class="btn btn-primary">
+            <app-icon name="searchSparkle" [size]="18" />Tìm thêm việc mới
+          </a>
         }
-      </div>
+      </app-state-panel>
     }
   </div>
 </section>

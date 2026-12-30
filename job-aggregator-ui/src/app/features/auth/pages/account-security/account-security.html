@@ -3,10 +3,10 @@
   <p class="acct-lead">Thông tin đăng nhập, xác thực hai bước và liên kết tài khoản Google.</p>
 
   @if (error) {
-    <p class="acct-notice error" role="alert">{{ error }}</p>
+    <app-alert class="acct-alert" tone="error">{{ error }}</app-alert>
   }
   @if (message) {
-    <p class="acct-notice success" role="status">{{ message }}</p>
+    <app-alert class="acct-alert" tone="success">{{ message }}</app-alert>
   }
 
   <section class="acct-section">
@@ -166,8 +166,8 @@
           </p>
           <p class="acct-notice info">
             <strong>Lưu ý:</strong> chỉ liên kết được với tài khoản Google <strong>mới</strong> hoặc
-            chưa có dữ liệu. Nếu tài khoản Google đó đã có gói Pro hoặc lịch sử cào riêng, hệ thống
-            sẽ <strong>chặn việc gộp</strong> để bảo vệ dữ liệu cũ.
+            chưa có dữ liệu. Nếu tài khoản Google đó đã có gói Pro hoặc lịch sử lấy tin riêng, hệ
+            thống sẽ <strong>chặn việc gộp</strong> để bảo vệ dữ liệu cũ.
           </p>
           <p class="note">Cần đăng nhập bằng mật khẩu trong vòng 5 phút trước khi bắt đầu.</p>
           <div class="acct-actions">

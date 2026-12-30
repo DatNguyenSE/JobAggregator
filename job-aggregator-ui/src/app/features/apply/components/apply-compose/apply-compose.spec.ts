@@ -1,3 +1,4 @@
+import { ConfirmService } from '../../../../core/ui/confirm.service';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
@@ -122,17 +123,17 @@ describe('Apply compose window', () => {
     expect(host().querySelector('.foot-note')?.textContent).toContain('Đã đủ 20 thư');
   });
 
-  it('asks before throwing away an edited letter', () => {
+  it('asks before throwing away an edited letter', async () => {
     open(ready);
     const closed = jasmine.createSpy('closed');
     fixture.componentInstance.closed.subscribe(closed);
     type(textarea(), 'Đang viết dở');
-    const confirm = spyOn(window, 'confirm').and.returnValue(false);
-    host().querySelector<HTMLButtonElement>('[aria-label="Đóng"]')!.click();
+    const confirm = spyOn(TestBed.inject(ConfirmService), 'ask').and.resolveTo(false);
+    await fixture.componentInstance.close();
     expect(confirm).toHaveBeenCalled();
     expect(closed).not.toHaveBeenCalled();
-    confirm.and.returnValue(true);
-    host().querySelector<HTMLButtonElement>('[aria-label="Đóng"]')!.click();
+    confirm.and.resolveTo(true);
+    await fixture.componentInstance.close();
     expect(closed).toHaveBeenCalled();
   });
 

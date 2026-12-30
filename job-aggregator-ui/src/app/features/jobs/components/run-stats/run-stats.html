@@ -1,9 +1,9 @@
 <section class="kpis" aria-label="Số liệu chính">
   <article class="kpi">
-    <span class="kpi-label">Lượt cào</span>
+    <span class="kpi-label">Lượt lấy tin</span>
     <strong class="kpi-value">{{ totals().runs | number }}</strong>
     <span class="kpi-note">
-      {{ activeDays() }}/{{ stats().days }} ngày có cào
+      {{ activeDays() }}/{{ stats().days }} ngày có lấy tin
       @if (totals().runningRuns) {
         · {{ totals().runningRuns }} đang chạy
       }
@@ -137,7 +137,7 @@
   </section>
 
   <section class="card" aria-labelledby="reason-title">
-    <h2 id="reason-title">Vì sao lượt cào dừng</h2>
+    <h2 id="reason-title">Vì sao lượt lấy tin dừng lại</h2>
     @if (reasons().length) {
       <ul class="rows bars">
         @for (row of reasons(); track row.name) {
@@ -162,7 +162,7 @@
 
 <div class="split">
   <section class="card" aria-labelledby="group-title">
-    <h2 id="group-title">Nhóm Facebook cào nhiều nhất</h2>
+    <h2 id="group-title">Nhóm Facebook lấy tin nhiều nhất</h2>
     @if (topGroups().length) {
       <ol class="rows bars ranked">
         @for (row of topGroups(); track row.name) {
@@ -176,7 +176,7 @@
         }
       </ol>
     } @else {
-      <p class="empty">Chưa cào nhóm Facebook nào trong khoảng này.</p>
+      <p class="empty">Chưa lấy tin từ nhóm Facebook nào trong khoảng này.</p>
     }
   </section>
 

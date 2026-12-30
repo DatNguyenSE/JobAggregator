@@ -260,7 +260,7 @@ export class ScrapeWorkspaceComponent implements OnInit {
 
   private buildVieclam24hCriteria(scrape: boolean): SearchCriteriaDto | null {
     if (scrape && !this.vl24Keyword.trim()) {
-      this.session.message = 'Vui lòng nhập từ khóa tìm kiếm khi cào mới.';
+      this.session.message = 'Nhập từ khoá trước khi lấy tin mới, ví dụ “kế toán”.';
       this.session.messageIsError = true;
       return null;
     }

@@ -168,7 +168,7 @@ export class JobSearchSession implements OnDestroy {
     this.lastResponse = null;
     this.isLoading = true;
     this.messageIsError = false;
-    this.message = scrape ? 'Đang gửi yêu cầu cào...' : 'Đang tìm trong dữ liệu đã lưu...';
+    this.message = scrape ? 'Đang gửi yêu cầu lấy tin…' : 'Đang tìm trong dữ liệu đã lưu...';
     this.facade.execute(input, scrape);
   }
 
@@ -209,7 +209,7 @@ export class JobSearchSession implements OnDestroy {
       this.isLoading = response.isScraping;
       this.setResponseMessage(
         response,
-        response.message || (this.isLoading ? 'Đang cào và xử lý dữ liệu...' : ''),
+        response.message || (this.isLoading ? 'Đang lấy tin và xử lý dữ liệu…' : ''),
       );
       if (!this.isLoading && response.requestId && this.activeTab === 'facebook') {
         this.loadGroups(this.groupPage);
@@ -231,7 +231,7 @@ export class JobSearchSession implements OnDestroy {
       response,
       response.message ||
         (this.isLoading
-          ? 'Đang cào và xử lý dữ liệu...'
+          ? 'Đang lấy tin và xử lý dữ liệu…'
           : this.jobs.length
             ? ''
             : 'Chưa có tin phù hợp trong dữ liệu đã lưu.'),

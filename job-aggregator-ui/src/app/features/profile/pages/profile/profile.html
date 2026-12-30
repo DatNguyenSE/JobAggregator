@@ -3,10 +3,15 @@
     @if (busy()) {
       <app-logo-loader label="Đang tải hồ sơ" [size]="64" />
     } @else {
-      <div class="load-error" role="alert">
-        <p>{{ error() || 'Không thể tải hồ sơ. Hãy thử lại.' }}</p>
-        <button type="button" class="btn primary" (click)="load()">Thử lại</button>
-      </div>
+      <app-state-panel
+        size="page"
+        [view]="error() || 'Không thể tải hồ sơ.' | errorView"
+        heading="Chưa tải được hồ sơ của bạn"
+      >
+        <button type="button" class="btn btn-primary btn-lg" (click)="load()">
+          <app-icon name="refresh" [size]="18" />Thử lại
+        </button>
+      </app-state-panel>
     }
   } @else {
     <header class="hero">
@@ -116,10 +121,9 @@
       </section>
     } @else {
       @if (error()) {
-        <p class="banner error" role="alert">
-          <app-icon name="alert" [size]="18" />
-          <span>{{ error() }}</span>
-        </p>
+        <app-alert class="save-alert" tone="error" heading="Chưa lưu được hồ sơ">{{
+          error()
+        }}</app-alert>
       }
 
       <form

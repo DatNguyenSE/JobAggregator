@@ -1,3 +1,4 @@
+import { StatePanelComponent } from '../../../../shared/components/state-panel/state-panel';
 import { DatePipe } from '@angular/common';
 import { Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -10,7 +11,7 @@ const RING_LENGTH = 326.73;
 /** How many Facebook groups the user can still scrape today, and the limits behind that number. */
 @Component({
   selector: 'app-usage-overview',
-  imports: [DatePipe, IconComponent, RouterLink],
+  imports: [StatePanelComponent, DatePipe, IconComponent, RouterLink],
   templateUrl: './usage-overview.html',
   styleUrl: './usage-overview.scss',
 })
@@ -18,6 +19,8 @@ export class UsageOverviewPage {
   readonly auth = inject(AuthService);
   readonly user = computed(() => this.auth.user());
   readonly limits = computed(() => this.user()?.limits);
+  /** Admins are not held to the daily quota, so the 0/0 counters would only mislead. */
+  readonly unlimited = computed(() => this.auth.isAdmin());
   readonly canScrape = computed(() => this.user()?.canScrape === true || this.auth.isAdmin());
   readonly planLabel = computed(() =>
     this.auth.isAdmin() ? 'Admin' : (this.user()?.plan ?? 'Free'),

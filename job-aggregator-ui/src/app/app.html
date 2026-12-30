@@ -1,8 +1,18 @@
 @if (notice.message()) {
   <div class="app-notice" role="alert">
-    {{ notice.message() }} <button (click)="notice.dismiss()">Đóng</button>
+    <app-icon name="alert" [size]="18" />
+    <span class="app-notice-text">
+      <strong>Trang cần được tải lại</strong>
+      {{ notice.message() }}
+    </span>
+    <button type="button" class="btn btn-sm btn-secondary" (click)="reload()">
+      <app-icon name="refresh" [size]="16" />Tải lại trang
+    </button>
+    <button type="button" class="btn btn-sm btn-ghost" (click)="notice.dismiss()">Để sau</button>
   </div>
 }
+<app-toast-host />
+<app-confirm-host />
 @if (booting()) {
   <app-skeleton />
 }
@@ -27,7 +37,14 @@
       </header>
     }
     @if (logoutError) {
-      <p class="logout-error-alert" role="alert">{{ logoutError }}</p>
+      <app-alert
+        class="logout-error-alert"
+        tone="error"
+        heading="Chưa đăng xuất được"
+        [dismissible]="true"
+        (dismissed)="logoutError = ''"
+        >{{ logoutError }}</app-alert
+      >
     }
     <div class="app-content">
       <router-outlet />

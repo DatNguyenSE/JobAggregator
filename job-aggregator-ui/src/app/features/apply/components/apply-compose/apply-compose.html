@@ -155,7 +155,9 @@
       }
     </footer>
     @if (error()) {
-      <p class="send-error" role="alert">{{ error() }}</p>
+      <app-alert class="send-error" tone="error" heading="Chưa gửi được thư">{{
+        error()
+      }}</app-alert>
     }
   }
 </section>

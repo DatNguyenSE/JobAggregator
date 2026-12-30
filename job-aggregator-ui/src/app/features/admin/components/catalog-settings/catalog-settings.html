@@ -1,23 +1,25 @@
 <section class="card" aria-labelledby="expiry-title">
   <h2 id="expiry-title">Thời hạn tin tuyển dụng</h2>
   <p class="hint">
-    Tin không nêu hạn nộp hồ sơ được coi là hết hạn sau số ngày này kể từ ngày đăng. Tin có hạn do
-    nguồn nêu rõ (Vieclam24h, hoặc bài Facebook ghi hạn) không bị ảnh hưởng. Đổi số ngày sẽ tính lại
-    ngay các tin đang dùng hạn ước tính.
+    Quyết định khi nào một tin tuyển dụng được xem là hết hạn và bị ẩn khỏi kết quả tìm kiếm.
   </p>
 
-  <p class="status" [class.error]="failed" role="status" aria-live="polite">{{ message }}</p>
+  @if (message && failed) {
+    <app-alert class="status" tone="error" heading="Chưa lưu được cài đặt">{{ message }}</app-alert>
+  }
+  @if (message && !failed) {
+    <app-alert class="status" tone="success" heading="Đã lưu cài đặt">{{ message }}</app-alert>
+  }
 
   @if (settings) {
     <form #form="ngForm" (ngSubmit)="form.valid && save()" [attr.aria-busy]="busy">
       <p class="current">
-        Hiện tại: <strong>{{ settings.defaultExpiryDays }} ngày</strong> hết hạn,
-        <strong>{{ settings.maxPostAgeDays }} ngày</strong> tuổi tối đa của bài · cập nhật
+        <app-icon name="clock" [size]="15" />Cập nhật lần cuối
         {{ settings.updatedAt | date: 'dd/MM/yyyy HH:mm' }}
       </p>
       <fieldset [disabled]="busy">
         <label>
-          Số ngày mặc định
+          Tin không ghi hạn nộp sẽ hết hạn sau (ngày)
           <input
             type="number"
             name="days"
@@ -28,10 +30,15 @@
             step="1"
             required
             [(ngModel)]="days"
+            aria-describedby="days-hint"
           />
+          <span id="days-hint" class="field-hint">
+            Tính từ ngày đăng. Tin đã ghi rõ hạn nộp (như trên Vieclam24h) vẫn dùng hạn của nó. Khi
+            lưu, các tin đang dùng hạn ước tính sẽ được tính lại ngay.
+          </span>
         </label>
         <label>
-          Tuổi tối đa của bài Facebook (ngày)
+          Bỏ qua bài Facebook đăng cách đây hơn (ngày)
           <input
             type="number"
             name="maxAgeDays"
@@ -45,8 +52,8 @@
             [(ngModel)]="maxAgeDays"
           />
           <span id="max-age-hint" class="field-hint">
-            Bài Facebook đăng cũ hơn số ngày này sẽ bị bỏ qua trước khi xử lý bằng AI và không được
-            lưu. Đặt quá thấp có thể bỏ sót tin còn hạn. Đặt quá cao sẽ tốn chi phí cho bài cũ.
+            Bài cũ hơn sẽ không được đọc và không được lưu. Số nhỏ thì có thể bỏ sót tin còn tuyển,
+            số lớn thì tốn thêm chi phí đọc bài cũ.
           </span>
         </label>
         <label>
@@ -61,14 +68,29 @@
             [(ngModel)]="reason"
           />
         </label>
-        <button type="submit" [disabled]="busy || form.invalid || unchanged">
-          {{ busy ? 'Đang lưu…' : 'Lưu cài đặt' }}
+        <button
+          type="submit"
+          class="btn btn-primary"
+          [disabled]="busy || form.invalid || unchanged"
+        >
+          @if (busy) {
+            <span class="btn-spinner" aria-hidden="true"></span>Đang lưu…
+          } @else {
+            Lưu cài đặt
+          }
         </button>
+        @if (unchanged) {
+          <span class="field-hint">Đổi một con số ở trên để lưu.</span>
+        }
       </fieldset>
     </form>
   } @else if (!failed) {
     <app-logo-loader />
   } @else {
-    <button type="button" class="secondary-btn" (click)="load()">Thử lại</button>
+    <app-state-panel size="compact" [view]="message | errorView" heading="Chưa tải được cài đặt">
+      <button type="button" class="btn btn-secondary btn-sm" (click)="load()">
+        <app-icon name="refresh" [size]="16" />Thử lại
+      </button>
+    </app-state-panel>
   }
 </section>

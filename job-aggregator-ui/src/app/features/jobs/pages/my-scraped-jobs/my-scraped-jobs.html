@@ -1,37 +1,51 @@
 <main class="scraped-jobs">
   <header class="page-heading">
-    <h1>Tin tôi đã cào</h1>
-    <a routerLink="/history">Xem lịch sử cào</a>
+    <div>
+      <h1>Tin tôi đã lấy</h1>
+      <p class="lead">
+        Mọi tin tuyển dụng bạn từng lấy về từ Facebook và Vieclam24h, mới nhất ở trên.
+      </p>
+    </div>
+    <a routerLink="/history" class="btn btn-secondary">
+      <app-icon name="history" [size]="18" />Xem lịch sử lấy tin
+    </a>
   </header>
 
-  <form class="filters" (submit)="$event.preventDefault(); filter(platform.value, keyword.value)">
-    <label>
-      Từ khóa
+  <form
+    class="filters"
+    role="search"
+    (submit)="$event.preventDefault(); filter(platform.value, keyword.value)"
+  >
+    <label class="field keyword">
+      <span class="visually-hidden">Từ khoá</span>
+      <app-icon name="search" [size]="18" />
       <input
         #keyword
         type="search"
         maxlength="200"
-        placeholder="Chức danh, công ty hoặc nhóm Facebook"
+        placeholder="Tìm theo chức danh, công ty hoặc tên nhóm Facebook"
       />
     </label>
-    <label>
-      Nguồn
-      <select #platform>
+    <label class="field source-select">
+      <span class="visually-hidden">Nguồn</span>
+      <select #platform (change)="filter(platform.value, keyword.value)">
         <option value="">Tất cả nguồn</option>
-        <option value="facebook">Facebook</option>
+        <option value="facebook">Nhóm Facebook</option>
         <option value="vieclam24h">Vieclam24h</option>
       </select>
     </label>
-    <button class="primary" type="submit">Lọc tin</button>
+    <button class="btn btn-primary" type="submit"><app-icon name="search" [size]="18" />Tìm</button>
   </form>
 
   <section aria-label="Kết quả" [attr.aria-busy]="loading()">
     @if (loading()) {
       <app-logo-loader label="Đang tải danh sách" />
     } @else if (error()) {
-      <div class="feedback" role="alert">
-        {{ error() }} <button type="button" (click)="load()">Thử lại</button>
-      </div>
+      <app-state-panel [view]="error() | errorView" heading="Chưa tải được danh sách tin">
+        <button type="button" class="btn btn-primary" (click)="load()">
+          <app-icon name="refresh" [size]="18" />Thử lại
+        </button>
+      </app-state-panel>
     } @else if (result(); as data) {
       @if (data.jobs.length) {
         <ul class="jobs">
@@ -43,52 +57,58 @@
                 [fallback]="job.title"
                 [logoUrl]="job.employerLogoUrl"
               />
-              <div>
+              <div class="job-main">
                 <p class="source">
-                  {{
-                    job.platform === 'facebook'
-                      ? 'Facebook'
-                      : job.platform === 'vieclam24h'
-                        ? 'Vieclam24h'
-                        : job.platform
-                  }}
+                  <span class="source-chip" [class.fb]="job.platform === 'facebook'">
+                    <span class="dot" aria-hidden="true"></span>{{ sourceLabel(job.platform) }}
+                  </span>
                   @if (job.groupName) {
-                    <span> / {{ job.groupName }}</span>
+                    <span class="group">{{ job.groupName }}</span>
                   }
                 </p>
                 <h2>
                   <a class="job-link" [routerLink]="['/jobs', job.id]">{{ job.title }}</a>
                 </h2>
                 @if (job.employerName) {
-                  <p>{{ job.employerName }}</p>
+                  <p class="employer">{{ job.employerName }}</p>
                 }
-                @if (job.location) {
-                  <p>{{ job.location }}</p>
-                }
-                @if (job.salaryInfo) {
-                  <p class="salary">{{ job.salaryInfo }}</p>
-                }
+                <p class="facts">
+                  @if (salary(job.salaryInfo); as pay) {
+                    <span class="fact salary"
+                      ><app-icon name="banknote" [size]="16" />{{ pay }}</span
+                    >
+                  }
+                  @if (job.location) {
+                    <span class="fact"
+                      ><app-icon name="mapPin" [size]="16" />{{ job.location }}</span
+                    >
+                  }
+                </p>
               </div>
               <div class="job-meta">
-                <span
-                  >Cào lần đầu
-                  <time [attr.datetime]="job.firstSeenAt">{{
-                    job.firstSeenAt | date: 'dd/MM/yyyy HH:mm' : '+0700'
-                  }}</time></span
-                >
-                <span
-                  >Gần nhất
-                  <time [attr.datetime]="job.lastSeenAt">{{
-                    job.lastSeenAt | date: 'dd/MM/yyyy HH:mm' : '+0700'
-                  }}</time></span
-                >
+                <span class="seen">
+                  <app-icon name="clock" [size]="14" />
+                  Lấy về
+                  <time
+                    [attr.datetime]="job.firstSeenAt"
+                    [title]="job.firstSeenAt | date: 'dd/MM/yyyy HH:mm' : '+0700'"
+                    >{{ posted(job.firstSeenAt) }}</time
+                  >
+                </span>
+                @if (job.lastSeenAt !== job.firstSeenAt) {
+                  <span class="seen">
+                    Cập nhật
+                    <time [attr.datetime]="job.lastSeenAt">{{ posted(job.lastSeenAt) }}</time>
+                  </span>
+                }
                 @if (job.sourceUrl) {
                   <a
+                    class="btn btn-sm btn-ghost origin"
                     [href]="job.sourceUrl"
                     target="_blank"
                     rel="noopener noreferrer"
-                    [attr.aria-label]="'Mở tin gốc: ' + job.title"
-                    >Mở tin gốc</a
+                    [attr.aria-label]="'Mở tin gốc trong thẻ mới: ' + job.title"
+                    ><app-icon name="externalLink" [size]="15" />Tin gốc</a
                   >
                 }
               </div>
@@ -96,27 +116,52 @@
           }
         </ul>
       } @else {
-        <div class="feedback">
-          @if (hasFilters) {
-            <p>Không có tin nào khớp bộ lọc.</p>
-            <button type="button" (click)="platform.value = ''; keyword.value = ''; filter('', '')">
-              Xóa bộ lọc
+        @if (hasFilters) {
+          <app-state-panel
+            icon="searchX"
+            heading="Không có tin nào khớp bộ lọc"
+            message="Thử chọn nguồn khác hoặc dùng từ khoá ngắn hơn."
+          >
+            <button
+              type="button"
+              class="btn btn-secondary"
+              (click)="platform.value = ''; keyword.value = ''; filter('', '')"
+            >
+              <app-icon name="x" [size]="16" />Xoá bộ lọc
             </button>
-          } @else {
-            <p>Chưa có tin nào được ghi nhận cho tài khoản này.</p>
-            <a routerLink="/">Đến trang Việc làm</a>
-          }
-        </div>
+          </app-state-panel>
+        } @else {
+          <app-state-panel
+            icon="inbox"
+            heading="Bạn chưa lấy tin nào"
+            message="Các tin bạn lấy từ Facebook hoặc Vieclam24h sẽ được lưu tại đây để xem lại."
+          >
+            <a routerLink="/scrape" class="btn btn-primary">
+              <app-icon name="searchSparkle" [size]="18" />Bắt đầu lấy tin
+            </a>
+            <a routerLink="/" class="btn btn-secondary">Xem việc làm có sẵn</a>
+          </app-state-panel>
+        }
       }
 
       @if (data.page > 1 || data.hasMore) {
-        <nav class="pagination" aria-label="Phân trang tin đã cào">
-          <button type="button" [disabled]="data.page === 1" (click)="load(data.page - 1)">
-            Trang trước
+        <nav class="pagination" aria-label="Phân trang tin đã lấy">
+          <button
+            type="button"
+            class="btn btn-secondary btn-sm"
+            [disabled]="data.page === 1"
+            (click)="load(data.page - 1)"
+          >
+            <app-icon name="chevronLeft" [size]="16" />Trang trước
           </button>
-          <span>Trang {{ data.page }}</span>
-          <button type="button" [disabled]="!data.hasMore" (click)="load(data.page + 1)">
-            Trang sau
+          <span class="page-no">Trang {{ data.page }}</span>
+          <button
+            type="button"
+            class="btn btn-secondary btn-sm"
+            [disabled]="!data.hasMore"
+            (click)="load(data.page + 1)"
+          >
+            Trang sau<app-icon name="chevronRight" [size]="16" />
           </button>
         </nav>
       }

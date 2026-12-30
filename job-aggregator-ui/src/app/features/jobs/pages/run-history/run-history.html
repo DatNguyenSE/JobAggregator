@@ -2,8 +2,8 @@
   <header>
     <div>
       <a routerLink="/">Về tìm việc</a>
-      <h1>Thống kê cào</h1>
-      <p>Bạn đã cào bao nhiêu, được bao nhiêu tin và vì sao các lượt dừng.</p>
+      <h1>Thống kê lấy tin</h1>
+      <p>Bạn đã lấy tin bao nhiêu lần, được bao nhiêu tin và vì sao mỗi lượt dừng lại.</p>
     </div>
     <div class="header-actions">
       <div class="range" role="group" aria-label="Khoảng thời gian">
@@ -22,10 +22,15 @@
   </header>
   <section class="stats" aria-label="Thống kê" [attr.aria-busy]="statsLoading()">
     @if (statsError()) {
-      <p class="notice error" role="alert">
-        {{ statsError() }}
-        <button type="button" (click)="loadStats()">Thử lại</button>
-      </p>
+      <app-state-panel
+        size="compact"
+        [view]="statsError() | errorView"
+        heading="Chưa tải được số liệu thống kê"
+      >
+        <button type="button" class="btn btn-sm btn-secondary" (click)="loadStats()">
+          <app-icon name="refresh" [size]="16" />Thử lại
+        </button>
+      </app-state-panel>
     } @else if (stats(); as data) {
       <app-run-stats [stats]="data" [class.reloading]="statsLoading()" />
     } @else {
@@ -43,18 +48,33 @@
   </section>
   <h2 class="section-title">Các lượt gần đây</h2>
 
-  <section class="history" aria-label="Danh sách lượt cào" [attr.aria-busy]="loading()">
+  <section class="history" aria-label="Danh sách lượt lấy tin" [attr.aria-busy]="loading()">
     @if (loading()) {
       <app-logo-loader label="Đang tải lịch sử" />
     }
     @if (error()) {
-      <p class="notice error" role="alert">{{ error() }}</p>
+      <app-state-panel [view]="error() | errorView" heading="Chưa tải được lịch sử lấy tin">
+        <button type="button" class="btn btn-primary" (click)="load(page())">
+          <app-icon name="refresh" [size]="18" />Thử lại
+        </button>
+      </app-state-panel>
     }
     @if (!loading() && !error() && runs().length === 0) {
-      <div class="notice">
-        <h2>{{ page() === 1 ? 'Bạn chưa có lượt cào nào' : 'Không có lượt cào ở trang này' }}</h2>
-        <p>Các lượt bạn gửi sẽ xuất hiện tại đây, kể cả khi tải lại trang hoặc đăng nhập lại.</p>
-      </div>
+      <app-state-panel
+        icon="history"
+        [heading]="
+          page() === 1 ? 'Bạn chưa có lượt lấy tin nào' : 'Không có lượt lấy tin ở trang này'
+        "
+        message="Mỗi lần bạn lấy tin, kết quả sẽ được lưu ở đây để xem lại bất cứ lúc nào."
+      >
+        @if (page() === 1) {
+          <a routerLink="/scrape" class="btn btn-primary">
+            <app-icon name="searchSparkle" [size]="18" />Lấy tin ngay
+          </a>
+        } @else {
+          <button type="button" class="btn btn-secondary" (click)="load(1)">Về trang đầu</button>
+        }
+      </app-state-panel>
     }
     @for (group of runDays(); track group.date) {
       <section class="day">
@@ -70,7 +90,7 @@
                     type="button"
                     class="retry"
                     [disabled]="retryingId() !== null"
-                    title="Xử lý tiếp các bài lỗi hoặc chưa xong từ dữ liệu đã lấy. Không cào lại, không tốn lượt."
+                    title="Xử lý tiếp các bài lỗi hoặc chưa xong từ dữ liệu đã lấy. Không lấy lại từ đầu, không tốn lượt."
                     (click)="retry(run)"
                   >
                     Xử lý lại
@@ -78,7 +98,9 @@
                 }
               </app-run-row>
               @if (retryError()?.id === run.id) {
-                <p class="retry-error" role="alert">{{ retryError()?.message }}</p>
+                <app-alert class="retry-error" tone="error" heading="Chưa chạy lại được">{{
+                  retryError()?.message
+                }}</app-alert>
               }
             </li>
           }

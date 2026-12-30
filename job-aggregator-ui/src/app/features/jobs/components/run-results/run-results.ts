@@ -40,7 +40,7 @@ export class RunResultsComponent {
   /** Number of jobs the user asked for. 0 when unknown. */
   readonly target = input(0);
   readonly viewSavedLabel = input('Xem tin đã lưu');
-  /** What the run is doing, e.g. "Đang gửi yêu cầu cào...". Shown until the first counts arrive. */
+  /** What the run is doing, e.g. "Đang gửi yêu cầu lấy tin…". Shown until the first counts arrive. */
   readonly statusText = input('');
   /** Latest status response, for the counts line; null hides it. */
   readonly progress = input<JobSearchResponse | null>(null);

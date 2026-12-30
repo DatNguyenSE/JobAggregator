@@ -91,39 +91,6 @@
 }
 
 // ── Notices ────────────────────────────────────────────────────────────────
-.notice {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  padding: 44px 24px;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-lg);
-  background: var(--surface-color);
-  box-shadow: var(--shadow-sm);
-  text-align: center;
-  animation: rise 0.4s ease both;
-
-  h2 {
-    margin: 8px 0 0;
-    font-size: 1.15rem;
-  }
-
-  p {
-    margin: 0 0 6px;
-    color: var(--text-muted);
-  }
-
-  &.error {
-    border-color: var(--danger-color);
-    background: var(--danger-bg);
-    color: var(--danger-text);
-
-    p {
-      color: inherit;
-    }
-  }
-}
 
 .btn {
   padding: 8px 18px;

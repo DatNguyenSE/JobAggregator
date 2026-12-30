@@ -1,4 +1,20 @@
-@if (limits(); as limit) {
+@if (unlimited()) {
+  <app-state-panel
+    class="unlimited"
+    tone="success"
+    icon="crown"
+    heading="Tài khoản quản trị không bị giới hạn"
+    message="Bạn có thể lấy tin từ nhóm Facebook và Vieclam24h bất cứ lúc nào, không tính vào hạn mức ngày. Hạn mức chỉ áp dụng cho tài khoản Pro."
+    [hints]="[]"
+  >
+    <a routerLink="/scrape" class="btn btn-primary">
+      <app-icon name="searchSparkle" [size]="18" />Lấy tin mới
+    </a>
+    <a routerLink="/admin/users" class="btn btn-secondary">
+      <app-icon name="sliders" [size]="18" />Chỉnh hạn mức gói Pro
+    </a>
+  </app-state-panel>
+} @else if (limits(); as limit) {
   <section class="today" [attr.data-tone]="tone()" style="--i: 0">
     <div class="today-bg" aria-hidden="true"></div>
 
@@ -51,7 +67,7 @@
       }
 
       <a class="link" routerLink="/usage/history">
-        Xem đã dùng ở đâu, cào được gì
+        Xem đã dùng ở đâu, lấy được những tin gì
         <app-icon name="arrowRight" [size]="15" />
       </a>
     </div>

@@ -162,7 +162,7 @@ export class JobWorkspaceFacade implements OnDestroy {
     if (Date.now() - this.startedAt >= POLL_BUDGET_MS) {
       this.fail(
         new Error(
-          'Chưa nhận được kết quả cào bổ sung. Bạn có thể tìm lại; các việc làm đã có vẫn được giữ.',
+          'Chưa nhận được thêm tin mới. Bạn có thể tìm lại; các việc làm đã có vẫn được giữ.',
         ),
         true,
       );

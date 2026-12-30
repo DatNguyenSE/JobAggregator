@@ -12,6 +12,9 @@ import { ThemeToggleComponent } from '../../../../layout/theme-toggle/theme-togg
 import { GoogleLogoComponent } from '../../../../shared/components/google-logo/google-logo';
 import { IconComponent } from '../../../../shared/components/icon/icon';
 import { LogoLoaderComponent } from '../../../../shared/components/logo-loader/logo-loader';
+import { AlertComponent } from '../../../../shared/components/alert/alert';
+import { StatePanelComponent } from '../../../../shared/components/state-panel/state-panel';
+import { describeError, describeMessage, ErrorView } from '../../../../core/errors/error-view';
 
 type Mode =
   | 'login'
@@ -35,6 +38,8 @@ type Mode =
     GoogleLogoComponent,
     ThemeToggleComponent,
     LogoLoaderComponent,
+    AlertComponent,
+    StatePanelComponent,
   ],
   templateUrl: './login.html',
   styleUrl: './login.scss',
@@ -54,6 +59,8 @@ export class LoginComponent implements OnInit, OnDestroy {
   error = '';
   message = '';
   sessionRetry = false;
+  /** The error behind a failed session check, kept so the retry screen can explain it. */
+  private lastError: unknown = null;
   googleLinkRequired = false;
   sharedSecret = '';
   setupUri = '';
@@ -80,6 +87,13 @@ export class LoginComponent implements OnInit, OnDestroy {
       totpSetup: 'Thiết lập ứng dụng xác thực',
       emailSetup: 'Thiết lập email xác thực',
     }[this.mode];
+  }
+  /** Explanation and next steps for the screen shown when the session could not be checked. */
+  get retryView(): ErrorView | null {
+    if (!this.sessionRetry || this.busy) return null;
+    const error = this.lastError;
+    if (error instanceof AppError) return describeError(error);
+    return describeMessage(this.error || 'Không thể hoàn tất đăng nhập.');
   }
   get passwordField(): boolean {
     return ['login', 'signup', 'reset', 'newPassword'].includes(this.mode);
@@ -112,6 +126,7 @@ export class LoginComponent implements OnInit, OnDestroy {
     this.error = '';
     this.sessionRetry = false;
     this.googleLinkRequired = false;
+    this.lastError = null;
     try {
       if (this.links.pending()) {
         await this.router.navigateByUrl('/account/link');
@@ -130,6 +145,7 @@ export class LoginComponent implements OnInit, OnDestroy {
         }
       }
     } catch (error: unknown) {
+      this.lastError = error;
       this.error = authErrorMessage(error);
       this.sessionRetry = true;
       this.googleLinkRequired = error instanceof AppError && error.code === 'google_link_required';
@@ -144,6 +160,7 @@ export class LoginComponent implements OnInit, OnDestroy {
     this.selectedMfa = '';
     this.mode = mode;
     this.sessionRetry = false;
+    this.lastError = null;
     this.googleLinkRequired = false;
     this.password = '';
     this.code = '';
@@ -308,6 +325,7 @@ export class LoginComponent implements OnInit, OnDestroy {
     try {
       await action();
     } catch (error: unknown) {
+      this.lastError = error;
       this.error = authErrorMessage(error);
     } finally {
       this.busy = false;
