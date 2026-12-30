@@ -74,6 +74,10 @@ describe('Stored catalog and explicit scraping', () => {
         facebookGroupLimit: 4,
         postsPerRun: 20,
         groupsUsed: 0,
+        facebookJobsPerDay: 100,
+        facebookJobsUsed: 0,
+        vieclam24hJobsPerDay: 300,
+        vieclam24hJobsUsed: 0,
         resetsAt: '2026-09-20T17:00:00Z',
         period: 'day',
         resetTimeZone: 'Asia/Ho_Chi_Minh',
@@ -132,16 +136,16 @@ describe('Stored catalog and explicit scraping', () => {
   it('selects a group and filters saved jobs by group identity', () => {
     component.setTab('facebook');
     component.selectGroup(group);
-    expect(api.searchJobs.calls.mostRecent().args[0].FacebookGroupId).toBe('g1');
+    expect(api.searchJobs.calls.mostRecent().args[0].facebookGroupId).toBe('g1');
     component.fbSearchText = 'bếp';
     component.searchJobs();
-    expect(api.searchJobs.calls.mostRecent().args[0].Keyword).toBe('bếp');
+    expect(api.searchJobs.calls.mostRecent().args[0].keyword).toBe('bếp');
     expect(api.scrapeJobs).not.toHaveBeenCalled();
   });
   it('paginates through the database', () => {
     component.searchJobs();
     component.changePage(1);
-    expect(api.searchJobs.calls.mostRecent().args[0].Page).toBe(2);
+    expect(api.searchJobs.calls.mostRecent().args[0].page).toBe(2);
     expect(api.scrapeJobs).not.toHaveBeenCalled();
   });
   it('builds a Facebook group search link with the separate, encoded keyword', () => {
@@ -181,11 +185,11 @@ describe('Stored catalog and explicit scraping', () => {
     component.facebookGroupSearchKeyword = '  ';
     component.startScrape();
     const input = api.scrapeJobs.calls.mostRecent().args[0];
-    expect(input.Keyword).toBe('');
-    expect(input.FacebookSearchKeyword).toBeUndefined();
-    expect(input.FacebookGroupUrl).toBe(group.canonicalUrl);
-    expect(input.MaxJobs).toBe(component.maxJobs);
-    expect(input.FacebookGroupId).toBe('g1');
+    expect(input.keyword).toBe('');
+    expect(input.facebookSearchKeyword).toBeUndefined();
+    expect(input.facebookGroupUrl).toBe(group.canonicalUrl);
+    expect(input.maxJobs).toBe(component.maxJobs);
+    expect(input.facebookGroupId).toBe('g1');
     tick(3000);
     expect(api.getSearchStatus).toHaveBeenCalledTimes(1);
     expect(api.scrapeJobs).toHaveBeenCalledTimes(1);
@@ -207,9 +211,9 @@ describe('Stored catalog and explicit scraping', () => {
     expect(button.textContent?.trim()).toBe('Lấy tin theo từ khóa');
     button.click();
     const input = api.scrapeJobs.calls.mostRecent().args[0];
-    expect(input.FacebookSearchKeyword).toBe('thu ngân');
-    expect(input.FacebookGroupId).toBe(group.id);
-    expect(input.MaxJobs).toBe(5);
+    expect(input.facebookSearchKeyword).toBe('thu ngân');
+    expect(input.facebookGroupId).toBe(group.id);
+    expect(input.maxJobs).toBe(5);
     tick(3000);
   }));
   it('shows a completed crawl with no matching jobs as information', fakeAsync(() => {

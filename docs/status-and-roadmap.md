@@ -1,43 +1,75 @@
-# Hiện trạng và lộ trình
+# Hiện trạng, kế hoạch và lộ trình
 
-Cập nhật ngày 24/11/2026. Tài liệu ghi lại phạm vi đã triển khai tại local, bằng chứng kiểm tra hiện có và thứ tự phát triển tiếp theo. Đặc tả nghiệp vụ: [SPEC](SPEC.md). Bản Word đầy đủ: [SRS toàn hệ thống v2.2](submission/JobAggregatorMVP-SRS-Toan-He-Thong-vi-v2.2.docx).
+Cập nhật ngày 30/12/2026. Đây là tài liệu kế hoạch duy nhất của dự án: việc đã xong, việc còn mở trước khi phát hành, việc cần làm thêm, và lộ trình. Đặc tả nghiệp vụ: [SPEC](SPEC.md). Bản Word đầy đủ: [SRS toàn hệ thống v2.2](submission/JobAggregatorMVP-SRS-Toan-He-Thong-vi-v2.2.docx).
 
-## Chức năng đã có ở local
+Ký hiệu: ✅ đã xong, ◐ xong một phần, ☐ chưa làm.
+
+## 1. Chức năng đã có ở local
 
 - **Tài khoản và bảo mật.** Angular có các màn hình đăng ký, đăng nhập, xác minh email, khôi phục mật khẩu, MFA và liên kết Google qua Cognito. Local hỗ trợ các tài khoản dev mô phỏng Admin, Pro và Free. Các luồng Cognito thật cần được nghiệm thu với cấu hình phát hành.
 - **Tìm tin đã lưu.** Trang chủ có ba tab: Tất cả (Vieclam24h và mọi nhóm Facebook, mặc định), Vieclam24h và Nhóm Facebook (mặc định mọi nhóm, có thể thu hẹp về một nhóm). Nút "Lọc theo hồ sơ của tôi" nằm cạnh nút "Cào tin mới". Yêu cầu tìm chỉ đọc kho tin PostgreSQL và giữ nguyên hạn mức cào.
 - **Cào chủ động.** Pro còn hạn có thể tạo lượt theo nguồn và theo chính sách gói. Facebook có chế độ quét bảng tin và tìm bài theo từ khóa qua Apify, sau đó dùng Bedrock để phân loại và trích xuất. Vieclam24h dùng scraper và workflow riêng để xử lý dữ liệu đã có cấu trúc. Hai nguồn dùng chung kho `JobPosts`.
-- **Hạn mức và quản trị.** Mặc định Pro có 4 nhóm Facebook khác nhau mỗi ngày theo giờ Việt Nam và tối đa 20 bài nguồn mỗi lượt. Cào lại nhóm đã tính trong ngày dùng chung suất nhóm. Vieclam24h chịu trần bài mỗi lượt và giữ nguyên quota nhóm Facebook. Admin có thể quản lý gói, thời hạn Pro, hạn mức và trạng thái tài khoản.
-- **Tiến độ và lịch sử cào.** Angular hỏi trạng thái theo mã lượt qua HTTP. Lịch sử hiển thị lượt theo tài khoản. Lượt lỗi hoặc hoàn tất một phần có thể xử lý lại nếu còn dữ liệu gốc và thỏa điều kiện của API.
-- **Tin tôi đã cào.** `UserScrapedJobs` nối tài khoản với tin hợp lệ từ lượt cào chủ động. Hai tài khoản có thể cùng trỏ tới một `JobPost`. Trang cá nhân hiển thị nguồn, mốc cào đầu và gần nhất, hỗ trợ lọc, phân trang và mở tin gốc. Tài khoản hết Pro vẫn có thể xem tin của mình.
-- **Hồ sơ tìm việc.** `UserProfiles` có tối đa một bản ghi cho mỗi tài khoản. Trang `/profile` (tách riêng khỏi mục Tài khoản) lưu nhiều nghề mong muốn, kỹ năng, tỉnh/thành (quận/huyện tùy chọn), ca làm và khoảng lương. `GET /api/account/profile` đọc hồ sơ của chính tài khoản và `PUT` lưu hồ sơ cho mọi tài khoản đang hoạt động; "Lọc theo hồ sơ" ở trang chủ dùng được cho mọi tài khoản; cào nền theo hồ sơ (Pro) mới ở dạng kế hoạch. Khi tải `/api/me`, backend khởi tạo hồ sơ nếu còn thiếu. Local đã có hồ sơ mẫu cho ba tài khoản dev đủ quyền.
-- **Trạng thái ứng tuyển và ứng tuyển qua email** (nhánh `feat/apply-by-email`, APPLY-01 đến APPLY-07). Người dùng đánh dấu tin đã ứng tuyển hoặc đã từ chối, và lọc theo dấu ở trang chủ. Bài Facebook được trích email nhận hồ sơ, tiêu đề yêu cầu và ghi chú. Tab "Ứng tuyển qua email" của trang hồ sơ lưu họ tên, CV, mẫu thư và kết nối Gmail (`gmail.send`); cửa sổ soạn thư kiểu Gmail gửi CV qua Gmail của chính người dùng. Kiểm tra: `--job-status`, `--apply-contact`, `--apply-email` trong `tests/FacebookFlow.Checks`, unit test Angular. Còn cần: OAuth client Google, secret, deploy và migration theo [hướng dẫn](operations/apply-by-email-setup.md), thử gửi thật với tài khoản test, xin Google xác minh ứng dụng trước khi mở rộng.
+- **Hạn mức và quản trị.** Mặc định Pro có 4 nhóm Facebook khác nhau mỗi ngày theo giờ Việt Nam và tối đa 20 tin mỗi lượt. Cào lại nhóm đã tính trong ngày dùng chung suất nhóm. Mỗi ngày Pro được yêu cầu tổng cộng 100 tin Facebook và 300 tin Vieclam24h (QUOTA-07); lượt lỗi trước khi đọc được bài nào được trả lại hạn mức và suất nhóm. Admin quản lý gói, thời hạn Pro, hạn mức và trạng thái tài khoản. Tab Tổng quan của `/admin` hiện số liệu toàn hệ thống từ `GET /api/admin/overview` (ADMIN-08).
+- **Tiến độ và lịch sử cào.** Angular hỏi trạng thái theo mã lượt qua HTTP. Lịch sử hiển thị lượt theo tài khoản. Lượt lỗi hoặc hoàn tất một phần có thể xử lý lại tối đa 3 lần nếu còn dữ liệu gốc; xử lý lại cần cùng quyền như tạo lượt mới.
+- **Tin tôi đã cào.** `UserScrapedJobs` nối tài khoản với tin hợp lệ từ lượt cào chủ động. Hai tài khoản có thể cùng trỏ tới một `JobPost`. Trang cá nhân hiển thị nguồn, mốc cào đầu và gần nhất, hỗ trợ lọc, phân trang và mở tin gốc. Tài khoản hết Pro vẫn xem được tin của mình.
+- **Hồ sơ tìm việc.** `UserProfiles` có tối đa một bản ghi cho mỗi tài khoản. Trang `/profile` lưu nhiều nghề mong muốn, kỹ năng, tỉnh/thành (quận/huyện tùy chọn), ca làm và khoảng lương. Mọi tài khoản đang hoạt động đều lưu được (PROFILE-02); "Lọc theo hồ sơ" ở trang chủ dùng được cho mọi tài khoản. Khi tải `/api/me`, backend khởi tạo hồ sơ nếu còn thiếu.
+- **Trạng thái ứng tuyển và ứng tuyển qua email** (APPLY-01 đến APPLY-07). Người dùng đánh dấu tin đã ứng tuyển hoặc đã từ chối, và lọc theo dấu ở trang chủ. Bài Facebook được trích email nhận hồ sơ, tiêu đề yêu cầu và ghi chú. Tab "Ứng tuyển qua email" của trang hồ sơ lưu họ tên, CV, mẫu thư và kết nối Gmail (`gmail.send`); cửa sổ soạn thư gửi CV qua Gmail của chính người dùng. Còn cần: OAuth client Google, secret, deploy và migration theo [hướng dẫn](operations/apply-by-email-setup.md), thử gửi thật với tài khoản test, xin Google xác minh ứng dụng trước khi mở rộng.
 
-## Kết quả kiểm tra và phần cần chốt
+## 2. Các kế hoạch đã hoàn thành
 
-### Google dùng email đã đăng ký
+| Kế hoạch | Trạng thái | Ghi chú |
+| :--- | :--- | :--- |
+| Tách tìm kiếm khỏi cào: tìm đọc thẳng DB, cào chạy nền qua `ScrapingQueue` → `AIProcessingQueue`, dữ liệu gốc lưu S3 | ✅ | [ADR 0001](adr/0001-two-sqs-queues.md). Theo dõi tiến độ bằng polling ([ADR 0002](adr/0002-polling-instead-of-websocket.md)), không dùng WebSocket |
+| Phân gói Free / Pro / Admin, hạn mức theo `PlanPolicy`, admin cấp Pro và sửa hạn mức | ✅ | QUOTA-01 đến QUOTA-07 |
+| Liên kết tài khoản email với Google, MFA, chống gộp tài khoản đã có dữ liệu riêng | ✅ | AUTH-03 đến AUTH-05 |
+| Khóa / mở tài khoản của admin, chặn JWT còn hạn bằng `403 account_suspended` | ✅ | [Hợp đồng API](architecture/admin-account-status-api.md) |
+| Lịch sử cào cá nhân và "Xử lý lại" từ dữ liệu gốc | ✅ | RUN-01 đến RUN-05 |
+| Clean Architecture: Domain, Application, Infrastructure, Presentation trong `src/`; repository theo aggregate, Unit of Work, interface cho use case, test kiến trúc | ✅ | [ADR 0011](adr/0011-clean-architecture.md) |
+| HybridCache cho nhãn nghề, OpenTelemetry (trace, log) qua OTLP | ✅ | [ADR 0009](adr/0009-observability-otlp.md), [ADR 0010](adr/0010-hybrid-cache-in-memory.md) |
+| Trang tổng quan admin với số liệu thật | ✅ | ADMIN-08 |
+| Hoàn suất cào khi lượt lỗi | ✅ | Làm khi kiểm tra hạn mức, không cần outbox (QUOTA-05) |
+| Ví tiền / mua thêm credit | ☐ | Hoãn, chưa có trong SPEC |
+| Tự gộp ID số và slug URL của cùng một nhóm Facebook | ◐ | Nhóm được tìm theo URL chuẩn hoặc ID số; hai dòng tạo trước đó không tự gộp |
 
-Khi người dùng đăng nhập Google lần đầu, `GET /api/me` kiểm tra email trong Cognito. Nếu email đã thuộc một tài khoản mật khẩu đã xác minh, API trả `409 google_link_required` trước khi tạo thêm `AppUser` hoặc `UserProfile`. Màn hình đăng nhập hướng dẫn đăng xuất phiên Google, đăng nhập bằng mật khẩu rồi vào **Tài khoản & bảo mật → Liên kết Google**.
+## 3. Trước khi phát hành MVP
 
-Luồng liên kết hiện có yêu cầu xác thực cả hai phương thức. Sau khi liên kết thành công, `AccountIdentities` ánh xạ danh tính Google về tài khoản gốc để dùng chung gói, hồ sơ và lịch sử. Email chỉ dùng để phát hiện trùng. Tài khoản Google đã có bản ghi riêng từ trước tiếp tục theo quy tắc liên kết hiện tại và dữ liệu cũ không được tự gộp.
-
-Google có thể đã tạo danh tính trong Cognito trước khi ứng dụng trả thông báo. Nếu Cognito chưa trả được dữ liệu để kiểm tra, API yêu cầu thử lại trước khi tạo tài khoản nội bộ. Cần nghiệm thu trên User Pool thật các ca trùng email, email mới, tài khoản mật khẩu đã xác minh nhưng chưa đăng nhập ứng dụng và đăng nhập Google sau khi liên kết. [Tài liệu Cognito ListUsers](https://docs.aws.amazon.com/cognito-user-identity-pools/latest/APIReference/API_ListUsers.html)
-
-- Backend và Angular đã build thành công trong các lượt kiểm tra local. Hai migration `AddUserScrapedJobs` và `AddUserProfiles` đã được áp dụng trên PostgreSQL Development.
-- Đã xác nhận một lượt Vieclam24h có 10 tin hợp lệ. Sau khi sửa chênh lệch cách viết tên nguồn, hệ thống bổ sung đủ 10 liên kết và API chỉ trả chúng cho tài khoản đã cào. Việc bổ sung dữ liệu áp dụng riêng cho lượt đó.
-- API hồ sơ đã qua các ca tạo, lưu lại, đọc lại, chặn dữ liệu không hợp lệ và chặn Free ghi hồ sơ. Bốn tài khoản dev đã được đối chiếu để xác nhận hồ sơ thuộc đúng chủ và gọi lại `/api/me` giữ dữ liệu đã lưu.
-
-**Trước khi phát hành MVP**
+Đã kiểm ở local: bộ kiểm tra CI (`tests/`), so sánh 52 response API trước và sau refactor, migration trên PostgreSQL Development. Các mục dưới đây cần môi trường AWS thật hoặc trình duyệt.
 
 - [ ] Chạy một lượt Facebook mới từ giao diện. Xác nhận tin hợp lệ vào `JobPosts` và xuất hiện trong **Tin tôi đã cào** của chủ lượt. Cào lại và thử với tài khoản thứ hai để kiểm tra liên kết riêng, tin dùng chung.
 - [ ] Kiểm tra trên trình duyệt việc mở, lưu, tải lại và đổi tài khoản ngay trên trang hồ sơ. Kiểm tra cả tài khoản Free và Pro hết hạn.
-- [ ] Kiểm tra hết quota, cào lại nhóm đã dùng, đổi ngày theo giờ Việt Nam và lượt Vieclam24h. Đối chiếu số liệu giao diện với PostgreSQL.
+- [ ] Kiểm tra hết suất nhóm, hết hạn mức tin mỗi ngày của từng nguồn, cào lại nhóm đã dùng, đổi ngày theo giờ Việt Nam. Đối chiếu số liệu giao diện với PostgreSQL.
+- [ ] Nghiệm thu trên User Pool thật các ca Google trùng email: email mới, tài khoản mật khẩu đã xác minh nhưng chưa đăng nhập ứng dụng, đăng nhập Google sau khi liên kết (AUTH-03).
 - [ ] Kiểm tra cấu hình release của Angular, đăng nhập Cognito thật, route REST trong SAM và migration trên đúng database của môi trường đích. Sau khi triển khai, chạy lại các luồng chính qua API Gateway và worker. Xem [hướng dẫn local](operations/local-development.md) và [hướng dẫn phát hành](operations/release-guide.md).
+- [ ] Chạy một lượt lỗi trên AWS rồi mở truy vấn đã lưu `<stack>/errors`. Lỗi của tầng nghiệp vụ phải có `level` = `ERROR` và trường `RunId`.
+- [ ] Một lượt gặp lỗi S3 trên AWS phải kết thúc `failed` hoặc được SQS giao lại, không treo ở `scraping`.
+- [ ] Khóa một tài khoản thử rồi mở giao diện đã deploy bằng tài khoản đó: trình duyệt phải đọc được `403 account_suspended` (header CORS đúng origin).
+- [ ] Mở tab Tổng quan của `/admin` trên môi trường đã deploy và đối chiếu vài số với database.
 
-## Lộ trình sau khi MVP ổn định
+## 4. Việc cần làm thêm (nghiệp vụ và bảo mật)
 
-1. **Theo dõi nhóm Facebook.** Pro còn hạn có thể theo dõi hoặc bỏ theo dõi nhóm. Dùng `UserFollowedGroups` để lưu một đăng ký cho mỗi tài khoản và nhóm. Bắt đầu bằng API và giao diện, sau đó kiểm tra phân quyền và danh sách theo dõi riêng.
-2. **Cào nền buổi tối.** Đếm các tài khoản Pro còn hạn đang bật theo dõi. Ưu tiên nhóm có nhiều người theo dõi nhất. Nếu bằng nhau, ưu tiên nhóm lâu chưa cào thành công. Gom cùng nhóm và cấu hình thành một lượt trong mỗi khung lịch. Dừng khi chạm trần số nhóm hoặc ngân sách của đêm. Lượt nền dùng lại worker hiện tại, lưu tin hợp lệ vào `JobPosts` và không trừ quota cá nhân. Chốt giờ chạy theo giờ Việt Nam, trần bài và ngân sách trước khi bật.
-3. **Tin mới từ nhóm theo dõi.** Hiển thị tin từ các nhóm người dùng đang theo dõi và mốc cập nhật gần nhất. Lượt nền không thêm liên kết vào **Tin tôi đã cào**, vốn phản ánh các lượt cào chủ động.
-4. **CV và AI gợi ý việc làm.** Bổ sung tải CV và xác nhận thông tin trích xuất. Dùng hồ sơ, nghề, khu vực, ca làm và khoảng lương để chọn, xếp hạng và giải thích tin phù hợp. Đánh giá chất lượng và chi phí trước khi mở rộng.
-5. **Index cho tìm kiếm tin khi bảng lớn.** Các bộ lọc từ khóa (`FacebookJobKeyword`, `SkillPhrases`) viết dạng `ToLower().Contains(...)`, tức `LOWER(cột) LIKE '%từ khóa%'` trong SQL. Kiểu này không dùng được index thường nên PostgreSQL quét tuần tự cả bảng `JobPosts`, và hiện chưa có index trigram, GIN hay `tsvector` nào. Chưa cần làm khi dữ liệu còn nhỏ. Làm khi bảng bắt đầu lớn (đề xuất: khoảng 100.000 dòng, hoặc khi tìm kiếm thường chậm hơn 1 giây). Hướng xử lý: thêm index GIN với `pg_trgm` cho các cột tìm (`Title`, `EmployerName`, `Requirements`, `JobInfo`, và `Roles` nếu cần), viết trên đúng biểu thức `LOWER(cột)` mà EF sinh ra; hoặc chuyển sang full-text search (`tsvector`) nếu cần xếp hạng kết quả. Việc này là một migration: cần `CREATE EXTENSION pg_trgm` (RDS PostgreSQL có hỗ trợ), và nên tạo index bằng `CREATE INDEX CONCURRENTLY` để không khóa bảng khi đang chạy, nghĩa là migration đó phải tắt transaction (`suppressTransaction: true`). Trước khi làm, đo bằng `EXPLAIN (ANALYZE)` trên bản sao dữ liệu lớn để xác nhận quét tuần tự đúng là nút thắt, và đo lại sau khi thêm index. Hai truy vấn của bước xử lý AI (tra theo `ExternalId` và mã băm) đã có index và không thuộc việc này.
+Vấn đề hạ tầng nằm ở [well-architected.md](architecture/well-architected.md).
+
+| # | Vấn đề | Mức | Trạng thái |
+| :--- | :--- | :--- | :--- |
+| 1 | "Xử lý lại" không kiểm tra gói, lệnh tạm tắt, số lần | Cao | ✅ |
+| 2 | Hạn mức đếm nhóm, không đếm lượt; chi phí không có trần | Cao | ◐ còn: giới hạn admin, trần chi phí toàn hệ thống |
+| 3 | Đồng hồ "lượt kẹt" tính cả thời gian chờ trong queue | Cao khi đông người | ☐ |
+| 4 | Callback Gmail chỉ dựa vào `state` | Trung bình | ☐ |
+| 5 | URL tải CV không giới hạn dung lượng, tệp bỏ dở không bị dọn | Trung bình | ☐ |
+| 6 | Kho tin dùng chung nhận tin từ mọi nhóm, không có duyệt hay báo cáo | Trung bình | ☐ |
+| 7 | Chưa có xóa tài khoản và dữ liệu cá nhân | Trung bình | ☐ |
+| 8 | Message lỗi được giao lại làm lượt đã `failed` chạy lại | Trung bình | ☐ |
+| 9 | ImageSharp 2.1.13 có lỗ hổng mức cao | Trung bình | ☐ |
+| 10 | Gửi trùng thư ứng tuyển cho cùng một tin | Thấp | ☐ |
+| 11 | Route trong code và `template.yaml` lệch nhau | Thấp | ◐ đã sửa 2 route, chưa có cơ chế chặn |
+| 12 | Suất nhóm bị trừ khi lượt không chạy được | Thấp | ✅ |
+| 13 | Hoàn tất liên kết Google lần thứ hai trả 409 | Thấp | ☐ |
+
+## 5. Lộ trình sau khi MVP ổn định
+
+1. ☐ **Theo dõi nhóm Facebook.** Pro còn hạn có thể theo dõi hoặc bỏ theo dõi nhóm. Dùng `UserFollowedGroups` để lưu một đăng ký cho mỗi tài khoản và nhóm. Bắt đầu bằng API và giao diện, sau đó kiểm tra phân quyền và danh sách theo dõi riêng.
+2. ☐ **Cào nền buổi tối.** Đếm các tài khoản Pro còn hạn đang bật theo dõi. Ưu tiên nhóm có nhiều người theo dõi nhất; nếu bằng nhau, ưu tiên nhóm lâu chưa cào thành công. Gom cùng nhóm và cấu hình thành một lượt trong mỗi khung lịch. Dừng khi chạm trần số nhóm hoặc ngân sách của đêm. Lượt nền dùng lại worker hiện tại, lưu tin vào `JobPosts` và không trừ quota cá nhân. Chốt giờ chạy, trần bài và ngân sách trước khi bật.
+3. ☐ **Tin mới từ nhóm theo dõi.** Hiển thị tin từ các nhóm người dùng đang theo dõi và mốc cập nhật gần nhất. Lượt nền không thêm liên kết vào **Tin tôi đã cào**.
+4. ☐ **CV và AI gợi ý việc làm.** Xác nhận thông tin trích xuất từ CV. Dùng hồ sơ, nghề, khu vực, ca làm và khoảng lương để chọn, xếp hạng và giải thích tin phù hợp. Đánh giá chất lượng và chi phí trước khi mở rộng.
+5. ☐ **Index cho tìm kiếm khi bảng lớn.** Bộ lọc từ khóa sinh `LOWER(cột) LIKE '%từ khóa%'`, nên PostgreSQL quét cả bảng `JobPosts`. Làm khi bảng khoảng 100.000 dòng hoặc tìm kiếm thường chậm hơn 1 giây: index GIN với `pg_trgm` trên đúng biểu thức `LOWER(cột)`, hoặc full-text search (`tsvector`) nếu cần xếp hạng. Tạo bằng `CREATE INDEX CONCURRENTLY` trong migration tắt transaction (`suppressTransaction: true`). Đo `EXPLAIN (ANALYZE)` trước và sau.
+6. ☐ **Tìm kiếm theo nghĩa (vector, hybrid search) và trợ lý RAG.** Tạo vector cho từng tin (không gộp cả đợt cào thành một vector), lưu cạnh dữ liệu gốc bằng `pgvector` trên RDS, kết hợp với bộ lọc hiện có (hybrid search), rồi dùng kết quả truy xuất cho trợ lý tư vấn việc làm. Vector chỉ bổ sung, không thay dữ liệu tin. Giữ kiến trúc .NET, SQS, Lambda, RDS hiện tại.

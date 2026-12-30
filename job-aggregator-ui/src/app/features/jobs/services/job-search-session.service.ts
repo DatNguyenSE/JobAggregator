@@ -158,8 +158,8 @@ export class JobSearchSession implements OnDestroy {
   }
 
   dispatch(input: SearchCriteriaDto, scrape: boolean, page = 1): void {
-    input.Page = page;
-    input.PageSize = 20;
+    input.page = page;
+    input.pageSize = 20;
     this.page = page;
     this.hasSearched = true;
     this.jobs = [];
@@ -173,7 +173,7 @@ export class JobSearchSession implements OnDestroy {
   }
 
   retryProcessing(): void {
-    if (this.isLoading || !['partial', 'failed'].includes(this.runStatus)) return;
+    if (this.isLoading || this.lastResponse?.canRetry !== true) return;
     this.isLoading = true;
     this.facade.retry();
   }

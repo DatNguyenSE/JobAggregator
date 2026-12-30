@@ -37,7 +37,7 @@ Component `features/admin/components/membership`. Nhóm `/api/admin`.
 
 | Thiết lập | API | Trường | Ghi chú |
 |---|---|---|---|
-| Hạn mức Pro mỗi ngày | `GET /policies`, `PUT /policies/pro` | `FacebookGroupLimit` (nhóm Facebook mỗi ngày), `PostsPerRun` (tin phù hợp tối đa mỗi lượt, trần 20 với Pro), `Version`, `Reason` | `ScrapingEnabled` không sửa được từ giao diện, mặc định đóng (fail closed) |
+| Hạn mức Pro mỗi ngày | `GET /policies`, `PUT /policies/pro` | `FacebookGroupLimit` (nhóm Facebook mỗi ngày), `PostsPerRun` (tin phù hợp tối đa mỗi lượt, trần 20 với Pro), `FacebookJobsPerDay` và `Vieclam24hJobsPerDay` (tổng tin yêu cầu mỗi ngày của mọi lượt theo nguồn, mặc định 100 và 300, QUOTA-07; bỏ trống thì giữ giá trị cũ), `ScrapingEnabled` (ô "Cho phép tài khoản Pro cào tin mới"), `Version`, `Reason` | Tắt `ScrapingEnabled` để tạm dừng mọi lượt cào mới của tài khoản Pro; Admin không bị ảnh hưởng |
 | Gói của một người dùng | `PUT /users/{id}/subscription` | `Plan` (Free hoặc Pro), `ExpiresAt` (bắt buộc với Pro), `Version`, `Reason` | Gói chỉ là quyền thương mại, không cấp quyền Admin Cognito |
 | Khóa hoặc mở tài khoản | `PUT /users/{id}/status`, `POST /users/{id}/status/retry-sync` | `Status`, `Reason` | Đồng bộ với Cognito |
 

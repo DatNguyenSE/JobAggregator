@@ -10,8 +10,8 @@ Cùng một mã nguồn chạy được ở hai chế độ. Hệ thống tự c
 | :--- | :--- | :--- | :--- |
 | Xác thực | Cognito JWT. Token thử `dev-*` chỉ khi bật `Auth:EnableLocalDevTokens` | Cognito JWT Bearer | `app.Environment.IsDevelopment()` và cờ cấu hình |
 | Điều phối cào | `Task.Run` trực tiếp trong tiến trình | `ScrapingQueue` (SQS) → `DataFetcherFunction` | `SCRAPING_QUEUE_URL` rỗng thì chạy trực tiếp |
-| Xử lý AI | Gọi thẳng `AiJobProcessorService` sau khi cào | `AIProcessingQueue` → `AIProcessorFunction` (dev) hoặc Pipe → Step Functions → task Fargate (prod) | `AI_PROCESSING_QUEUE_URL` rỗng thì chạy trực tiếp |
-| Dữ liệu gốc | Thư mục `temp-storage/raw-jobs/` | S3 `RawDataBucket` | `S3StorageService` tự chuyển sang đĩa khi lỗi S3 hoặc thiếu credentials |
+| Xử lý AI | Gọi thẳng `ScrapeProcessingService` sau khi cào | `AIProcessingQueue` → `AIProcessorFunction` (dev) hoặc Pipe → Step Functions → task Fargate (prod) | `AI_PROCESSING_QUEUE_URL` rỗng thì chạy trực tiếp |
+| Dữ liệu gốc | Thư mục `temp-storage/raw-jobs/` | S3 `RawDataBucket` | `RAW_DATA_BUCKET` rỗng thì `S3StorageService` lưu ra đĩa; có bucket thì chỉ dùng S3 |
 | Giao diện | `ng serve` tại `localhost:4200` | S3 riêng tư + Amazon CloudFront | `environment.ts` (local), `environment.production.ts` (bản build production) |
 | Cơ sở dữ liệu | PostgreSQL local | RDS PostgreSQL private (`infra/database.yaml`) | `ConnectionStrings:DefaultConnection` (local); `DB_SECRET_ARN` (AWS) |
 | Secret | appsettings, user-secrets | Secrets Manager, đọc lúc function khởi động | Biến `*_SECRET_ARN` có hay không ([ADR 0006](../adr/0006-runtime-secrets.md)) |
@@ -19,9 +19,9 @@ Cùng một mã nguồn chạy được ở hai chế độ. Hệ thống tự c
 ## 2. Hành vi theo chế độ
 
 - **Token thử:** chỉ có ở Development và chỉ khi bật cờ. Ở Production, mọi request cần JWT hợp lệ từ Cognito. Danh sách token thử xem [mục 6 của hướng dẫn local](local-development.md#6-token-thử-cho-kiểm-thử-api).
-- **Cào trực tiếp:** khi `SCRAPING_QUEUE_URL` rỗng, `JobCatalogService` chạy `DataFetcherService.ProcessScrapingRequestAsync` bằng `Task.Run`. Nếu `AI_PROCESSING_QUEUE_URL` cũng rỗng, bước xử lý AI chạy tiếp ngay trong tiến trình và chốt lượt.
+- **Cào trực tiếp:** khi `SCRAPING_QUEUE_URL` rỗng, `ScrapeRunService` chạy `DataFetcherService.ProcessScrapingRequestAsync` bằng `Task.Run`. Nếu `AI_PROCESSING_QUEUE_URL` cũng rỗng, bước xử lý AI chạy tiếp ngay trong tiến trình và chốt lượt.
 - **Cào qua queue:** SAM truyền URL queue vào Lambda, hệ thống gửi message vào SQS. Luồng đầy đủ: [Luồng cào Facebook](../architecture/facebook-scrape-flow.md).
-- **Lưu trữ gốc:** `S3StorageService` lưu vào `temp-storage/raw-jobs/` khi S3 lỗi và đọc lại từ đó khi tải không được từ S3.
+- **Lưu trữ gốc:** chế độ do cấu hình quyết định và không đổi lúc chạy. Khi `RAW_DATA_BUCKET` rỗng (máy dev), `S3StorageService` lưu và đọc ở `temp-storage/raw-jobs/`. Khi có bucket (AWS), nó chỉ dùng S3: lỗi S3 được báo lên, lượt bị đánh dấu lỗi hoặc SQS giao lại message. Nó không ghi tạm ra đĩa của Lambda, vì bước xử lý chạy ở tiến trình khác sẽ không đọc được tệp đó.
 
 ## 3. Thứ tự triển khai
 Hạ tầng chia thành bốn stack, mỗi stack có vòng đời riêng:
@@ -134,7 +134,7 @@ AlarmEmail="<email>" DatabaseConnectionsAlarmThreshold="<80% max_connections>" D
 | `MaximumConcurrency` của Data Fetcher | 3 lượt cào cùng lúc | Lượt thứ 4 trở đi chờ trong `ScrapingQueue`, không lỗi | `ScalingConfig` của event SQS |
 | `MaximumConcurrency` của AI Processor | 2 lượt xử lý cùng lúc | Chờ trong `AIProcessingQueue`, không lỗi | Như trên |
 | Log Lambda | JSON, giữ 30 ngày (migration 90 ngày), log group `/aws/lambda/<stack>/<hàm>` | Log cũ tự xóa | `RetentionInDays` |
-| Dữ liệu gốc trong `RawDataBucket` | `raw-jobs/` và `raw-images/` tự xóa sau 30 ngày | Lượt tạo quá 30 ngày không còn nút **Xử lý lại** (`JobCatalogService.RawDataRetentionDays`) | Đổi cả lifecycle trong template và hằng số trong code |
+| Dữ liệu gốc trong `RawDataBucket` | `raw-jobs/` và `raw-images/` tự xóa sau 30 ngày | Lượt tạo quá 30 ngày không còn nút **Xử lý lại** (`ScrapeRunService.RawDataRetentionDays`) | Đổi cả lifecycle trong template và hằng số trong code |
 
 Tăng `MaximumConcurrency` thì mỗi lượt bắt đầu sớm hơn khi đông người, đổi lại tốn thêm kết nối RDS, lời gọi Apify và Bedrock cùng lúc, và dễ chạm giới hạn concurrency của tài khoản (tài khoản mới có thể chỉ có khoảng 10). Tăng cùng lúc với alarm `db-connections-high` và `*-throttles`.
 
@@ -145,7 +145,7 @@ Hàm chạy trên Graviton (`arm64`). `sam build` đóng gói cho `linux-arm64`;
 |---|---|---|
 | `.github/workflows/ci.yml` | Mỗi push lên `main` và mỗi pull request | Build .NET; chạy `tests/Auth.Checks` và mọi cờ của `tests/FacebookFlow.Checks` (Postgres 17 chạy dạng service ở cổng 55439); lint, test, build Angular; `cfn-lint` (cảnh báo không làm fail); Checkov (chỉ báo cáo); gitleaks quét toàn bộ lịch sử; báo gói NuGet có lỗ hổng |
 | `.github/workflows/deploy.yml` | CI thành công trên `main`, hoặc bấm **Run workflow** | Deploy `dev`, rồi chờ duyệt ở environment `prod` để deploy `prod` và đẩy frontend. **Tắt** cho tới khi biến `DEPLOY_ENABLED` là `true` |
-| `.github/dependabot.yml` | Thứ Hai hằng tuần | Mở PR nâng bản minor và patch cho NuGet, npm và GitHub Actions. Bản major (ví dụ .NET 10, ImageSharp 3+) làm theo kế hoạch, không tự mở |
+| `.github/dependabot.yml` | Thứ Hai hằng tuần | Mở PR nâng bản minor và patch cho NuGet, npm và GitHub Actions. Bản major (ví dụ ImageSharp 3+) làm theo kế hoạch, không tự mở |
 
 GitHub đăng nhập AWS bằng OIDC, không lưu access key. Bật deploy tự động theo thứ tự:
 1. Admin tạo stack khởi tạo một lần:
@@ -160,6 +160,28 @@ GitHub đăng nhập AWS bằng OIDC, không lưu access key. Bật deploy tự 
 
 Sau `sam deploy`, workflow chạy `scripts/migrate-database.sh <stack>`: hỏi `MigrationFunction` có migration chờ không; nếu có thì tạo snapshot `<stack>-pre-migration-*` rồi áp. Stack không có `DatabaseStackName` thì bỏ qua bước này. Vì code mới chạy trước khi migration xong, migration phải tương thích ngược ([ADR 0007](../adr/0007-migration-function.md)). User API ở prod dùng `UserApiDeploymentType=Canary10Percent5Minutes`: CodeDeploy tự rollback khi `user-api-errors` hoặc `api-5xx` bật.
 
+**Ngoại lệ đã biết, migration `20261229110417_NormalizePlatformNames`.** Migration này đổi tên nguồn trong `JobPosts`, `NonJobVerdicts` và `ScrapeRuns` về chữ thường (`ViecLam24h` thành `vieclam24h`) rồi thêm ràng buộc CHECK, nên không tương thích ngược hoàn toàn:
+
+- Trong vài phút giữa `sam deploy` và lúc migration chạy xong, code mới so sánh đúng chữ thường. Tin Vieclam24h còn lưu theo cách viết cũ tạm thời không hiện trong tìm kiếm. Tin được cào trong khoảng này tạo thành bản thứ hai; migration gộp hai bản, giữ bản cào sau cùng và chuyển liên kết, đánh dấu và thư đã gửi sang bản đó.
+- Nếu phải quay về code cũ sau khi migration đã chạy, hãy gỡ ba ràng buộc `CK_JobPosts_Platform_Lowercase`, `CK_NonJobVerdicts_Platform_Lowercase` và `CK_ScrapeRuns_Platform_Lowercase` trước (phần `Down` của migration). Code cũ ghi `ViecLam24h` và sẽ bị ràng buộc từ chối.
+
 `parameter_overrides` của từng môi trường trong `samconfig.toml` phải có đủ tham số bắt buộc (`ApifySecretName`, và `DatabaseStackName` hoặc `DatabaseSecretName`). Đó là **tên** stack và secret, không phải giá trị, nên ghi vào file được.
 
 Trong **Settings → Code security**, bật **Dependabot alerts**, **Dependabot security updates**, **Secret scanning** và **Push protection**.
+
+## 9. Trace và log sang Grafana (tùy chọn)
+Tắt theo mặc định. Khi bật, mỗi request và mỗi lượt cào là một trace trong Tempo, và log được gửi kèm mã trace sang Loki. Log trên CloudWatch, alarm và dashboard không đổi ([ADR 0009](../adr/0009-observability-otlp.md)). Phần này chưa được chạy trên AWS.
+
+1. Tạo một stack Grafana Cloud. Ở trang cấu hình OpenTelemetry của stack, lấy URL của cổng OTLP và instance ID, rồi tạo một token có quyền ghi.
+2. Kiểm tra cổng đó có IPv6, vì function trong VPC chỉ ra ngoài bằng IPv6: `nslookup -type=AAAA <host của cổng OTLP>`. Ngày 2026-12-30, `otlp-gateway-prod-ap-southeast-1.grafana.net` có bản ghi AAAA, còn `otlp-gateway-prod-ap-southeast-0.grafana.net` thì không.
+3. Tạo trong Secrets Manager (cùng region) một secret có khóa `headers`, giá trị `Authorization=Basic%20<base64 của "instanceID:token">`. Chỉ ghi **tên** secret vào `samconfig.toml`.
+4. Thêm vào `parameter_overrides` của môi trường, rồi `sam deploy --config-env <env>`:
+   ```text
+   OtlpEndpoint="https://otlp-gateway-prod-ap-southeast-1.grafana.net/otlp" OtlpSecretName="<tên secret>"
+   ```
+5. Tạo một lượt cào. Trong Grafana mở **Explore**, chọn Tempo và tìm `{ span.scrape.run.id = "<RunId>" }`. Trace phải có span của `job-aggregator-api`, `job-aggregator-fetcher` và `job-aggregator-processor`.
+
+- Tên dịch vụ: `job-aggregator-api`, `job-aggregator-fetcher`, `job-aggregator-processor`, `job-aggregator-sweep`. Tên stack nằm ở thuộc tính `deployment.environment.name`.
+- Mỗi request tới User API chờ thêm một lượt gửi, tối đa 1 giây. Mỗi lần khởi động lạnh đọc thêm một secret.
+- Nội dung log và câu SQL rời AWS sang Grafana Cloud.
+- Tắt: bỏ `OtlpEndpoint` khỏi `parameter_overrides` rồi deploy lại.

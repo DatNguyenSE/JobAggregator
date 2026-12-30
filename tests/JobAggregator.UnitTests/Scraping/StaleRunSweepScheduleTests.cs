@@ -2,7 +2,7 @@ using Amazon;
 using Amazon.Runtime;
 using Amazon.Scheduler;
 using Amazon.Scheduler.Model;
-using JobAggregator.BusinessLogic.Services.Scraping;
+using JobAggregator.Infrastructure.Scheduling;
 namespace JobAggregator.UnitTests.Scraping;
 /// <summary>One shared sweep schedule: every new run moves it to an hour after that run.</summary>
 public class StaleRunSweepScheduleTests

@@ -4,12 +4,15 @@ using Amazon;
 using Amazon.Runtime;
 using Amazon.BedrockRuntime;
 using Amazon.BedrockRuntime.Model;
-using JobAggregator.BusinessLogic.DTOs;
-using JobAggregator.BusinessLogic.Mappings;
-using JobAggregator.BusinessLogic.Services;
-using JobAggregator.BusinessLogic.Services.Scrapers;
-using JobAggregator.BusinessLogic.Services.Scraping;
-using JobAggregator.DataAccess.Repositories;
+using JobAggregator.Application.DTOs;
+using JobAggregator.Application.Mappings;
+using JobAggregator.Application.Catalog.Search;
+using JobAggregator.Application.Common;
+using JobAggregator.Application.Scraping;
+using JobAggregator.Application.Scraping.Processing;
+using JobAggregator.Infrastructure.Persistence.Repositories;
+using JobAggregator.Infrastructure.Scraping;
+using JobAggregator.Infrastructure.Ai;
 
 if (args.Contains("--image-staging")) { await ImageStagingChecks.RunAsync(); return; }
 if (args.Contains("--continuation")) { await OperationsChecks.ContinuationAsync(); return; }
@@ -29,7 +32,7 @@ if (args.Length is 2 or 3 && args[0] == "--replay")
 
     var raw = JsonSerializer.Deserialize<FacebookPostBatch>(await File.ReadAllTextAsync(args[1]))!;
     using var realBedrock = new AmazonBedrockRuntimeClient(RegionEndpoint.APSoutheast1);
-    var extracted = await new FacebookJobExtractor(realBedrock).ExtractAsync(raw,
+    var extracted = await new FacebookJobExtractor(new BedrockLanguageModel(realBedrock), new FacebookImageLoader()).ExtractAsync(raw,
         new() { MaxJobs = Math.Max(1, raw.Posts.Count) });
     Console.WriteLine($"Replay: {raw.Posts.Count} posts -> {extracted.Count} listings. No database writes.");
     if (args.Length == 3)
@@ -70,21 +73,23 @@ const string fixture = """
  {"url":"https://www.facebook.com/groups/350588362041550/posts/123/","time":"2026-09-11T10:00:00Z","text":"duplicate"},
  {"url":"https://www.facebook.com/groups/350588362041550/posts/124/","text":""}]
 """;
+// A feed scrape of the sample group; each check changes only the field it is about.
+FacebookScrapeInput Feed() => new() { FacebookGroupUrl = Samples.GroupUrl };
 var handler = new ApifyHandler(fixture);
 using var client = new HttpClient(handler);
 var scraper = new FacebookGroupScraper(client, "test-token");
-var batchResult = JsonSerializer.Deserialize<FacebookPostBatch>(await scraper.ScrapeJobsAsJsonAsync(new(), 3))!;
+var batchResult = JsonSerializer.Deserialize<FacebookPostBatch>(await scraper.ScrapeJobsAsJsonAsync(Feed(), 3))!;
 Check(batchResult.SourceItemCount == 3 && batchResult.Posts.Count == 1, "Count all source items and skip duplicates and empty posts without timestamps");
 using var customClient = new HttpClient(new ApifyHandler(fixture, expectedUrl: "https://www.facebook.com/groups/custom-group/"));
 await new FacebookGroupScraper(customClient, "test-token").ScrapeJobsAsJsonAsync(
     new() { FacebookGroupUrl = " https://m.facebook.com/groups/custom-group/?ref=share " }, 3);
 Check(true, "Custom group URL reaches Apify with tracking removed");
-foreach (var invalid in new[] { "", "https://facebook.com.evil.com/groups/test/", "https://www.facebook.com/groups/test/posts/123/", "https://www.facebook.com/groups/test/search/?q=java", "http://facebook.com/groups/test/" })
-    await Fails(() => scraper.ScrapeJobsAsJsonAsync(new() { FacebookGroupUrl = invalid }, 3), "Reject invalid group URL");
-var feedInput = FacebookGroupScraper.BuildInput(new(), 3);
+foreach (var invalid in new[] { null, "", "https://facebook.com.evil.com/groups/test/", "https://www.facebook.com/groups/test/posts/123/", "https://www.facebook.com/groups/test/search/?q=java", "http://facebook.com/groups/test/" })
+    await Fails(() => scraper.ScrapeJobsAsJsonAsync(new() { FacebookGroupUrl = invalid }, 3), "Reject a missing or invalid group URL");
+var feedInput = FacebookGroupInput.Build(Feed(), 3);
 Check(!feedInput.ContainsKey("searchGroupKeyword"), "Feed crawl omits keyword");
 Check(!feedInput.ContainsKey("searchGroupYear"), "Feed crawl omits search year");
-var numericSearch = FacebookGroupScraper.BuildInput(new()
+var numericSearch = FacebookGroupInput.Build(new()
 {
     FacebookGroupUrl = "https://www.facebook.com/groups/558952182482387",
     FacebookSearchKeyword = " thu ngân "
@@ -108,15 +113,15 @@ Check(keywordBatch.SourceItemCount == 1 && keywordBatch.Posts is [{ ExternalId: 
 var emptyHandler = new ApifyHandler("[]");
 using var emptyClient = new HttpClient(emptyHandler);
 var emptyBatch = JsonSerializer.Deserialize<FacebookPostBatch>(
-    await new FacebookGroupScraper(emptyClient, "test-token").ScrapeJobsAsJsonAsync(new(), 3))!;
+    await new FacebookGroupScraper(emptyClient, "test-token").ScrapeJobsAsJsonAsync(Feed(), 3))!;
 Check(emptyBatch.Posts.Count == 0 && emptyHandler.Runs == 1, "Empty group feed finishes without starting a second run");
 var post = batchResult.Posts[0];
 Check(post.ExternalId == "123" && !post.SourceUrl.Contains('?'), "Stable ID and canonical URL");
-Check(JobAggregator.BusinessLogic.Services.Scraping.GroupProvinceInference.Infer("Việc Làm Vinhomes Grand Park Quận 9 , Thủ Đức") == "TP.HCM", "Group province from name: Thủ Đức");
-Check(JobAggregator.BusinessLogic.Services.Scraping.GroupProvinceInference.Infer("Việc làm Hà Nội 24h") == "Hà Nội", "Group province from name: Hà Nội");
-Check(JobAggregator.BusinessLogic.Services.Scraping.GroupProvinceInference.Infer("Nhóm tuyển dụng toàn quốc") == null, "Group province unknown stays null");
-Check(JobAggregator.BusinessLogic.Services.Scraping.GroupNameResolver.ParseTitle("<html><title>Việc Làm &amp; Nhà Trọ</title>") == "Việc Làm & Nhà Trọ", "Group name parsed from title");
-Check(JobAggregator.BusinessLogic.Services.Scraping.GroupNameResolver.ParseTitle("<title>Facebook</title>") == null, "Generic Facebook title is ignored");
+Check(JobAggregator.Application.Scraping.GroupProvinceInference.Infer("Việc Làm Vinhomes Grand Park Quận 9 , Thủ Đức") == "TP.HCM", "Group province from name: Thủ Đức");
+Check(JobAggregator.Application.Scraping.GroupProvinceInference.Infer("Việc làm Hà Nội 24h") == "Hà Nội", "Group province from name: Hà Nội");
+Check(JobAggregator.Application.Scraping.GroupProvinceInference.Infer("Nhóm tuyển dụng toàn quốc") == null, "Group province unknown stays null");
+Check(JobAggregator.Application.Scraping.GroupNameResolver.ParseTitle("<html><title>Việc Làm &amp; Nhà Trọ</title>") == "Việc Làm & Nhà Trọ", "Group name parsed from title");
+Check(JobAggregator.Application.Scraping.GroupNameResolver.ParseTitle("<title>Facebook</title>") == null, "Generic Facebook title is ignored");
 Check(post.ImageUrls.Count == 1 && post.ImageUrls[0].EndsWith("banner.jpg"), "Only post media, no avatars");
 Check(FacebookJobExtractor.NeedsVision(post), "Short text with image uses Vision");
 Check(FacebookJobExtractor.NeedsVision(new() { ImageUrls = post.ImageUrls }), "Image-only uses Vision");
@@ -124,13 +129,13 @@ Check(!FacebookJobExtractor.NeedsVision(new() { Text = new string('x', 151) + " 
 Check(!FacebookJobExtractor.NeedsVision(new() { Text = "Tuyển gấp" }), "No images uses text");
 Check(!FacebookPostMappingExtensions.IsFacebookImageUrl("https://scontent.xx.fbcdn.net.attacker.com/a"), "Block misleading CDN host");
 Check(!FacebookPostMappingExtensions.IsFacebookImageUrl("http://127.0.0.1/a"), "Block private image URL");
-var excluded = JsonSerializer.Deserialize<FacebookPostBatch>(await scraper.ScrapeJobsAsJsonAsync(new() { ExcludedExternalIds = new[] { "123" } }, 3))!;
+var excluded = JsonSerializer.Deserialize<FacebookPostBatch>(await scraper.ScrapeJobsAsJsonAsync(Feed() with { ExcludedExternalIds = ["123"] }, 3))!;
 Check(excluded.Posts.Count == 0, "Exclude previously found post IDs");
 using var failed = new HttpClient(new ApifyHandler(fixture, "FAILED"));
-await Fails(() => new FacebookGroupScraper(failed, "test-token").ScrapeJobsAsJsonAsync(new(), 3), "Actor failure propagated");
+await Fails(() => new FacebookGroupScraper(failed, "test-token").ScrapeJobsAsJsonAsync(Feed(), 3), "Actor failure propagated");
 using var bad = new HttpClient(new ApifyHandler("[{\"error\":\"private group\"}]"));
-await Fails(() => new FacebookGroupScraper(bad, "test-token").ScrapeJobsAsJsonAsync(new(), 3), "Dataset error propagated");
-var inputWithFilters = JsonSerializer.SerializeToElement(FacebookGroupScraper.BuildInput(new()
+await Fails(() => new FacebookGroupScraper(bad, "test-token").ScrapeJobsAsJsonAsync(Feed(), 3), "Dataset error propagated");
+var inputWithFilters = JsonSerializer.SerializeToElement(FacebookGroupInput.Build(new()
 {
     FacebookGroupUrl = "https://www.facebook.com/groups/558952182482387/",
     FacebookViewOption = "CHRONOLOGICAL",
@@ -139,18 +144,24 @@ var inputWithFilters = JsonSerializer.SerializeToElement(FacebookGroupScraper.Bu
 Check(inputWithFilters.GetProperty("onlyPostsNewerThan").GetString() == "2026-09-01" &&
     inputWithFilters.GetProperty("viewOption").GetString() == "CHRONOLOGICAL", "Date and sorting reach actor");
 Check(!feedInput.ContainsKey("onlyPostsNewerThan"), "Omit empty optional date");
-foreach (var invalidCriteria in new FacebookScrapeInput[]
+foreach (var invalidCriteria in new[]
 {
-    new() { FacebookViewOption = "MARKETPLACE" },
-    new() { FacebookOnlyPostsNewerThan = "2026-02-30" }
+    Feed() with { FacebookViewOption = "MARKETPLACE" },
+    Feed() with { FacebookOnlyPostsNewerThan = "2026-02-30" }
 })
-    await Fails(() => { FacebookGroupScraper.BuildInput(invalidCriteria, 5); return Task.CompletedTask; }, "Reject invalid actor filters");
+{
+    // The group URL is valid here, so only the filter can be what is rejected.
+    var rejected = false;
+    try { FacebookGroupInput.Build(invalidCriteria, 5); }
+    catch (ScrapeValidationException) { rejected = true; }
+    Check(rejected, "Reject invalid actor filters");
+}
 var blockedHandler = new ApifyHandler("[{\"url\":\"https://www.facebook.com/api/graphql/\",\"error\":\"no_items\",\"errorDescription\":\"Empty or private data for provided input\"}]");
 using var blockedClient = new HttpClient(blockedHandler);
 var reportedBlocked = false;
 try
 {
-    await new FacebookGroupScraper(blockedClient, "test-token").ScrapeJobsAsJsonAsync(new(), 3);
+    await new FacebookGroupScraper(blockedClient, "test-token").ScrapeJobsAsJsonAsync(Feed(), 3);
 }
 catch (FacebookSearchException ex)
 {
@@ -158,7 +169,7 @@ catch (FacebookSearchException ex)
 }
 Check(reportedBlocked && blockedHandler.Runs == 1, "Succeeded run with no_items stays a diagnostic failure, no feed fallback");
 using var bedrock = new FakeBedrock();
-var extractor = new FacebookJobExtractor(bedrock);
+var extractor = new FacebookJobExtractor(new BedrockLanguageModel(bedrock), new FacebookImageLoader());
 post.ImageUrls.Clear();
 var jobs = await extractor.ExtractAsync(new() { Posts = new() { post, post, new() } }, new());
 Check(jobs.Count == 1 && bedrock.Calls == 1, "Extract once, skip duplicate and empty posts");
@@ -180,7 +191,7 @@ foreach (var invalidOutput in new[] { "[{\"Title\":\"unfinished", "[null]", "[] 
 bedrock.Output = "[{\"Title\":\"Phụ bếp\",\"SalaryInfo\":\"7 triệu\",\"Vacancies\":2,\"Locations\":[{\"Province\":\"HCM\"}]},{\"Title\":\"Phục vụ\",\"SalaryInfo\":\"8 triệu\",\"Vacancies\":3,\"Locations\":[{\"Province\":\"HCM\"}]}]";
 var combined = await extractor.ExtractAsync(new() { Posts = new() { post } }, new());
 Check(combined.Count == 1 && combined[0].Title == "Phụ bếp / Phục vụ", "Multiple roles become one listing per source post");
-Check(combined[0].SalaryInfo!.Contains("Phụ bếp: 7 triệu") && combined[0].SalaryInfo.Contains("Phục vụ: 8 triệu"), "Preserve role-specific salaries");
+Check(combined[0].SalaryInfo!.Contains("Phụ bếp: 7 triệu") && combined[0].SalaryInfo!.Contains("Phục vụ: 8 triệu"), "Preserve role-specific salaries");
 Check(combined[0].Locations.Count == 1 && combined[0].JobInfo.Contains("Phụ bếp: 2"), "Deduplicate addresses and preserve role headcounts");
 Check(combined[0].ExternalId == post.ExternalId && combined[0].SourceUrl == post.SourceUrl, "Merged roles retain authoritative source identity");
 bedrock.Output = "invalid JSON";
@@ -198,7 +209,7 @@ await Fails(() => extractor.ExtractAsync(new() { Posts = [post] }, new()), "Reje
 bedrock.FinishReason = StopReason.FindValue("end_turn");
 using var imageHttp = new HttpClient(new ImageHandler());
 using var visionBedrock = new FakeBedrock { ExpectImage = true };
-var vision = new FacebookJobExtractor(visionBedrock, imageHttp);
+var vision = new FacebookJobExtractor(new BedrockLanguageModel(visionBedrock), new FacebookImageLoader(imageHttp));
 var imagePost = new FacebookRawPost { ExternalId = "image", SourceUrl = post.SourceUrl,
     PostedDate = post.PostedDate, ImageUrls = new() { "https://scontent.xx.fbcdn.net/banner.jpg" } };
 Check((await vision.ExtractAsync(new() { Posts = new() { imagePost } }, new())).Count == 1, "Image-only JPEG compression and multimodal payload");
@@ -208,7 +219,13 @@ imagePost.ImageUrls[0] = "https://localhost/private";
 await Fails(() => vision.ExtractAsync(new() { Posts = new() { imagePost } }, new()), "Unsafe image URL fails before download");
 Console.WriteLine($"PASS: {checks} Facebook flow checks.");
 
-sealed class ApifyHandler(string dataset, string finalStatus = "SUCCEEDED", string expectedUrl = FacebookGroupScraper.GroupUrl,
+static class Samples
+{
+    /// <summary>A canonical group URL for the checks. The scraper has no default group: a run always names one.</summary>
+    public const string GroupUrl = "https://www.facebook.com/groups/sinhvientimvieclamthem/";
+}
+
+sealed class ApifyHandler(string dataset, string finalStatus = "SUCCEEDED", string expectedUrl = Samples.GroupUrl,
     string? expectedKeyword = null) : HttpMessageHandler
 {
     public int Requests;

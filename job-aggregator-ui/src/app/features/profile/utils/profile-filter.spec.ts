@@ -71,13 +71,13 @@ describe('availableParams', () => {
 describe('buildProfileCriteria', () => {
   it('sends everything when every parameter is on', () => {
     expect(buildProfileCriteria(FULL, ALL)).toEqual({
-      Occupations: ['IT Phần mềm', 'Khách sạn - Nhà hàng - Du lịch'],
-      Skills: ['Thành thạo Excel', 'Giao tiếp tốt'],
-      Location: 'Hải Châu, Đà Nẵng',
-      Shifts: ['morning', 'weekend'],
-      SalaryMinVnd: 8_000_000,
-      SalaryMaxVnd: 12_000_000,
-      SalaryPeriod: 'month',
+      occupations: ['IT Phần mềm', 'Khách sạn - Nhà hàng - Du lịch'],
+      skills: ['Thành thạo Excel', 'Giao tiếp tốt'],
+      location: 'Hải Châu, Đà Nẵng',
+      shifts: ['morning', 'weekend'],
+      salaryMinVnd: 8_000_000,
+      salaryMaxVnd: 12_000_000,
+      salaryPeriod: 'month',
     });
   });
 
@@ -86,22 +86,22 @@ describe('buildProfileCriteria', () => {
     without.delete('skills');
     without.delete('salary');
     const criteria = buildProfileCriteria(FULL, without);
-    expect(criteria.Skills).toBeUndefined();
-    expect(criteria.SalaryMinVnd).toBeUndefined();
-    expect(criteria.SalaryPeriod).toBeUndefined();
-    expect(criteria.Occupations?.length).toBe(2);
+    expect(criteria.skills).toBeUndefined();
+    expect(criteria.salaryMinVnd).toBeUndefined();
+    expect(criteria.salaryPeriod).toBeUndefined();
+    expect(criteria.occupations?.length).toBe(2);
   });
 
   it('uses only the province when the district is off', () => {
     const without = new Set(ALL);
     without.delete('district');
-    expect(buildProfileCriteria(FULL, without).Location).toBe('Đà Nẵng');
+    expect(buildProfileCriteria(FULL, without).location).toBe('Đà Nẵng');
   });
 
   it('ignores the district when the province is off', () => {
     const without = new Set(ALL);
     without.delete('province');
-    expect(buildProfileCriteria(FULL, without).Location).toBeUndefined();
+    expect(buildProfileCriteria(FULL, without).location).toBeUndefined();
   });
 
   it('skips a parameter the profile has no data for, even when it is on', () => {
@@ -114,7 +114,7 @@ describe('buildProfileCriteria', () => {
         { ...EMPTY, salaryMinVnd: 30_000 },
         new Set<ProfileFilterParam>(['salary']),
       ),
-    ).toEqual({ SalaryMinVnd: 30_000, SalaryPeriod: 'month' });
+    ).toEqual({ salaryMinVnd: 30_000, salaryPeriod: 'month' });
   });
 });
 

@@ -1,7 +1,6 @@
 using System.Text.Json;
-using Amazon.Runtime;
-using JobAggregator.BusinessLogic.Services;
-using JobAggregator.BusinessLogic.Services.Scraping;
+using JobAggregator.Application.Scraping.Processing;
+using JobAggregator.Application.Abstractions;
 
 namespace JobAggregator.UnitTests.Scraping;
 
@@ -12,13 +11,13 @@ public class FacebookPostFailureTests
         // Derives from JsonException, so the more specific code must win.
         { new FacebookMultipleJsonArraysException(), "failed:multiple_json_arrays" },
         { new JsonException("bad"), "failed:invalid_json" },
-        { new NovaLiteIncompleteResponseException("max_tokens"), "failed:output_limit" },
-        { new NovaLiteIncompleteResponseException("content_filtered"), "failed:incomplete_response" },
+        { new LanguageModelIncompleteException("max_tokens"), "failed:output_limit" },
+        { new LanguageModelIncompleteException("content_filtered"), "failed:incomplete_response" },
         { new FacebookImageReadException(new HttpRequestException("404")), "failed:image_read" },
-        { new AmazonServiceException("slow down") { ErrorCode = "ThrottlingException" }, "failed:bedrock_limit" },
-        { new AmazonServiceException("quota") { ErrorCode = "ServiceQuotaExceededException" }, "failed:bedrock_limit" },
-        { new AmazonServiceException("denied") { ErrorCode = "AccessDeniedException" }, "failed:bedrock_access" },
-        { new AmazonServiceException("other") { ErrorCode = "ValidationException" }, "failed:bedrock_request" },
+        { new LanguageModelRequestException("ThrottlingException", new Exception("slow down")), "failed:bedrock_limit" },
+        { new LanguageModelRequestException("ServiceQuotaExceededException", new Exception("quota")), "failed:bedrock_limit" },
+        { new LanguageModelRequestException("AccessDeniedException", new Exception("denied")), "failed:bedrock_access" },
+        { new LanguageModelRequestException("ValidationException", new Exception("other")), "failed:bedrock_request" },
         { new InvalidOperationException("unknown"), "failed" },
     };
 

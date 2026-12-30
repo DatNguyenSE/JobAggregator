@@ -38,11 +38,11 @@ jobs:
 
       - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 8.0.x
+          dotnet-version: 10.0.x
 
       - name: Build
         run: |
-          dotnet build JobAggregator.Presentation/JobAggregator.Presentation.csproj -c Release
+          dotnet build src/JobAggregator.Presentation/JobAggregator.Presentation.csproj -c Release
           dotnet build tests/FacebookFlow.Checks/FacebookFlow.Checks.csproj -c Release
           dotnet build tests/Auth.Checks/Auth.Checks.csproj -c Release
 
@@ -87,7 +87,7 @@ jobs:
 
       - name: Vulnerable packages
         run: |
-          dotnet list JobAggregator.Presentation/JobAggregator.Presentation.csproj package --vulnerable --include-transitive | tee vulnerable.txt
+          dotnet list src/JobAggregator.Presentation/JobAggregator.Presentation.csproj package --vulnerable --include-transitive | tee vulnerable.txt
           # Report only: Dependabot opens the upgrade pull requests.
           if grep -q " High \| Critical " vulnerable.txt; then echo "::warning::High or critical NuGet vulnerabilities found"; fi
 
@@ -128,7 +128,7 @@ jobs:
 
       - run: pip install --quiet "cfn-lint>=1,<2" checkov
 
-      # Warnings (such as the dotnet8 runtime deprecation, plan task 1.11) are shown but do not fail the build.
+      # Warnings are shown but do not fail the build.
       - name: cfn-lint
         run: cfn-lint template.yaml infra/*.yaml --non-zero-exit-code error
 

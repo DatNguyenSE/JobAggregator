@@ -18,7 +18,7 @@ User bấm Thu thập Facebook (nhóm A, N = 20)
 
 ## 1. User gửi form cào và số tin phù hợp cần lấy
 
-Angular gửi `POST /api/jobs/scrape/facebook`. API xác thực user rồi gọi `JobCatalogService.StartAsync`.
+Angular gửi `POST /api/jobs/scrape/facebook`. API xác thực user rồi gọi `ScrapeRunService.StartAsync`.
 
 **Các trường của form**
 
@@ -44,37 +44,37 @@ Khi chấp nhận một lượt mới, service ghi các record cần thiết tro
 - **`FacebookGroupDailyUsage`** đếm nhóm khác nhau mà user Pro đã dùng trong ngày. Cào lại nhóm A trong cùng ngày giữ nguyên số suất nhóm đã dùng. Đọc dư 60 bài cho N = 20 không tốn thêm suất nhóm. Tài khoản Free bị từ chối ở bước tạo lượt.
 - **`ScrapeRun`** ghi nhận lượt `abc123`, nguồn Facebook, nhóm A, người yêu cầu, `RequestedLimit` = N = 20 và trạng thái `pending`.
 
-Các record này được lưu khi tiếp nhận lượt, trước khi gọi Apify. Nếu Apify lỗi về sau, lượt và suất nhóm đã ghi vẫn tồn tại. Khi xử lý thành công, service cập nhật thời điểm cào thành công gần nhất của nhóm.
+Các record này được lưu khi tiếp nhận lượt, trước khi gọi Apify, sau khi kiểm tra hạn mức tin mỗi ngày của nguồn (QUOTA-07). Nếu Apify lỗi trước khi có dữ liệu gốc, lượt không còn tính vào hạn mức tin, và suất nhóm được trả lại ở lần bắt đầu lượt tiếp theo (QUOTA-05). Khi xử lý thành công, service cập nhật thời điểm cào thành công gần nhất của nhóm.
 
-[API việc làm](../../JobAggregator.Presentation/Jobs/JobEndpoints.cs#L28) · [Tiếp nhận lượt và tính quota](../../JobAggregator.BusinessLogic/Services/JobCatalogService.cs#L231) · [Hoàn tất lượt](../../JobAggregator.BusinessLogic/Services/JobSearchService.cs)
+[API việc làm (`JobEndpoints.MapJobEndpoints`)](../../src/JobAggregator.Presentation/Jobs/JobEndpoints.cs) · [Tiếp nhận lượt và tính quota (`ScrapeRunService.StartAsync`)](../../src/JobAggregator.Application/Scraping/ScrapeRunService.cs) · [Hoàn tất lượt (`ScrapeRunFinisher.FinishAsync`)](../../src/JobAggregator.Application/Scraping/ScrapeRunFinisher.cs)
 
 ## 2. API gửi mã lượt vào ScrapingQueue
 
-Sau khi commit transaction, `JobCatalogService` gửi một message vào `ScrapingQueue`. Nội dung cốt lõi của message là `{ "RunId": "abc123" }`.
+Sau khi commit transaction, `ScrapeRunService` gửi một message vào `ScrapingQueue`. Nội dung cốt lõi của message là `{ "RunId": "abc123" }`.
 
 - **Ghi DB** lưu công việc là gì. Lượt `abc123` cần 20 tin phù hợp từ nhóm A, đọc tối đa 60 bài, và đang ở trạng thái `pending`.
 - **Gửi SQS** giao công việc. Message yêu cầu DataFetcher xử lý lượt `abc123`. Cấu hình trong SAM kết nối queue này với `DataFetcherHandler`, nên message trong queue kích hoạt worker. Dòng `pending` trong DB tự nó không kích hoạt worker.
 
 API có thể trả mã lượt cho Angular sau bước gửi mà user không phải giữ request HTTP mở đến khi Apify hoàn thành. Cùng một mã được gọi là `ScrapeRun.Id` trong DB, `RunId` trong message và `requestId` trong API.
 
-[Đoạn gửi SQS](../../JobAggregator.BusinessLogic/Services/JobCatalogService.cs#L372) · [Trigger của DataFetcher](../../template.yaml#L369)
+[Đoạn gửi SQS (`ScrapeRunService.QueueOrFailAsync`)](../../src/JobAggregator.Application/Scraping/ScrapeRunService.cs) · [Trigger của DataFetcher (`DataFetcherFunction`, sự kiện SQS)](../../template.yaml)
 
 ## 3. DataFetcher đọc dư bài Facebook, lưu raw và giao bước xử lý
 
 1. Nhận `RunId` từ message rồi tìm `ScrapeRun` trong PostgreSQL.
 2. Nếu chưa có dữ liệu gốc, nhận việc bằng cách chuyển `pending` sang `scraping`. Điều kiện `pending` giúp hai lần giao cùng một message tránh cùng bắt đầu cào.
 
-   **Đường không dùng DB.** Với message có sẵn `Platform` và `CriteriaJson` (cách `JobCatalogService` gửi từ nay), `DataFetcherFunction` không đọc hay ghi DB. API đã đặt lượt ở `scraping` ngay khi tạo và đưa tiêu chí vào message. Fetcher cào, lưu dữ liệu gốc và ảnh vào S3, rồi gửi vào `AIProcessingQueue`: `{ RunId, RawDataKey, ScrapedAt }` khi thành công, hoặc `{ RunId, Errors }` khi lỗi đã bắt được (Apify hay Vieclam24h lỗi). `AIProcessorFunction` ghi `RawDataKey` vào lượt, và với `Errors` thì chốt lượt `failed` kèm thông báo cho người dùng. Hệ quả: hai lần giao cùng một message có thể cùng cào (dữ liệu vẫn không trùng vì bước xử lý có khóa theo lượt), và `ApifyRunId` không còn được ghi. Message cũ chỉ có `RunId` vẫn chạy bằng đường có DB ở trên. Lượt kẹt quá 20 phút được `StartAsync` của User API đặt `failed` khi người dùng cào lượt mới.
+   **Đường không dùng DB.** Với message có sẵn `Platform` và `CriteriaJson` (cách `ScrapeRunService` gửi từ nay), `DataFetcherFunction` không đọc hay ghi DB. API đã đặt lượt ở `scraping` ngay khi tạo và đưa tiêu chí vào message. Fetcher cào, lưu dữ liệu gốc và ảnh vào S3, rồi gửi vào `AIProcessingQueue`: `{ RunId, RawDataKey, ScrapedAt }` khi thành công, hoặc `{ RunId, Errors }` khi lỗi đã bắt được (Apify hay Vieclam24h lỗi). `AIProcessorFunction` ghi `RawDataKey` vào lượt, và với `Errors` thì chốt lượt `failed` kèm thông báo cho người dùng. Hệ quả: hai lần giao cùng một message có thể cùng cào (dữ liệu vẫn không trùng vì bước xử lý có khóa theo lượt), và `ApifyRunId` không còn được ghi. Message cũ chỉ có `RunId` vẫn chạy bằng đường có DB ở trên. Lượt kẹt quá 20 phút được `StartAsync` của User API đặt `failed` khi người dùng cào lượt mới.
 3. Dựa vào `Platform` của lượt, chọn `FacebookScrapeWorkflow`. `FetchAsync` đọc cấu hình đã lưu rồi gọi `FacebookGroupScraper` với giới hạn là Read_Cap (60), không phải N. Scraper chọn actor Apify theo ô từ khóa:
    - Không có từ khóa: `apify~facebook-groups-scraper` quét bảng tin, gửi thứ tự bài và, khi có Freshness_Cutoff, `onlyPostsNewerThan` để Apify không trả bài cũ.
    - Có từ khóa: `scrapysocial~facebook-scraper` (endpoint tìm bài trong nhóm), không có thứ tự và không có ngày.
 4. Lưu nội dung gốc vào S3. Raw giữ đủ mọi bài đã đọc (tối đa 60), kể cả bài mà bước sau không xét tới. `RawDataKey` là khóa của object chứa dữ liệu gốc, còn `RunId` là mã của lượt trong PostgreSQL.
-   Ngay sau khi đọc nhóm, DataFetcherFunction (đang có internet) tải ảnh của các bài cần đọc bằng Vision (NeedsVision), thu nhỏ còn tối đa 1024x1024, nén JPEG rồi lưu vào aw-images/{RunId}/ trong cùng bucket. Khóa ảnh ghi vào ImageKeys của từng bài. Việc này làm tối đa 40 giây và không bao giờ làm lượt lỗi: bài nào không lưu được thì giữ ImageUrls và bước xử lý tải lại từ URL như trước. Nhờ vậy AIProcessorFunction không cần internet, và retry vẫn có ảnh khi link CDN của Facebook đã hết hạn. Ảnh tự xóa sau 30 ngày (lifecycle của bucket).
+   Ngay sau khi đọc nhóm, `DataFetcherFunction` (đang có internet) tải ảnh của các bài cần đọc bằng Vision (`NeedsVision`), thu nhỏ còn tối đa 1024x1024, nén JPEG rồi lưu vào `raw-images/{RunId}/` trong cùng bucket. Khóa ảnh ghi vào `ImageKeys` của từng bài. Việc này làm tối đa 40 giây và không bao giờ làm lượt lỗi: bài nào không lưu được thì giữ `ImageUrls` và bước xử lý tải lại từ URL như trước. Nhờ vậy `AIProcessorFunction` không cần internet, và retry vẫn có ảnh khi link CDN của Facebook đã hết hạn. Ảnh tự xóa sau 30 ngày (lifecycle của bucket).
 5. Ghi `RawDataKey` vào lượt, chuyển trạng thái thành `processing` và gửi `RunId` cùng `RawDataKey` vào `AIProcessingQueue`.
 
 DataFetcher phụ trách đọc và lưu bài gốc. Ví dụ, một bài trong dữ liệu gốc có thể là bài hỏi tìm việc hoặc bài thực sự đăng tuyển. Việc phân loại thuộc bước tiếp theo.
 
-[DataFetcherService](../../JobAggregator.BusinessLogic/Services/DataFetcherService.cs) · [FacebookScrapeWorkflow.FetchAsync](../../JobAggregator.BusinessLogic/Services/Scraping/FacebookScrapeWorkflow.cs#L20) · [FacebookGroupScraper](../../JobAggregator.BusinessLogic/Services/Scrapers/FacebookGroupScraper.cs)
+[DataFetcherService](../../src/JobAggregator.Application/Scraping/Fetching/DataFetcherService.cs) · [FacebookScrapeWorkflow.FetchAsync](../../src/JobAggregator.Application/Scraping/Processing/FacebookScrapeWorkflow.cs) · [FacebookGroupScraper](../../src/JobAggregator.Infrastructure/Scraping/FacebookGroupScraper.cs)
 
 ## 4. AIProcessor xét bài tuần tự và lưu JobPost
 
@@ -109,7 +109,7 @@ Khi đủ N, bài lỗi còn lại bị bỏ qua và lượt vẫn `complete`. A
 
 Nếu bước xử lý dừng ở `partial` hoặc `failed` và lượt đủ điều kiện retry, API gửi thẳng việc vào `AIProcessingQueue`. Worker đọc lại raw đã lưu trong S3, chỉ xét các bài chưa có biên nhận cuối, nên không gọi Apify lần nữa và dùng lại cùng các mốc ngày.
 
-[ScrapeProcessingService](../../JobAggregator.BusinessLogic/Services/Scraping/ScrapeProcessingService.cs#L12) · [FacebookScrapeWorkflow.ProcessAsync](../../JobAggregator.BusinessLogic/Services/Scraping/FacebookScrapeWorkflow.cs#L33) · [Retry từ dữ liệu gốc](../../JobAggregator.BusinessLogic/Services/JobCatalogService.cs#L408) · [Chốt trạng thái lượt](../../JobAggregator.BusinessLogic/Services/JobSearchService.cs)
+[ScrapeProcessingService](../../src/JobAggregator.Application/Scraping/Processing/ScrapeProcessingService.cs) · [FacebookScrapeWorkflow.ProcessAsync](../../src/JobAggregator.Application/Scraping/Processing/FacebookScrapeWorkflow.cs) · [Retry từ dữ liệu gốc (`ScrapeRunService.RetryAsync`)](../../src/JobAggregator.Application/Scraping/ScrapeRunService.cs) · [Chốt trạng thái lượt (`ScrapeRunFinisher.FinishAsync`)](../../src/JobAggregator.Application/Scraping/ScrapeRunFinisher.cs)
 
 ## Tìm kiếm và thu thập là hai thao tác riêng
 
@@ -119,7 +119,7 @@ Nếu bước xử lý dừng ở `partial` hoặc `failed` và lượt đủ đ
 
 API trạng thái có thể trả kèm các tin sẵn có trong catalog. Nếu UI hiện tin ngay sau khi bấm Thu thập, xem trường `status` để biết lượt mới đã hoàn tất hay còn đang chạy.
 
-[API tìm kiếm](../../JobAggregator.Presentation/Jobs/JobEndpoints.cs#L34) · [Đọc trạng thái lượt](../../JobAggregator.BusinessLogic/Services/JobCatalogService.cs#L463)
+[API tìm kiếm (`JobEndpoints.MapFacebook`)](../../src/JobAggregator.Presentation/Jobs/JobEndpoints.cs) · [Đọc trạng thái lượt (`ScrapeRunService.StatusAsync`)](../../src/JobAggregator.Application/Scraping/ScrapeRunService.cs)
 
 ## Chi phí và các trần
 

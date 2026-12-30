@@ -5,10 +5,12 @@ using Amazon;
 using Amazon.Runtime;
 using Amazon.S3;
 using Amazon.S3.Model;
-using JobAggregator.BusinessLogic.DTOs;
-using JobAggregator.BusinessLogic.Services;
-using JobAggregator.BusinessLogic.Services.Interfaces;
-using JobAggregator.BusinessLogic.Services.Scraping;
+using JobAggregator.Application.DTOs;
+using JobAggregator.Application.Scraping.Processing;
+using JobAggregator.Application.Abstractions;
+using JobAggregator.Infrastructure.Scraping;
+using JobAggregator.Infrastructure.Storage;
+using JobAggregator.Infrastructure.Ai;
 
 /// <summary>
 /// Vision images are downloaded and stored when a Facebook group is read, and read back when the posts are processed.
@@ -94,7 +96,7 @@ static class ImageStagingChecks
         var offline = new CountingImageHandler { FailWhen = _ => true };
         using var offlineHttp = new HttpClient(offline);
         using var bedrock = new FakeBedrock { ExpectImage = true };
-        var jobs = await new FacebookJobExtractor(bedrock, offlineHttp, storage).ExtractAsync(new() { Posts = [post] }, new());
+        var jobs = await new FacebookJobExtractor(new BedrockLanguageModel(bedrock), new FacebookImageLoader(offlineHttp), storage).ExtractAsync(new() { Posts = [post] }, new());
         Check(jobs.Count == 1 && offline.Requests == 0 && bedrock.Calls == 1,
             "Staged images reach the model without any internet request");
 
@@ -102,7 +104,7 @@ static class ImageStagingChecks
         using var fallbackHttp = new HttpClient(fallback);
         using var bedrock2 = new FakeBedrock { ExpectImage = true };
         var unreadable = new MemoryImageStorage { FailReads = true };
-        jobs = await new FacebookJobExtractor(bedrock2, fallbackHttp, unreadable).ExtractAsync(new() { Posts = [post] }, new());
+        jobs = await new FacebookJobExtractor(new BedrockLanguageModel(bedrock2), new FacebookImageLoader(fallbackHttp), unreadable).ExtractAsync(new() { Posts = [post] }, new());
         Check(jobs.Count == 1 && fallback.Requests == 1, "Unreadable staged images fall back to the original URL");
 
         var oldHandler = new CountingImageHandler();
@@ -111,7 +113,7 @@ static class ImageStagingChecks
         var oldRaw = Read("{\"Kind\":\"facebook-group-posts\",\"Posts\":[{\"ExternalId\":\"old\",\"SourceUrl\":\"https://www.facebook.com/groups/1/posts/old\"," +
                           "\"Text\":\"Xem ảnh\",\"PostedDate\":\"2026-09-01T00:00:00Z\",\"ImageUrls\":[\"" + Cdn + "old.jpg\"]}]}").Posts.Single();
         Check(oldRaw.ImageKeys.Count == 0, "Raw data saved before this change still reads, with no image keys");
-        jobs = await new FacebookJobExtractor(bedrock3, oldHttp, storage).ExtractAsync(new() { Posts = [oldRaw] }, new());
+        jobs = await new FacebookJobExtractor(new BedrockLanguageModel(bedrock3), new FacebookImageLoader(oldHttp), storage).ExtractAsync(new() { Posts = [oldRaw] }, new());
         Check(jobs.Count == 1 && oldHandler.Requests == 1, "Older raw data keeps using the original URLs");
 
         var mismatch = Post("mismatch", 1);
@@ -119,14 +121,14 @@ static class ImageStagingChecks
         var mismatchHandler = new CountingImageHandler();
         using var mismatchHttp = new HttpClient(mismatchHandler);
         using var bedrock4 = new FakeBedrock { ExpectImage = true };
-        jobs = await new FacebookJobExtractor(bedrock4, mismatchHttp, storage).ExtractAsync(new() { Posts = [mismatch] }, new());
+        jobs = await new FacebookJobExtractor(new BedrockLanguageModel(bedrock4), new FacebookImageLoader(mismatchHttp), storage).ExtractAsync(new() { Posts = [mismatch] }, new());
         Check(jobs.Count == 1 && mismatchHandler.Requests == 1, "Keys that do not match the URLs are ignored");
     }
 
     static async Task StorageAsync()
     {
         var s3 = new FakeS3();
-        var storage = new S3StorageService(s3);
+        var storage = new S3StorageService(s3, "test-bucket");
         var run = Guid.NewGuid();
         var bytes = new byte[] { 1, 2, 3, 4, 5 };
         var key = await storage.UploadImageAsync(run, bytes);
@@ -142,14 +144,23 @@ static class ImageStagingChecks
             Check(rejected && !s3.Reads.Contains(bad), $"Image key '{bad}' is rejected before storage is touched");
         }
 
+        // With a bucket, an S3 error reaches the caller: a deployed run must never continue on data that exists
+        // only on the disk of one function instance.
         s3.Fail = true;
+        var surfaced = false;
+        try { await storage.UploadImageAsync(Guid.NewGuid(), [9, 8, 7]); } catch (AmazonS3Exception) { surfaced = true; }
+        Check(surfaced, "With a bucket, a storage error reaches the caller instead of falling back to the local disk");
+
+        // Without a bucket (a developer machine) the files are kept on disk and S3 is never called.
+        var unused = new FakeS3 { Fail = true };
+        var local = new S3StorageService(unused, bucket: null);
         var localRun = Guid.NewGuid();
         var localBytes = new byte[] { 9, 8, 7 };
-        var localKey = await storage.UploadImageAsync(localRun, localBytes);
+        var localKey = await local.UploadImageAsync(localRun, localBytes);
         try
         {
-            Check((await storage.DownloadImageAsync(localKey)).SequenceEqual(localBytes),
-                "Without S3 (local development) images are kept on disk and read back");
+            Check((await local.DownloadImageAsync(localKey)).SequenceEqual(localBytes) && unused.Reads.IsEmpty,
+                "Without a bucket (local development) images are kept on disk and read back");
         }
         finally
         {
@@ -158,13 +169,12 @@ static class ImageStagingChecks
         }
     }
 
-    sealed class MemoryImageStorage : IS3StorageService
+    sealed class MemoryImageStorage : IRawDataStorage
     {
         public readonly ConcurrentDictionary<string, byte[]> Images = new();
         public bool FailReads, FailWrites;
         public Task<string> UploadJsonAsync(string json) => throw new NotSupportedException();
         public Task<string> DownloadJsonAsync(string key) => throw new NotSupportedException();
-        public Task<string> UploadRawDataAsync(string keyword, string rawText, string? imageUrl) => throw new NotSupportedException();
         public Task<string> UploadImageAsync(Guid runId, byte[] jpeg)
         {
             if (FailWrites) throw new IOException("write failed");

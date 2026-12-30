@@ -1,6 +1,6 @@
-using JobAggregator.BusinessLogic.Services.Matching;
-using JobAggregator.DataAccess.Data;
-using JobAggregator.DataAccess.Entities;
+using JobAggregator.Application.Catalog.Matching;
+using JobAggregator.Infrastructure.Persistence;
+using JobAggregator.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 
 /// <summary>The "Lọc theo hồ sơ" matchers: occupations, skills, shifts and salary. No database: run with --profile-filter.</summary>
@@ -115,7 +115,7 @@ static class ProfileFilterChecks
             Locations = province == null && address == null ? [] : [new JobLocation { Province = province, ExactAddress = address }],
         };
         static bool In(string where, JobPost job) =>
-            JobAggregator.DataAccess.Repositories.JobSearchQuery.Apply(new[] { job }.AsQueryable(), "", where, "", null, null).Any();
+            JobAggregator.Application.Catalog.Search.JobSearchQuery.Apply(new[] { job }.AsQueryable(), "", where, "", null, null).Any();
         Check(In("Kiên Giang", Job("Rạch Giá, Tỉnh Kiên Giang", "Kiên Giang")), "Province: structured province matches");
         Check(In("Kiên Giang", Job("Trung tâm Rạch Giá")), "Province: a city name in the text matches its province");
         Check(In("Kiên Giang", Job("Rạch Giá", "Rạch Giá")), "Province: a city stored as the province matches");
@@ -141,35 +141,35 @@ static class ProfileFilterChecks
         var hasaki = Job("Rạch Giá");
         hasaki.Title = "Nhân viên mỹ phẩm";
         hasaki.EmployerName = "Hasaki";
-        Check(JobAggregator.DataAccess.Repositories.JobSearchQuery.Apply(new[] { hasaki }.AsQueryable(), "hasaki", "", "", null, null).Any(),
+        Check(JobAggregator.Application.Catalog.Search.JobSearchQuery.Apply(new[] { hasaki }.AsQueryable(), "hasaki", "", "", null, null).Any(),
             "Keyword: the company name matches");
-        Check(new[] { hasaki }.AsQueryable().Where(JobAggregator.DataAccess.Repositories.FacebookJobKeyword.Build("Hasaki")).Any(),
+        Check(new[] { hasaki }.AsQueryable().Where(JobAggregator.Application.Catalog.Search.FacebookJobKeyword.Build("Hasaki")).Any(),
             "Keyword: the company name matches Facebook posts");
-        Check(!JobAggregator.DataAccess.Repositories.JobSearchQuery.Apply(new[] { hasaki }.AsQueryable(), "vikkafe", "", "", null, null).Any(),
+        Check(!JobAggregator.Application.Catalog.Search.JobSearchQuery.Apply(new[] { hasaki }.AsQueryable(), "vikkafe", "", "", null, null).Any(),
             "Keyword: another company does not match");
     }
 
     static void Catalog()
     {
         // The single location list (locations.json) behind the scraper ids, filters and group guesses.
-        var catalog = JobAggregator.DataAccess.Locations.LocationCatalog.Provinces;
+        var catalog = JobAggregator.Application.Locations.LocationCatalog.Provinces;
         Check(catalog.Count == 65 && catalog.Sum(p => p.Districts.Length) == 707, "Catalog: 65 provinces and 707 districts load");
         Check(catalog.SelectMany(p => p.Districts).Select(d => d.Vieclam24hId).Distinct().Count() == 707, "Catalog: every district has its own Vieclam24h id");
-        Check(JobAggregator.DataAccess.Locations.LocationCatalog.Vieclam24hProvinceIds["Sài Gòn"] == 122, "Catalog: aliases map to the Vieclam24h id");
-        var dongDa = JobAggregator.DataAccess.Locations.LocationCatalog.FindDistrict(73, "Đống Đa")!.Value;
-        Check(JobAggregator.DataAccess.Locations.LocationCatalog.Vieclam24hDistrictPath(dongDa.Province, dongDa.District) == "viec-lam-dong-da-ha-noi-d237.html",
+        Check(JobAggregator.Application.Locations.LocationCatalog.Vieclam24hProvinceIds["Sài Gòn"] == 122, "Catalog: aliases map to the Vieclam24h id");
+        var dongDa = JobAggregator.Application.Locations.LocationCatalog.FindDistrict(73, "Đống Đa")!.Value;
+        Check(JobAggregator.Application.Locations.LocationCatalog.Vieclam24hDistrictPath(dongDa.Province, dongDa.District) == "viec-lam-dong-da-ha-noi-d237.html",
             "Catalog: the district URL is built from its id");
-        Check(JobAggregator.DataAccess.Locations.LocationCatalog.FindDistrict(124, "Châu Thành")!.Value.District.Vieclam24hId == 659,
+        Check(JobAggregator.Application.Locations.LocationCatalog.FindDistrict(124, "Châu Thành")!.Value.District.Vieclam24hId == 659,
             "Catalog: a shared district name picks the one in the chosen province");
-        Check(JobAggregator.DataAccess.Locations.LocationCatalog.Vieclam24hProvincePath(73) == "viec-lam-ha-noi-p73.html", "Catalog: the province URL is built from its id");
+        Check(JobAggregator.Application.Locations.LocationCatalog.Vieclam24hProvincePath(73) == "viec-lam-ha-noi-p73.html", "Catalog: the province URL is built from its id");
         const string page = "<head><link rel=\"canonical\" href=\"https://vieclam24h.vn/viec-lam-quan-dong-da-ha-noi-d237.html\"/></head>";
-        Check(JobAggregator.BusinessLogic.Services.Scrapers.ViecLam24hScraper.LocationMarker("https://vieclam24h.vn/viec-lam-dong-da-ha-noi-d237.html?q=x") == "-d237.html", "Scraper: the URL id is read");
-        Check(JobAggregator.BusinessLogic.Services.Scrapers.ViecLam24hScraper.PageMatchesLocation(page, "-d237.html"), "Scraper: the right area page passes");
-        Check(!JobAggregator.BusinessLogic.Services.Scrapers.ViecLam24hScraper.PageMatchesLocation(page, "-d999.html"), "Scraper: another area page is flagged");
-        Check(!JobAggregator.BusinessLogic.Services.Scrapers.ViecLam24hScraper.PageMatchesLocation("<head></head>", "-d237.html"), "Scraper: a page without canonical is flagged");
-        Check(JobAggregator.BusinessLogic.Services.Scraping.GroupProvinceInference.Infer("Việc làm Vĩnh Long") == "Vĩnh Long",
+        Check(JobAggregator.Infrastructure.Scraping.ViecLam24hScraper.LocationMarker("https://vieclam24h.vn/viec-lam-dong-da-ha-noi-d237.html?q=x") == "-d237.html", "Scraper: the URL id is read");
+        Check(JobAggregator.Infrastructure.Scraping.ViecLam24hScraper.PageMatchesLocation(page, "-d237.html"), "Scraper: the right area page passes");
+        Check(!JobAggregator.Infrastructure.Scraping.ViecLam24hScraper.PageMatchesLocation(page, "-d999.html"), "Scraper: another area page is flagged");
+        Check(!JobAggregator.Infrastructure.Scraping.ViecLam24hScraper.PageMatchesLocation("<head></head>", "-d237.html"), "Scraper: a page without canonical is flagged");
+        Check(JobAggregator.Application.Scraping.GroupProvinceInference.Infer("Việc làm Vĩnh Long") == "Vĩnh Long",
             "Catalog: the longer group alias wins (Vĩnh Long is not Nghệ An)");
-        Check(JobAggregator.BusinessLogic.Services.Scraping.GroupProvinceInference.Infer("Việc làm Vinh Nghệ An") == "Nghệ An", "Catalog: Vinh still means Nghệ An");
+        Check(JobAggregator.Application.Scraping.GroupProvinceInference.Infer("Việc làm Vinh Nghệ An") == "Nghệ An", "Catalog: Vinh still means Nghệ An");
     }
 
     static void Translation()
@@ -182,13 +182,13 @@ static class ProfileFilterChecks
         var skillSql = db.JobPosts.Where(SkillPhrases.Predicate(["excel", "giao tiếp"])).ToQueryString();
         Check(skillSql.Contains("Requirements") && skillSql.Contains("Roles"), "Translation: the skill filter becomes SQL");
         // "All sources" keyword rule: each platform uses its own keyword match.
-        System.Linq.Expressions.Expression<Func<JobPost, bool>> isFacebook = j => j.Platform.ToLower() == "facebook";
+        System.Linq.Expressions.Expression<Func<JobPost, bool>> isFacebook = j => j.Platform == "facebook";
         System.Linq.Expressions.Expression<Func<JobPost, bool>> other = j => j.Title.ToLower().Contains("sale");
         var perPlatform = PredicateBuilder.AnyOf<JobPost>([
-            PredicateBuilder.AllOf(isFacebook, JobAggregator.DataAccess.Repositories.FacebookJobKeyword.Build("sale")),
-            PredicateBuilder.AllOf(j => j.Platform.ToLower() != "facebook", other)]);
+            PredicateBuilder.AllOf(isFacebook, JobAggregator.Application.Catalog.Search.FacebookJobKeyword.Build("sale")),
+            PredicateBuilder.AllOf(j => j.Platform != "facebook", other)]);
         var perPlatformSql = db.JobPosts.Where(perPlatform).ToQueryString();
-        var provinceSql = JobAggregator.DataAccess.Repositories.JobSearchQuery.Apply(db.JobPosts, "", "Kiên Giang", "", null, null).ToQueryString();
+        var provinceSql = JobAggregator.Application.Catalog.Search.JobSearchQuery.Apply(db.JobPosts, "", "Kiên Giang", "", null, null).ToQueryString();
         Check(provinceSql.Contains("ExactAddress"), "Translation: the province text match becomes SQL");
         Check(perPlatformSql.Contains("facebook") && perPlatformSql.Contains("OR"), "Translation: all-sources keyword rule becomes SQL");
     }

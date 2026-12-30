@@ -21,7 +21,6 @@ import {
   JobUserStatusFilter,
 } from '../models/job.model';
 
-/** Experience/seniority filters, only present when non-empty. */
 /** The optional filters a stored-job search can carry. A key is sent only when it has a value. */
 function levelFields(criteria: SearchCriteriaDto): {
   experienceLevels?: string[];
@@ -33,22 +32,22 @@ function levelFields(criteria: SearchCriteriaDto): {
   salaryMaxVnd?: number;
   salaryPeriod?: string;
 } {
-  const hasSalary = criteria.SalaryMinVnd !== undefined || criteria.SalaryMaxVnd !== undefined;
+  const hasSalary = criteria.salaryMinVnd !== undefined || criteria.salaryMaxVnd !== undefined;
   return {
-    ...(criteria.ExperienceLevels?.length ? { experienceLevels: criteria.ExperienceLevels } : {}),
-    ...(criteria.SeniorityLevels?.length ? { seniorityLevels: criteria.SeniorityLevels } : {}),
-    ...(criteria.Occupations?.length ? { occupations: criteria.Occupations } : {}),
-    ...(criteria.Skills?.length ? { skills: criteria.Skills } : {}),
-    ...(criteria.Shifts?.length ? { shifts: criteria.Shifts } : {}),
-    ...(criteria.SalaryMinVnd !== undefined ? { salaryMinVnd: criteria.SalaryMinVnd } : {}),
-    ...(criteria.SalaryMaxVnd !== undefined ? { salaryMaxVnd: criteria.SalaryMaxVnd } : {}),
-    ...(hasSalary && criteria.SalaryPeriod ? { salaryPeriod: criteria.SalaryPeriod } : {}),
+    ...(criteria.experienceLevels?.length ? { experienceLevels: criteria.experienceLevels } : {}),
+    ...(criteria.seniorityLevels?.length ? { seniorityLevels: criteria.seniorityLevels } : {}),
+    ...(criteria.occupations?.length ? { occupations: criteria.occupations } : {}),
+    ...(criteria.skills?.length ? { skills: criteria.skills } : {}),
+    ...(criteria.shifts?.length ? { shifts: criteria.shifts } : {}),
+    ...(criteria.salaryMinVnd !== undefined ? { salaryMinVnd: criteria.salaryMinVnd } : {}),
+    ...(criteria.salaryMaxVnd !== undefined ? { salaryMaxVnd: criteria.salaryMaxVnd } : {}),
+    ...(hasSalary && criteria.salaryPeriod ? { salaryPeriod: criteria.salaryPeriod } : {}),
   };
 }
 
 /** The stored-job status filter, only present when non-empty. Never sent with a scrape. */
 function statusFields(criteria: SearchCriteriaDto): { userStatuses?: JobUserStatusFilter[] } {
-  return criteria.UserStatuses?.length ? { userStatuses: criteria.UserStatuses } : {};
+  return criteria.userStatuses?.length ? { userStatuses: criteria.userStatuses } : {};
 }
 
 @Injectable({
@@ -130,33 +129,33 @@ export class JobService {
   // --- Unified / Legacy Endpoints (Tự động điều phối theo Source hoặc dùng legacy) ---
   searchJobs(criteria: SearchCriteriaDto): Observable<JobSearchResponse> {
     // Several sources (the "Tất cả" tab) only work on the shared route, which reads them together.
-    const source = criteria.Sources?.length === 1 ? criteria.Sources[0].toLowerCase() : undefined;
+    const source = criteria.sources?.length === 1 ? criteria.sources[0].toLowerCase() : undefined;
     if (source === 'vieclam24h') {
       return this.searchVieclam24h({
-        keyword: criteria.Keyword,
-        location: criteria.Location,
-        jobType: criteria.JobType,
-        page: criteria.Page,
-        pageSize: criteria.PageSize,
-        occupation: criteria.Occupation,
-        includeExpired: criteria.IncludeExpired,
+        keyword: criteria.keyword,
+        location: criteria.location,
+        jobType: criteria.jobType,
+        page: criteria.page,
+        pageSize: criteria.pageSize,
+        occupation: criteria.occupation,
+        includeExpired: criteria.includeExpired,
         ...levelFields(criteria),
         ...statusFields(criteria),
       });
     }
     if (source === 'facebook') {
       // No group picked = every group, which only the shared search route reads.
-      if (!criteria.FacebookGroupId) {
+      if (!criteria.facebookGroupId) {
         return this.http.post<JobSearchResponse>(`${this.apiUrl}/search`, criteria);
       }
       return this.searchFacebook({
-        facebookGroupId: criteria.FacebookGroupId,
-        keyword: criteria.Keyword,
-        location: criteria.Location,
-        page: criteria.Page,
-        pageSize: criteria.PageSize,
-        occupation: criteria.Occupation,
-        includeExpired: criteria.IncludeExpired,
+        facebookGroupId: criteria.facebookGroupId,
+        keyword: criteria.keyword,
+        location: criteria.location,
+        page: criteria.page,
+        pageSize: criteria.pageSize,
+        occupation: criteria.occupation,
+        includeExpired: criteria.includeExpired,
         ...levelFields(criteria),
         ...statusFields(criteria),
       });
@@ -176,15 +175,15 @@ export class JobService {
   }
 
   scrapeJobs(criteria: SearchCriteriaDto, key: string): Observable<JobSearchResponse> {
-    const source = criteria.Sources?.[0]?.toLowerCase();
+    const source = criteria.sources?.[0]?.toLowerCase();
     if (source === 'vieclam24h') {
       return this.scrapeVieclam24h(
         {
-          keyword: criteria.Keyword,
-          province: criteria.Province,
-          district: criteria.District,
-          jobType: criteria.JobType,
-          maxJobs: criteria.MaxJobs,
+          keyword: criteria.keyword,
+          province: criteria.province,
+          district: criteria.district,
+          jobType: criteria.jobType,
+          maxJobs: criteria.maxJobs,
           ...levelFields(criteria),
         },
         key,
@@ -193,15 +192,15 @@ export class JobService {
     if (source === 'facebook') {
       return this.scrapeFacebook(
         {
-          facebookGroupId: criteria.FacebookGroupId || undefined,
-          facebookGroupUrl: criteria.FacebookGroupUrl,
-          facebookSearchKeyword: criteria.FacebookSearchKeyword,
-          maxJobs: criteria.MaxJobs,
-          ...(criteria.FacebookViewOption
-            ? { facebookViewOption: criteria.FacebookViewOption }
+          facebookGroupId: criteria.facebookGroupId || undefined,
+          facebookGroupUrl: criteria.facebookGroupUrl,
+          facebookSearchKeyword: criteria.facebookSearchKeyword,
+          maxJobs: criteria.maxJobs,
+          ...(criteria.facebookViewOption
+            ? { facebookViewOption: criteria.facebookViewOption }
             : {}),
-          ...(criteria.FacebookFreshnessDays != null
-            ? { facebookFreshnessDays: criteria.FacebookFreshnessDays }
+          ...(criteria.facebookFreshnessDays != null
+            ? { facebookFreshnessDays: criteria.facebookFreshnessDays }
             : {}),
           ...levelFields(criteria),
         },

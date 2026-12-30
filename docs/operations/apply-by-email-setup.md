@@ -34,9 +34,9 @@ Yêu cầu nghiệp vụ: [SPEC, mục APPLY](../SPEC.md). Tài liệu này là 
 
 - Đặt `Gmail:ClientId`, `Gmail:ClientSecret`, `Gmail:RedirectUri` bằng user-secrets của `JobAggregator.Presentation`, không ghi vào `appsettings*.json`:
   ```powershell
-  dotnet user-secrets set "Gmail:ClientId" "<id>" --project JobAggregator.Presentation
-  dotnet user-secrets set "Gmail:ClientSecret" "<secret>" --project JobAggregator.Presentation
-  dotnet user-secrets set "Gmail:RedirectUri" "http://localhost:<cổng>/api/account/gmail/callback" --project JobAggregator.Presentation
+  dotnet user-secrets set "Gmail:ClientId" "<id>" --project src/JobAggregator.Presentation
+  dotnet user-secrets set "Gmail:ClientSecret" "<secret>" --project src/JobAggregator.Presentation
+  dotnet user-secrets set "Gmail:RedirectUri" "http://localhost:<cổng>/api/account/gmail/callback" --project src/JobAggregator.Presentation
   ```
 - Không có `GMAIL_TOKEN_KMS_KEY_ID` thì môi trường Development dùng ASP.NET Data Protection (khóa trong hồ sơ người dùng Windows). Token mã hóa kiểu này không dùng được trên Lambda.
 - CV: khi `CV_BUCKET` trống ở Development, CV được lưu ra ổ đĩa (`<thư mục chạy backend>/temp-storage/cvs/`), giống dữ liệu cào khi không có S3. URL tải lên trỏ về `PUT /api/account/cv/local-upload` của chính API (chỉ có ở chế độ này). Muốn thử với S3 thật thì đặt `CV_BUCKET`, thông tin AWS của máy và CORS `PUT` cho `http://localhost:4200` trên bucket. Trên AWS luôn dùng S3 (`CvBucket`).

@@ -1,11 +1,10 @@
 using Amazon;
 using Amazon.Runtime;
 using Amazon.SQS;
-using JobAggregator.BusinessLogic.Services;
-using JobAggregator.BusinessLogic.Services.Scraping;
-using JobAggregator.DataAccess;
-using JobAggregator.DataAccess.Data;
-using JobAggregator.DataAccess.Entities;
+using JobAggregator.Application.Scraping;
+using JobAggregator.Application.Scraping.Processing;
+using JobAggregator.Infrastructure.Persistence;
+using JobAggregator.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
@@ -64,25 +63,25 @@ static class OperationsChecks
             CreatedAt = now.AddMinutes(-startedMinutesAgo - 1), StartedAt = now.AddMinutes(-startedMinutesAgo)
         };
         var a = Guid.NewGuid().ToString(); var b = Guid.NewGuid().ToString();
-        var stuckA = Run(a, ScrapeRunStatus.Scraping, JobCatalogService.StaleRunMinutes + 5);
-        var stuckB = Run(b, ScrapeRunStatus.Processing, JobCatalogService.StaleRunMinutes + 1);
-        var recent = Run(b, ScrapeRunStatus.Processing, JobCatalogService.StaleRunMinutes - 1);
+        var stuckA = Run(a, ScrapeRunStatus.Scraping, ScrapeRunService.StaleRunMinutes + 5);
+        var stuckB = Run(b, ScrapeRunStatus.Processing, ScrapeRunService.StaleRunMinutes + 1);
+        var recent = Run(b, ScrapeRunStatus.Processing, ScrapeRunService.StaleRunMinutes - 1);
         var done = Run(a, ScrapeRunStatus.Complete, 600);
         db.ScrapeRuns.AddRange(stuckA, stuckB, recent, done);
         await db.SaveChangesAsync();
         using var sqs = new AmazonSQSClient(new AnonymousAWSCredentials(), RegionEndpoint.APSoutheast1);
-        var catalog = new JobCatalogService(db, sqs, serviceProvider: null);
-        var closed = await catalog.CloseStaleRunsAsync(null, now);
+        var runService = CatalogServices.Runs(db, sqs);
+        var closed = await runService.CloseStaleRunsAsync(null, now);
         foreach (var run in new[] { stuckA, stuckB, recent, done }) await db.Entry(run).ReloadAsync();
         Check(closed >= 2 && stuckA.Status == ScrapeRunStatus.Failed && stuckB.Status == ScrapeRunStatus.Failed &&
               stuckA.CompletedAt is not null, "The sweep fails stuck runs of every owner");
         Check(recent.Status == ScrapeRunStatus.Processing && done.Status == ScrapeRunStatus.Complete,
             "Recent and finished runs are untouched");
-        var again = Run(a, ScrapeRunStatus.Pending, JobCatalogService.StaleRunMinutes + 3);
-        var otherOwner = Run(b, ScrapeRunStatus.Pending, JobCatalogService.StaleRunMinutes + 3);
+        var again = Run(a, ScrapeRunStatus.Pending, ScrapeRunService.StaleRunMinutes + 3);
+        var otherOwner = Run(b, ScrapeRunStatus.Pending, ScrapeRunService.StaleRunMinutes + 3);
         db.ScrapeRuns.AddRange(again, otherOwner);
         await db.SaveChangesAsync();
-        await catalog.CloseStaleRunsAsync(a, now);
+        await runService.CloseStaleRunsAsync(a, now);
         await db.Entry(again).ReloadAsync(); await db.Entry(otherOwner).ReloadAsync();
         Check(again.Status == ScrapeRunStatus.Failed && otherOwner.Status == ScrapeRunStatus.Pending,
             "An owner filter closes only that owner's stuck runs");

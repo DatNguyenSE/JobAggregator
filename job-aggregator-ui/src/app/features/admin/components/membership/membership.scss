@@ -154,6 +154,29 @@ label {
   font-weight: 600;
 }
 
+/* A checkbox with its explanation beside it, instead of the label above the field. */
+.check {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 10px;
+
+  input {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    margin: 2px 0 0;
+    accent-color: var(--primary-color);
+  }
+
+  small {
+    display: block;
+    margin-top: 2px;
+    color: var(--text-muted);
+    font-size: 0.8rem;
+    font-weight: 400;
+    text-wrap: pretty;
+  }
+}
 .actions {
   display: flex;
   gap: 8px;

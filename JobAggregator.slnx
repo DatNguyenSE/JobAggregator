@@ -1,7 +1,10 @@
 <Solution>
-  <Project Path="JobAggregator.BusinessLogic/JobAggregator.BusinessLogic.csproj" />
-  <Project Path="JobAggregator.DataAccess/JobAggregator.DataAccess.csproj" />
-  <Project Path="JobAggregator.Presentation/JobAggregator.Presentation.csproj" />
+  <Folder Name="/src/">
+    <Project Path="src/JobAggregator.Application/JobAggregator.Application.csproj" />
+    <Project Path="src/JobAggregator.Domain/JobAggregator.Domain.csproj" />
+    <Project Path="src/JobAggregator.Infrastructure/JobAggregator.Infrastructure.csproj" />
+    <Project Path="src/JobAggregator.Presentation/JobAggregator.Presentation.csproj" />
+  </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/JobAggregator.UnitTests/JobAggregator.UnitTests.csproj" />
   </Folder>

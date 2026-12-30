@@ -7,11 +7,11 @@ import { AppError } from '../../../core/errors/app-error';
 describe('Workspace run orchestration', () => {
   let facade: JobWorkspaceFacade, api: jasmine.SpyObj<JobService>;
   const input: SearchCriteriaDto = {
-    Keyword: 'sale',
-    Location: '',
-    JobType: '',
-    Sources: ['facebook'],
-    MaxJobs: 10,
+    keyword: 'sale',
+    location: '',
+    jobType: '',
+    sources: ['facebook'],
+    maxJobs: 10,
   };
   const result: JobSearchResponse = {
     requestId: 'r',

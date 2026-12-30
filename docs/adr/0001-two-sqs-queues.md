@@ -18,5 +18,5 @@ Giữ hai queue. Visibility timeout bằng 6 lần timeout của Lambda nhận (
 
 ## Hệ quả
 - Data Fetcher chạy ngoài VPC, không cần NAT cho lưu lượng Apify và ảnh.
-- Xử lý lại và xử lý tiếp khi hết thời gian ([ScrapeContinuation](../../JobAggregator.BusinessLogic/Services/Scraping/ScrapeContinuation.cs)) chỉ gửi vào `AIProcessingQueue`, đọc lại dữ liệu gốc trong S3.
+- Xử lý lại và xử lý tiếp khi hết thời gian ([ScrapeContinuation](../../src/JobAggregator.Application/Scraping/Processing/ScrapeContinuation.cs)) chỉ gửi vào `AIProcessingQueue`, đọc lại dữ liệu gốc trong S3.
 - Hai DLQ có alarm riêng nên biết lỗi nằm ở bước nào. SQS gần như miễn phí ở quy mô này.

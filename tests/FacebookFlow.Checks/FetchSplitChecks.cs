@@ -1,21 +1,24 @@
+using JobAggregator.Infrastructure;
 using System.Collections.Concurrent;
 using System.Text.Json;
 using Amazon;
 using Amazon.Runtime;
 using Amazon.SQS;
 using Amazon.SQS.Model;
-using JobAggregator.BusinessLogic;
-using JobAggregator.BusinessLogic.DTOs;
-using JobAggregator.BusinessLogic.Services;
-using JobAggregator.BusinessLogic.Services.Interfaces;
-using JobAggregator.BusinessLogic.Services.Scrapers;
-using JobAggregator.BusinessLogic.Services.Scraping;
-using JobAggregator.DataAccess.Data;
-using JobAggregator.DataAccess.Entities;
-using JobAggregator.DataAccess.Repositories;
+using JobAggregator.Application;
+using JobAggregator.Application.DTOs;
+using JobAggregator.Application.Scraping;
+using JobAggregator.Application.Scraping.Fetching;
+using JobAggregator.Application.Scraping.Processing;
+using JobAggregator.Infrastructure.Persistence;
+using JobAggregator.Domain.Entities;
+using JobAggregator.Infrastructure.Persistence.Repositories;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using JobAggregator.Application.Abstractions;
+using JobAggregator.Infrastructure.Scraping;
+using JobAggregator.Infrastructure.Messaging;
 
 /// <summary>
 /// The fetch step runs without the database: the scraping queue message carries the run's platform and criteria, and the
@@ -60,7 +63,7 @@ static class FetchSplitChecks
         var storage = new MemoryStorage();
         var sqs = new FakeSqs();
         var fetcher = new FakeFetcher("vieclam24h") { Result = "[{\"Title\":\"x\"}]" };
-        var service = new ScrapeFetchService(storage, sqs, [fetcher, new FakeFetcher("facebook")]);
+        var service = new ScrapeFetchService(storage, new SqsMessageQueue(sqs), [fetcher, new FakeFetcher("facebook")]);
         const string criteria = "{\"Keyword\":\"ke toan\",\"MaxJobs\":3}";
 
         Check(await service.TryProcessAsync(Message(runId, "vieclam24h", criteria)), "A message with platform and criteria is handled without the database");
@@ -86,7 +89,7 @@ static class FetchSplitChecks
 
         var facebookFailure = new FakeFetcher("facebook") { Failure = new FacebookSearchException("run1", "no_items") };
         sqs.Sent.Clear();
-        Check(await new ScrapeFetchService(storage, sqs, [facebookFailure]).TryProcessAsync(Message(runId, "facebook", "{}")),
+        Check(await new ScrapeFetchService(storage, new SqsMessageQueue(sqs), [facebookFailure]).TryProcessAsync(Message(runId, "facebook", "{}")),
             "A failed fetch is still handled");
         using (var failed = JsonDocument.Parse(sqs.Sent.Single().Body))
         {
@@ -97,7 +100,7 @@ static class FetchSplitChecks
         }
 
         sqs.Sent.Clear();
-        await new ScrapeFetchService(storage, sqs, [new FakeFetcher("vieclam24h") { Failure = new HttpRequestException("boom") }])
+        await new ScrapeFetchService(storage, new SqsMessageQueue(sqs), [new FakeFetcher("vieclam24h") { Failure = new HttpRequestException("boom") }])
             .TryProcessAsync(Message(runId, "vieclam24h", criteria));
         using (var generic = JsonDocument.Parse(sqs.Sent.Single().Body))
             Check(generic.RootElement.GetProperty("Errors")[0].GetString() == "Không thể lấy dữ liệu từ vieclam24h. Vui lòng thử lại sau.",
@@ -105,16 +108,16 @@ static class FetchSplitChecks
 
         sqs.Sent.Clear();
         var brokenStorage = new MemoryStorage { FailUpload = true };
-        await new ScrapeFetchService(brokenStorage, sqs, [new FakeFetcher("vieclam24h") { Result = "[]" }])
+        await new ScrapeFetchService(brokenStorage, new SqsMessageQueue(sqs), [new FakeFetcher("vieclam24h") { Result = "[]" }])
             .TryProcessAsync(Message(runId, "vieclam24h", criteria));
         Check(sqs.Sent.Count == 1 && sqs.Sent[0].Body.Contains("Errors") && !sqs.Sent[0].Body.Contains("raw-jobs"),
             "If the raw data cannot be stored the run is reported as failed");
 
-        Check(await Throws<InvalidOperationException>(() => new ScrapeFetchService(storage, sqs, [fetcher]).TryProcessAsync(Message(runId, "unknown", "{}"))),
+        Check(await Throws<InvalidOperationException>(() => new ScrapeFetchService(storage, new SqsMessageQueue(sqs), [fetcher]).TryProcessAsync(Message(runId, "unknown", "{}"))),
             "An unknown platform throws so the queue retries and finally dead-letters the message");
 
         var failingSqs = new FakeSqs { Fail = true };
-        Check(await Throws<InvalidOperationException>(() => new ScrapeFetchService(storage, failingSqs, [fetcher]).TryProcessAsync(Message(runId, "vieclam24h", criteria))),
+        Check(await Throws<InvalidOperationException>(() => new ScrapeFetchService(storage, new SqsMessageQueue(failingSqs), [fetcher]).TryProcessAsync(Message(runId, "vieclam24h", criteria))),
             "If the result cannot be queued the error propagates so the message is retried");
 
         Environment.SetEnvironmentVariable("AI_PROCESSING_QUEUE_URL", null);
@@ -137,7 +140,8 @@ static class FetchSplitChecks
         string? providerRun = null;
         var raw = await new FacebookFetcher(configuration, storage, apify, images).FetchAsync(new ScrapeRun
         {
-            Id = runId, Platform = "facebook", CriteriaJson = JsonSerializer.Serialize(new FacebookScrapeInput { ReadCap = 3 }),
+            Id = runId, Platform = "facebook",
+            CriteriaJson = JsonSerializer.Serialize(new FacebookScrapeInput { FacebookGroupUrl = Samples.GroupUrl, ReadCap = 3 }),
         }, id => { providerRun = id; return Task.CompletedTask; });
         var batch = JsonSerializer.Deserialize<FacebookPostBatch>(raw)!;
         Check(batch.Posts.Count == 1 && batch.Posts[0].ExternalId.Length > 0, "The Facebook fetcher reads the group from the run's criteria alone");
@@ -157,8 +161,8 @@ static class FetchSplitChecks
         {
             Environment.SetEnvironmentVariable("SCRAPING_QUEUE_URL", "https://example.invalid/scraping-queue");
             var sqs = new FakeSqs();
-            var catalog = new JobCatalogService(db, sqs, serviceProvider: null);
-            var started = await catalog.StartAsync(new SearchCriteriaDto { Sources = ["vieclam24h"], Keyword = "kế toán", MaxJobs = 3 },
+            var runService = CatalogServices.Runs(db, sqs);
+            var started = await runService.StartAsync(new SearchCriteriaDto { Sources = ["vieclam24h"], Keyword = "kế toán", MaxJobs = 3 },
                 Guid.NewGuid().ToString(), owner, true);
             runs.Add(started.RequestId!.Value);
             var run = await db.ScrapeRuns.AsNoTracking().SingleAsync(r => r.Id == started.RequestId);
@@ -173,7 +177,7 @@ static class FetchSplitChecks
 
             await db.ScrapeRuns.Where(r => r.Id == run.Id).ExecuteUpdateAsync(u => u.SetProperty(r => r.Status, ScrapeRunStatus.Complete));
             sqs.Sent.Clear();
-            var facebook = await catalog.StartAsync(new SearchCriteriaDto { Sources = ["facebook"], FacebookGroupUrl = "https://www.facebook.com/groups/fetch-split-" + Guid.NewGuid().ToString("N") + "/",
+            var facebook = await runService.StartAsync(new SearchCriteriaDto { Sources = ["facebook"], FacebookGroupUrl = "https://www.facebook.com/groups/fetch-split-" + Guid.NewGuid().ToString("N") + "/",
                     FacebookViewOption = "TOP_POSTS", MaxJobs = 4 }, Guid.NewGuid().ToString(), owner, true);
             runs.Add(facebook.RequestId!.Value);
             var facebookRun = await db.ScrapeRuns.AsNoTracking().SingleAsync(r => r.Id == facebook.RequestId);
@@ -188,7 +192,7 @@ static class FetchSplitChecks
             Environment.SetEnvironmentVariable("SCRAPING_QUEUE_URL", null);
             var local = new RecordingFetcher();
             var provider = new ServiceCollection().AddSingleton<IDataFetcherService>(local).BuildServiceProvider();
-            var localStart = await new JobCatalogService(db, sqs, provider).StartAsync(
+            var localStart = await CatalogServices.Runs(db, sqs, provider).StartAsync(
                 new SearchCriteriaDto { Sources = ["vieclam24h"], Keyword = "kế toán", MaxJobs = 2 }, Guid.NewGuid().ToString(), owner, true);
             runs.Add(localStart.RequestId!.Value);
             for (var wait = 0; wait < 40 && local.Bodies.IsEmpty; wait++) await Task.Delay(50);
@@ -221,31 +225,31 @@ static class FetchSplitChecks
                 Id = Guid.NewGuid(), OwnerId = owner, Platform = "vieclam24h", CriteriaJson = "{}", RequestedLimit = 1,
                 CreatedAt = created, StartedAt = started, Status = status,
             };
-            var scraping = Old(ScrapeRunStatus.Scraping, now.AddMinutes(-40), now.AddMinutes(-(JobCatalogService.StaleRunMinutes + 1)));
-            var pending = Old(ScrapeRunStatus.Pending, now.AddMinutes(-(JobCatalogService.StaleRunMinutes + 5)), null);
+            var scraping = Old(ScrapeRunStatus.Scraping, now.AddMinutes(-40), now.AddMinutes(-(ScrapeRunService.StaleRunMinutes + 1)));
+            var pending = Old(ScrapeRunStatus.Pending, now.AddMinutes(-(ScrapeRunService.StaleRunMinutes + 5)), null);
             var other = "stale-other-" + Guid.NewGuid();
             var strangers = Old(ScrapeRunStatus.Processing, now.AddMinutes(-90), now.AddMinutes(-80));
             strangers.OwnerId = other;
             db.ScrapeRuns.AddRange(scraping, pending, strangers);
             await db.SaveChangesAsync();
-            var catalog = new JobCatalogService(db, new FakeSqs(), serviceProvider: null);
+            var runService = CatalogServices.Runs(db, new FakeSqs());
             var criteria = new SearchCriteriaDto { Sources = ["vieclam24h"], Keyword = "kế toán", MaxJobs = 1 };
 
-            var started = await catalog.StartAsync(criteria, Guid.NewGuid().ToString(), owner, true);
+            var started = await runService.StartAsync(criteria, Guid.NewGuid().ToString(), owner, true);
             var expired = await db.ScrapeRuns.AsNoTracking().Where(r => r.Id == scraping.Id || r.Id == pending.Id).ToListAsync();
             Check(expired.All(r => r.Status == ScrapeRunStatus.Failed && r.CompletedAt is not null && r.Message!.Contains("hết thời gian")),
-                $"Starting a run closes this account's runs older than {JobCatalogService.StaleRunMinutes} minutes (a pending run counts from its creation)");
+                $"Starting a run closes this account's runs older than {ScrapeRunService.StaleRunMinutes} minutes (a pending run counts from its creation)");
             // One shared sweep that every new run moves an hour later: starting a run closes every account's stuck runs.
             Check((await db.ScrapeRuns.AsNoTracking().SingleAsync(r => r.Id == strangers.Id)).Status == ScrapeRunStatus.Failed,
                 "Another account's stuck run is closed too");
 
             await db.ScrapeRuns.Where(r => r.Id == started.RequestId).ExecuteUpdateAsync(u => u.SetProperty(r => r.Status, ScrapeRunStatus.Complete));
-            var fresh = Old(ScrapeRunStatus.Processing, now.AddMinutes(-30), now.AddMinutes(-(JobCatalogService.StaleRunMinutes - 1)));
+            var fresh = Old(ScrapeRunStatus.Processing, now.AddMinutes(-30), now.AddMinutes(-(ScrapeRunService.StaleRunMinutes - 1)));
             db.ScrapeRuns.Add(fresh);
             await db.SaveChangesAsync();
-            Check(await Throws<InvalidOperationException>(() => catalog.StartAsync(criteria, Guid.NewGuid().ToString(), owner, true)) &&
+            Check(await Throws<InvalidOperationException>(() => runService.StartAsync(criteria, Guid.NewGuid().ToString(), owner, true)) &&
                   (await db.ScrapeRuns.AsNoTracking().SingleAsync(r => r.Id == fresh.Id)).Status == ScrapeRunStatus.Processing,
-                $"A run started {JobCatalogService.StaleRunMinutes - 1} minutes ago still blocks a new one and is not touched");
+                $"A run started {ScrapeRunService.StaleRunMinutes - 1} minutes ago still blocks a new one and is not touched");
         }
         finally
         {
@@ -258,10 +262,9 @@ static class FetchSplitChecks
     {
         var registrations = new ServiceCollection();
         registrations.AddSingleton<IConfiguration>(new ConfigurationBuilder().Build());
-        registrations.AddDbContext<AppDbContext>(builder => builder.UseNpgsql(Connection));
-        registrations.AddScoped<IJobRepository, JobRepository>();
-        registrations.AddBusinessLogic();
-        registrations.AddSingleton<IS3StorageService>(new EmptyBatchStorage());
+        registrations.AddApplication();
+        registrations.AddInfrastructure(new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["DB_CONNECTION_STRING"] = Connection }).Build());
+        registrations.AddSingleton<IRawDataStorage>(new EmptyBatchStorage());
         await using var provider = registrations.BuildServiceProvider();
         var owner = "fetch-split-" + Guid.NewGuid();
         var ids = new List<Guid>();
@@ -287,7 +290,7 @@ static class FetchSplitChecks
         async Task Process(string body)
         {
             await using var scope = provider.CreateAsyncScope();
-            await scope.ServiceProvider.GetRequiredService<ScrapeProcessingService>().ProcessAsync(body);
+            await scope.ServiceProvider.GetRequiredService<IScrapeProcessingService>().ProcessAsync(body);
         }
 
         try
@@ -341,7 +344,7 @@ static class FetchSplitChecks
         public Task ProcessScrapingRequestAsync(string rawMessageBody) { Bodies.Add(rawMessageBody); return Task.CompletedTask; }
     }
 
-    sealed class MemoryStorage : IS3StorageService
+    sealed class MemoryStorage : IRawDataStorage
     {
         public readonly ConcurrentDictionary<string, string> Json = new();
         public readonly ConcurrentDictionary<string, byte[]> Images = new();
@@ -354,7 +357,6 @@ static class FetchSplitChecks
             return Task.FromResult(key);
         }
         public Task<string> DownloadJsonAsync(string key) => Task.FromResult(Json[key]);
-        public Task<string> UploadRawDataAsync(string keyword, string rawText, string? imageUrl) => throw new NotSupportedException();
         public Task<string> UploadImageAsync(Guid runId, byte[] jpeg)
         {
             var key = $"raw-images/{runId:N}/{Guid.NewGuid():N}.jpg";
@@ -364,11 +366,10 @@ static class FetchSplitChecks
         public Task<byte[]> DownloadImageAsync(string key) => Task.FromResult(Images[key]);
     }
 
-    sealed class EmptyBatchStorage : IS3StorageService
+    sealed class EmptyBatchStorage : IRawDataStorage
     {
         public Task<string> UploadJsonAsync(string json) => throw new NotSupportedException();
         public Task<string> DownloadJsonAsync(string key) => Task.FromResult("[]");
-        public Task<string> UploadRawDataAsync(string keyword, string rawText, string? imageUrl) => throw new NotSupportedException();
     }
 
     sealed class FakeSqs() : AmazonSQSClient(new AnonymousAWSCredentials(), RegionEndpoint.APSoutheast1)

@@ -7,6 +7,11 @@ export interface AppUser {
     facebookGroupLimit: number;
     postsPerRun: number;
     groupsUsed: number;
+    /** Jobs a day over all runs of one source, and how many today's runs already asked for. */
+    facebookJobsPerDay: number;
+    facebookJobsUsed: number;
+    vieclam24hJobsPerDay: number;
+    vieclam24hJobsUsed: number;
     resetsAt: string;
     period: string;
     resetTimeZone: string;

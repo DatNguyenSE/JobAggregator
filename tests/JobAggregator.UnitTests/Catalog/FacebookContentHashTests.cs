@@ -1,5 +1,5 @@
-using JobAggregator.BusinessLogic.DTOs;
-using JobAggregator.BusinessLogic.Services;
+using JobAggregator.Application.DTOs;
+using JobAggregator.Application.Scraping.Processing;
 
 namespace JobAggregator.UnitTests.Catalog;
 

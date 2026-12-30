@@ -1,4 +1,4 @@
-// Generated from JobAggregator.DataAccess/Locations/locations.json by `npm run gen:locations`. Do not edit.
+// Generated from src/JobAggregator.Application/Locations/locations.json by `npm run gen:locations`. Do not edit.
 export const LOCATIONS = [
   {
     province: 'Hà Nội',

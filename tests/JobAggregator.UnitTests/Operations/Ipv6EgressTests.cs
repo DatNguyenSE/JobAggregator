@@ -1,6 +1,6 @@
 using System.Net;
 using Amazon.SQS;
-using JobAggregator.BusinessLogic.Networking;
+using JobAggregator.Infrastructure.Networking;
 namespace JobAggregator.UnitTests.Operations;
 /// <summary>The VPC functions leave over IPv6 only, so they must try a host's IPv6 addresses first.</summary>
 public class Ipv6EgressTests

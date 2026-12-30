@@ -141,39 +141,43 @@ export interface OccupationCount {
   count: number;
 }
 
-// Legacy / Internal shared DTO
+/**
+ * The criteria of a stored-job search or a scrape, for every source. The routes that read several sources at once
+ * (POST /jobs/search and POST /jobs/scrape) take it as it is; for a single source JobService sends that source's
+ * own, smaller request.
+ */
 export interface SearchCriteriaDto {
-  FacebookGroupId?: string;
-  Page?: number;
-  PageSize?: number;
+  facebookGroupId?: string;
+  page?: number;
+  pageSize?: number;
   // Shared
-  Keyword: string;
-  Location: string;
-  JobType: string;
-  Sources: string[];
-  MaxJobs: number;
+  keyword: string;
+  location: string;
+  jobType: string;
+  sources: string[];
+  maxJobs: number;
   // Vieclam24h
-  Province?: string;
-  District?: string;
+  province?: string;
+  district?: string;
   // Facebook Groups scraper (apify/facebook-groups-scraper)
-  FacebookGroupUrl?: string;
-  FacebookSearchKeyword?: string;
-  FacebookViewOption?: string;
-  FacebookFreshnessDays?: number;
-  ExperienceLevels?: string[];
-  SeniorityLevels?: string[];
+  facebookGroupUrl?: string;
+  facebookSearchKeyword?: string;
+  facebookViewOption?: string;
+  facebookFreshnessDays?: number;
+  experienceLevels?: string[];
+  seniorityLevels?: string[];
   // Stored-job search only
-  Occupation?: string;
-  IncludeExpired?: boolean;
+  occupation?: string;
+  includeExpired?: boolean;
   // Profile filter ("Lọc theo hồ sơ"), stored-job search only
-  Occupations?: string[];
-  Skills?: string[];
-  Shifts?: string[];
-  SalaryMinVnd?: number;
-  SalaryMaxVnd?: number;
-  SalaryPeriod?: string;
+  occupations?: string[];
+  skills?: string[];
+  shifts?: string[];
+  salaryMinVnd?: number;
+  salaryMaxVnd?: number;
+  salaryPeriod?: string;
   /** Stored-job search only: keep jobs with these marks of the current user. Empty = every job. */
-  UserStatuses?: JobUserStatusFilter[];
+  userStatuses?: JobUserStatusFilter[];
 }
 
 export interface JobSearchResponse {

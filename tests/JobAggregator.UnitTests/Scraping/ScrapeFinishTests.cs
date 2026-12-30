@@ -1,5 +1,5 @@
-using JobAggregator.BusinessLogic.Services.Scraping;
-using JobAggregator.DataAccess.Entities;
+using JobAggregator.Application.Scraping;
+using JobAggregator.Domain.Entities;
 
 namespace JobAggregator.UnitTests.Scraping;
 

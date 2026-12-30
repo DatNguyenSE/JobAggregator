@@ -3,9 +3,7 @@ version: 2
 updates:
   - package-ecosystem: nuget
     directories:
-      - /JobAggregator.Presentation
-      - /JobAggregator.BusinessLogic
-      - /JobAggregator.DataAccess
+      - /src/*
       - /tests/*
     schedule:
       interval: weekly
@@ -16,7 +14,7 @@ updates:
       nuget-minor-and-patch:
         update-types: [minor, patch]
     ignore:
-      # Majors are planned work: .NET 8 -> 10 is plan task 1.11, and ImageSharp 3+ changes the license.
+      # Majors are planned work: a new .NET major is a migration, and ImageSharp 3.2+ needs a Six Labors license key to build.
       - dependency-name: '*'
         update-types: [version-update:semver-major]
 

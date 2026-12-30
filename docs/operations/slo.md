@@ -10,6 +10,10 @@ Ba chỉ số người dùng cảm nhận được, mỗi chỉ số có alarm h
 
 Ngân sách lỗi: 5% request được chậm hơn 1 giây và 1% lượt được kết thúc muộn. Khi một tháng vượt ngân sách, ưu tiên sửa độ ổn định trước khi thêm tính năng.
 
+Mỗi lượt kết thúc ghi một dòng log `Run <id> closed as <status>` có các trường `Status`, `StopReason` và `Platform`. Dòng này có trên CloudWatch, nên tỷ lệ lượt thành công đếm được bằng Logs Insights trên log group của AI Processor: `filter message like " closed as " | stats count_distinct(RunId) by Status`.
+
+Khi bật gửi trace và log sang Grafana ([ADR 0009](../adr/0009-observability-otlp.md)), hai chỉ số đầu xem được chi tiết hơn: độ trễ của từng route từ span của request, và kết quả của từng lượt từ span `scrape.process`. Alarm vẫn dựa vào CloudWatch, nên bảng trên đúng cả khi tắt phần này.
+
 ## Khôi phục dữ liệu
 | | Mục tiêu | Cơ chế |
 |---|---|---|

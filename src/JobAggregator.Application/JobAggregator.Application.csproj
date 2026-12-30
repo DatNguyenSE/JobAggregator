@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <EmbeddedResource Include="Locations\locations.json" LogicalName="JobAggregator.Application.Locations.locations.json" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\JobAggregator.Domain\JobAggregator.Domain.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Caching.Hybrid" Version="10.11.1" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Unit tests cover internal helpers (queue message, failure codes). -->
+    <InternalsVisibleTo Include="JobAggregator.UnitTests" />
+  </ItemGroup>
+
+</Project>

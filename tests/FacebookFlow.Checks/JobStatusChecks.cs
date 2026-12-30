@@ -1,11 +1,7 @@
-using Amazon;
-using Amazon.Runtime;
-using Amazon.SQS;
-using Amazon.SQS.Model;
-using JobAggregator.BusinessLogic.DTOs;
-using JobAggregator.BusinessLogic.Services;
-using JobAggregator.DataAccess.Data;
-using JobAggregator.DataAccess.Entities;
+using JobAggregator.Application.DTOs;
+using JobAggregator.Application.Catalog;
+using JobAggregator.Infrastructure.Persistence;
+using JobAggregator.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 
 /// <summary>Per-account "applied"/"rejected" marks and the search filter on them. Run with --job-status.</summary>
@@ -41,7 +37,7 @@ static class JobStatusChecks
         db.JobPosts.AddRange(jobs);
         await db.SaveChangesAsync();
 
-        var statuses = new JobUserStatusService(db);
+        var statuses = CatalogServices.Statuses(db);
         Check(await statuses.SetAsync(alice.CognitoSub, jobs[0].Id, "applied") == JobStatusChange.Saved, "Mark applied");
         Check(await statuses.SetAsync(alice.CognitoSub, jobs[1].Id, " Rejected ") == JobStatusChange.Saved, "Mark rejected, trimmed and any case");
         Check(await statuses.SetAsync(alice.CognitoSub, jobs[2].Id, "applied") == JobStatusChange.Saved, "Mark a third job");
@@ -56,8 +52,7 @@ static class JobStatusChecks
         Check(await statuses.SetAsync("", jobs[0].Id, "applied") == JobStatusChange.AccountInactive, "Missing identity refused");
         Check(await statuses.SetAsync(bob.CognitoSub, jobs[0].Id, "rejected") == JobStatusChange.Saved, "Another account marks the same job");
 
-        using var sqs = new NoQueue();
-        var catalog = new JobCatalogService(db, sqs, serviceProvider: null);
+        var searchService = new JobSearchService(new JobAggregator.Infrastructure.Persistence.Repositories.JobPostRepository(db), statuses);
         SearchCriteriaDto Search(params string[] wanted) => new()
         {
             Sources = ["vieclam24h"], Keyword = tag, PageSize = 2, IncludeExpired = true, UserStatuses = wanted
@@ -68,7 +63,7 @@ static class JobStatusChecks
             for (var page = 1; page < 10; page++)
             {
                 var criteria = Search(wanted); criteria.Page = page;
-                var result = await catalog.ReadAsync(criteria, sub);
+                var result = await searchService.SearchAsync(criteria, sub);
                 found.AddRange(result.Jobs);
                 if (!result.HasMore) break;
             }
@@ -93,30 +88,23 @@ static class JobStatusChecks
         Check((await All(alice.CognitoSub, "none", "applied", "rejected")).Count == 5, "Every value keeps every job");
         Check((await All(null, "none")).Count == 5 && (await All(null, "applied")).Count == 0,
             "Without identity every job counts as unmarked");
-        var firstPage = await catalog.ReadAsync(Search("none"), alice.CognitoSub);
+        var firstPage = await searchService.SearchAsync(Search("none"), alice.CognitoSub);
         Check(firstPage.Jobs.Count == 2 && firstPage.HasMore, "Filtered page stays full and reports more");
 
         var threw = false;
-        try { await catalog.ReadAsync(Search("maybe"), alice.CognitoSub); } catch (ArgumentException) { threw = true; }
+        try { await searchService.SearchAsync(Search("maybe"), alice.CognitoSub); } catch (ArgumentException) { threw = true; }
         Check(threw, "Unknown filter value is a bad request");
 
-        var detail = await catalog.GetJobAsync(jobs[1].Id, default, alice.CognitoSub);
+        var detail = await searchService.GetJobAsync(jobs[1].Id, default, alice.CognitoSub);
         Check(detail?.UserStatus == "rejected", "Detail carries the caller's mark");
-        Check((await catalog.GetJobAsync(jobs[1].Id))?.UserStatus == null, "Detail without identity has no mark");
+        Check((await searchService.GetJobAsync(jobs[1].Id))?.UserStatus == null, "Detail without identity has no mark");
 
         db.JobPosts.Remove(jobs[0]);
         await db.SaveChangesAsync();
         Check(!await db.UserJobStatuses.AnyAsync(r => r.JobPostId == jobs[0].Id), "Deleting a job removes its marks (cascade)");
-        Check(sqs.Sends == 0, "Marks and searches never enqueue scraping");
 
         await tx.RollbackAsync();
         Console.WriteLine($"PASS: {count} job status checks against isolated PostgreSQL. Test rows rolled back.");
     }
 
-    private sealed class NoQueue() : AmazonSQSClient(new AnonymousAWSCredentials(), RegionEndpoint.APSoutheast1)
-    {
-        public int Sends;
-        public override Task<SendMessageResponse> SendMessageAsync(SendMessageRequest request, CancellationToken cancellationToken = default)
-        { Sends++; throw new Exception("Job status checks must never send SQS messages"); }
-    }
 }

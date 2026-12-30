@@ -8,28 +8,28 @@
 <section class="kpis" aria-label="Chỉ số chính" [attr.aria-busy]="loading()">
   <app-stat-card
     label="Tài khoản"
-    [value]="loading() ? '—' : accountsValue()"
-    hint="Trong danh sách đã tải"
+    [value]="accounts()?.total ?? '—'"
+    hint="Toàn hệ thống"
     icon="users"
   />
   <app-stat-card
     label="Gói Pro"
-    [value]="loading() ? '—' : proCount()"
-    hint="Trong danh sách đã tải"
+    [value]="accounts()?.activePro ?? '—'"
+    hint="Tài khoản còn hạn Pro"
     icon="crown"
     tone="warning"
   />
   <app-stat-card
     label="Bị khóa"
-    [value]="loading() ? '—' : suspendedCount()"
-    hint="Trong danh sách đã tải"
+    [value]="accounts()?.suspended ?? '—'"
+    hint="Toàn hệ thống"
     icon="shield"
-    [tone]="suspendedCount() ? 'danger' : 'neutral'"
+    [tone]="accounts()?.suspended ? 'danger' : 'neutral'"
   />
   <app-stat-card
     label="Lượt cào thành công"
-    [value]="loading() ? '—' : successRate()"
-    hint="Từ các lượt gần đây của bạn"
+    [value]="successRate()"
+    [hint]="'Mọi tài khoản, ' + period()"
     icon="checkCircle"
     tone="success"
   />
@@ -39,37 +39,42 @@
   <section class="card trend" aria-labelledby="trend-title">
     <header class="card-head">
       <div>
-        <h2 id="trend-title">Tin cào theo ngày</h2>
-        <p>{{ trendTotal }} tin trong 7 ngày gần nhất</p>
+        <h2 id="trend-title">Tin mới theo ngày</h2>
+        @if (stats()) {
+          <p>{{ trendTotal() }} tin mới vào kho trong {{ period() }}</p>
+        } @else {
+          <p>Số tin lần đầu vào kho, theo nguồn</p>
+        }
       </div>
-      <span class="badge sample">Dữ liệu mẫu</span>
     </header>
-    <div class="legend" aria-hidden="true">
-      <span><i class="dot vieclam"></i>Việc Làm 24h</span>
-      <span><i class="dot facebook"></i>Facebook</span>
-    </div>
-    <div class="chart" role="list" aria-label="Biểu đồ số tin cào mỗi ngày (dữ liệu mẫu)">
-      @for (point of trend; track point.label) {
-        <div
-          class="col"
-          role="listitem"
-          [attr.aria-label]="
-            point.label +
-            ': ' +
-            point.vieclam24h +
-            ' tin Việc Làm 24h, ' +
-            point.facebook +
-            ' tin Facebook'
-          "
-        >
-          <div class="bar">
-            <span class="seg facebook" [style.height.%]="barHeight(point.facebook)"></span>
-            <span class="seg vieclam" [style.height.%]="barHeight(point.vieclam24h)"></span>
+    @if (trend().length) {
+      <div class="legend" aria-hidden="true">
+        <span><i class="dot vieclam"></i>Việc Làm 24h</span>
+        <span><i class="dot facebook"></i>Facebook</span>
+      </div>
+      <div class="chart" role="list" aria-label="Biểu đồ số tin mới mỗi ngày">
+        @for (point of trend(); track point.date) {
+          <div
+            class="col"
+            role="listitem"
+            [attr.aria-label]="point.summary"
+            [attr.title]="point.summary"
+          >
+            <div class="bar">
+              @if (point.facebookPercent) {
+                <span class="seg facebook" [style.height.%]="point.facebookPercent"></span>
+              }
+              @if (point.vieclam24hPercent) {
+                <span class="seg vieclam" [style.height.%]="point.vieclam24hPercent"></span>
+              }
+            </div>
+            <span class="tick" aria-hidden="true">{{ point.label }}</span>
           </div>
-          <span class="tick" aria-hidden="true">{{ point.label }}</span>
-        </div>
-      }
-    </div>
+        }
+      </div>
+    } @else {
+      <p class="empty">{{ loading() ? 'Đang tải…' : 'Không tải được số liệu.' }}</p>
+    }
   </section>
 
   <section class="card config" aria-labelledby="config-title">
@@ -87,6 +92,14 @@
       <div>
         <dt><app-icon name="layers" [size]="16" />Tin phù hợp mỗi lượt (Pro)</dt>
         <dd>{{ policy()?.postsPerRun ?? '—' }}</dd>
+      </div>
+      <div>
+        <dt><app-icon name="layers" [size]="16" />Tin mỗi ngày (Pro, Facebook / Vieclam24h)</dt>
+        <dd>
+          {{
+            policy() ? policy()!.facebookJobsPerDay + ' / ' + policy()!.vieclam24hJobsPerDay : '—'
+          }}
+        </dd>
       </div>
       <div>
         <dt><app-icon name="clock" [size]="16" />Hạn tin mặc định</dt>

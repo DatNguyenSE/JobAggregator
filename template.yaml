@@ -113,6 +113,19 @@ Parameters:
     AllowedValues: [AllAtOnce, Canary10Percent5Minutes, Linear10PercentEvery1Minute]
     Description: How a new User API version takes traffic.
 
+  # Traces and logs over OTLP, to Grafana Tempo and Loki (docs/adr/0009). Empty keeps telemetry off; the CloudWatch
+  # logs, alarms and dashboard below do not depend on it.
+  OtlpEndpoint:
+    Type: String
+    Default: ''
+    AllowedPattern: '^$|^https://[A-Za-z0-9.-]+(:[0-9]+)?(/[A-Za-z0-9/_.-]*)?$'
+    Description: OTLP over HTTP base URL, for example https://otlp-gateway-prod-ap-southeast-1.grafana.net/otlp; empty turns telemetry off.
+  OtlpSecretName:
+    Type: String
+    Default: ''
+    AllowedPattern: '^$|^[A-Za-z0-9/_+=.@-]+$'
+    Description: Existing Secrets Manager secret with a headers key in the OTEL_EXPORTER_OTLP_HEADERS form (Authorization=Basic%20...); empty sends no header.
+
 Rules:
   DatabaseSource:
     Assertions:
@@ -137,12 +150,17 @@ Conditions:
   FrontendHostingEnabled: !Equals [!Ref CreateFrontendHosting, 'true']
   GoogleLoginEnabled: !Not [!Equals [!Ref GoogleOAuthSecretName, '']]
   GmailApplyEnabled: !Not [!Equals [!Ref GmailOAuthSecretName, '']]
+  TelemetryEnabled: !Not [!Equals [!Ref OtlpEndpoint, '']]
+  # The header secret is read only when there is an endpoint to send it to.
+  OtlpAuthEnabled: !And
+    - !Condition TelemetryEnabled
+    - !Not [!Equals [!Ref OtlpSecretName, '']]
 
 Globals:
   Function:
     Timeout: 30
     MemorySize: 256
-    Runtime: dotnet8
+    Runtime: dotnet10
     # Graviton: about 20% cheaper per GB-second. Every dependency is managed .NET code (no native binaries).
     Architectures:
       - arm64
@@ -353,7 +371,7 @@ Resources:
             Status: Enabled
             Prefix: raw-images/
             ExpirationInDays: 30
-          # Raw scrape results (raw-jobs/...). Keep in step with JobCatalogService.RawDataRetentionDays,
+          # Raw scrape results (raw-jobs/...). Keep in step with ScrapeRunService.RawDataRetentionDays,
           # which stops offering a retry once the raw data is gone.
           - Id: ExpireRawScrapeResults
             Status: Enabled
@@ -432,7 +450,7 @@ Resources:
   UserApiFunction:
     Type: AWS::Serverless::Function
     Properties:
-      CodeUri: ./JobAggregator.Presentation/
+      CodeUri: ./src/JobAggregator.Presentation/
       Handler: JobAggregator.Presentation
       LoggingConfig:
         LogGroup: !Ref UserApiLogGroup
@@ -478,6 +496,11 @@ Resources:
           GMAIL_SECRET_ARN: !If [GmailApplyEnabled, !Ref GmailOAuthSecretName, !Ref AWS::NoValue]
           Gmail__RedirectUri: !Ref GmailRedirectUri
           ORIGIN_VERIFY_SECRET_ARN: !If [FrontendHostingEnabled, !Ref OriginVerifySecret, !Ref AWS::NoValue]
+          # Telemetry: none of these is set without OtlpEndpoint, and the code then exports nothing.
+          OTEL_EXPORTER_OTLP_ENDPOINT: !If [TelemetryEnabled, !Ref OtlpEndpoint, !Ref AWS::NoValue]
+          OTEL_SERVICE_NAME: !If [TelemetryEnabled, job-aggregator-api, !Ref AWS::NoValue]
+          OTEL_RESOURCE_ATTRIBUTES: !If [TelemetryEnabled, !Sub 'deployment.environment.name=${AWS::StackName}', !Ref AWS::NoValue]
+          OTLP_SECRET_ARN: !If [OtlpAuthEnabled, !Ref OtlpSecretName, !Ref AWS::NoValue]
       Policies:
         - Statement:
             - Sid: MoveStaleRunSweep
@@ -517,6 +540,14 @@ Resources:
                 Action: secretsmanager:GetSecretValue
                 Resource: !Ref OriginVerifySecret
           - !Ref AWS::NoValue
+        - !If
+          - OtlpAuthEnabled
+          - Statement:
+              - Sid: ReadOtlpHeaders
+                Effect: Allow
+                Action: secretsmanager:GetSecretValue
+                Resource: !Sub 'arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:${OtlpSecretName}-??????'
+          - !Ref AWS::NoValue
         # Apply by email: CV objects and the Gmail token key.
         - S3CrudPolicy:
             BucketName: !Ref CvBucket
@@ -549,6 +580,20 @@ Resources:
             RestApiId: !Ref JobAggregatorApi
             Path: /api/admin/users
             Method: GET
+
+        AdminOverview:
+          Type: Api
+          Properties:
+            RestApiId: !Ref JobAggregatorApi
+            Path: /api/admin/overview
+            Method: GET
+
+        AdminStatusSyncRetry:
+          Type: Api
+          Properties:
+            RestApiId: !Ref JobAggregatorApi
+            Path: /api/admin/users/{id}/status/retry-sync
+            Method: POST
 
         AdminPolicies:
           Type: Api
@@ -801,7 +846,7 @@ Resources:
   DataFetcherFunction:
     Type: AWS::Serverless::Function
     Properties:
-      CodeUri: ./JobAggregator.Presentation/
+      CodeUri: ./src/JobAggregator.Presentation/
       Handler: JobAggregator.Presentation::JobAggregator.Presentation.Functions::DataFetcherHandler
       LoggingConfig:
         LogGroup: !Ref DataFetcherLogGroup
@@ -814,12 +859,25 @@ Resources:
           AI_PROCESSING_QUEUE_URL: !Ref AIProcessingQueue
           # No database: the queue message carries the run's platform and criteria. Stays outside the VPC.
           APIFY_SECRET_ARN: !Ref ApifySecretName
+          # Telemetry: none of these is set without OtlpEndpoint, and the code then exports nothing.
+          OTEL_EXPORTER_OTLP_ENDPOINT: !If [TelemetryEnabled, !Ref OtlpEndpoint, !Ref AWS::NoValue]
+          OTEL_SERVICE_NAME: !If [TelemetryEnabled, job-aggregator-fetcher, !Ref AWS::NoValue]
+          OTEL_RESOURCE_ATTRIBUTES: !If [TelemetryEnabled, !Sub 'deployment.environment.name=${AWS::StackName}', !Ref AWS::NoValue]
+          OTLP_SECRET_ARN: !If [OtlpAuthEnabled, !Ref OtlpSecretName, !Ref AWS::NoValue]
       Policies:
         - Statement:
             - Sid: ReadApifyKey
               Effect: Allow
               Action: secretsmanager:GetSecretValue
               Resource: !Sub 'arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:${ApifySecretName}-??????'
+        - !If
+          - OtlpAuthEnabled
+          - Statement:
+              - Sid: ReadOtlpHeaders
+                Effect: Allow
+                Action: secretsmanager:GetSecretValue
+                Resource: !Sub 'arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:${OtlpSecretName}-??????'
+          - !Ref AWS::NoValue
         - SQSPollerPolicy:
             QueueName: !GetAtt ScrapingQueue.QueueName
         # IAM Policy 2: Cho phép lưu file (HTML/Image) lên S3
@@ -844,7 +902,7 @@ Resources:
     Type: AWS::Serverless::Function
     Condition: UseLambdaProcessor
     Properties:
-      CodeUri: ./JobAggregator.Presentation/
+      CodeUri: ./src/JobAggregator.Presentation/
       Handler: JobAggregator.Presentation::JobAggregator.Presentation.Functions::AIProcessorHandler
       LoggingConfig:
         LogGroup: !Ref AIProcessorLogGroup
@@ -859,7 +917,20 @@ Resources:
             - UseDatabaseStack
             - !ImportValue { 'Fn::Sub': '${DatabaseStackName}-AppSecretArn' }
             - !Ref DatabaseSecretName
+          # Telemetry: none of these is set without OtlpEndpoint, and the code then exports nothing.
+          OTEL_EXPORTER_OTLP_ENDPOINT: !If [TelemetryEnabled, !Ref OtlpEndpoint, !Ref AWS::NoValue]
+          OTEL_SERVICE_NAME: !If [TelemetryEnabled, job-aggregator-processor, !Ref AWS::NoValue]
+          OTEL_RESOURCE_ATTRIBUTES: !If [TelemetryEnabled, !Sub 'deployment.environment.name=${AWS::StackName}', !Ref AWS::NoValue]
+          OTLP_SECRET_ARN: !If [OtlpAuthEnabled, !Ref OtlpSecretName, !Ref AWS::NoValue]
       Policies:
+        - !If
+          - OtlpAuthEnabled
+          - Statement:
+              - Sid: ReadOtlpHeaders
+                Effect: Allow
+                Action: secretsmanager:GetSecretValue
+                Resource: !Sub 'arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:${OtlpSecretName}-??????'
+          - !Ref AWS::NoValue
         - SQSPollerPolicy:
             QueueName: !GetAtt AIProcessingQueue.QueueName
         - SQSSendMessagePolicy:
@@ -986,6 +1057,13 @@ Resources:
                 Resource:
                   - !Sub 'arn:${AWS::Partition}:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/apac.amazon.nova-lite-v1:0'
                   - !Sub 'arn:${AWS::Partition}:bedrock:*::foundation-model/amazon.nova-lite-v1:0'
+              - !If
+                - OtlpAuthEnabled
+                - Sid: ReadOtlpHeaders
+                  Effect: Allow
+                  Action: secretsmanager:GetSecretValue
+                  Resource: !Sub 'arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:${OtlpSecretName}-??????'
+                - !Ref AWS::NoValue
 
   # 0.5 vCPU and 1 GB on Graviton, billed per second only while a run is processed.
   ProcessingTaskDefinition:
@@ -1019,6 +1097,22 @@ Resources:
                 - UseDatabaseStack
                 - !ImportValue { 'Fn::Sub': '${DatabaseStackName}-AppSecretArn' }
                 - !Ref DatabaseSecretName
+            # Telemetry: none of these is set without OtlpEndpoint. The task's service name is job-aggregator-processor.
+            - !If
+              - TelemetryEnabled
+              - Name: OTEL_EXPORTER_OTLP_ENDPOINT
+                Value: !Ref OtlpEndpoint
+              - !Ref AWS::NoValue
+            - !If
+              - TelemetryEnabled
+              - Name: OTEL_RESOURCE_ATTRIBUTES
+                Value: !Sub 'deployment.environment.name=${AWS::StackName}'
+              - !Ref AWS::NoValue
+            - !If
+              - OtlpAuthEnabled
+              - Name: OTLP_SECRET_ARN
+                Value: !Ref OtlpSecretName
+              - !Ref AWS::NoValue
           LogConfiguration:
             LogDriver: awslogs
             Options:
@@ -1152,7 +1246,7 @@ Resources:
     Type: AWS::Serverless::Function
     Condition: UseDatabaseStack
     Properties:
-      CodeUri: ./JobAggregator.Presentation/
+      CodeUri: ./src/JobAggregator.Presentation/
       Handler: JobAggregator.Presentation::JobAggregator.Presentation.MigrationFunctions::MigrateHandler
       LoggingConfig:
         LogGroup: !Ref MigrationLogGroup
@@ -1225,12 +1319,12 @@ Resources:
                 Resource: !Sub 'arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:${AWS::StackName}-stale-run-sweep'
 
   # An hour after the last run started (and hourly while runs are active): fails runs stuck for longer than
-  # JobCatalogService.StaleRunMinutes (20). Its fixed name lets the schedule and its role point at it without a cycle.
+  # ScrapeRunService.StaleRunMinutes (20). Its fixed name lets the schedule and its role point at it without a cycle.
   StaleRunSweepFunction:
     Type: AWS::Serverless::Function
     Properties:
       FunctionName: !Sub '${AWS::StackName}-stale-run-sweep'
-      CodeUri: ./JobAggregator.Presentation/
+      CodeUri: ./src/JobAggregator.Presentation/
       Handler: JobAggregator.Presentation::JobAggregator.Presentation.Functions::StaleRunSweepHandler
       LoggingConfig:
         LogGroup: !Ref StaleRunSweepLogGroup
@@ -1253,6 +1347,11 @@ Resources:
             - UseDatabaseStack
             - !ImportValue { 'Fn::Sub': '${DatabaseStackName}-AppSecretArn' }
             - !Ref DatabaseSecretName
+          # Telemetry: none of these is set without OtlpEndpoint, and the code then exports nothing.
+          OTEL_EXPORTER_OTLP_ENDPOINT: !If [TelemetryEnabled, !Ref OtlpEndpoint, !Ref AWS::NoValue]
+          OTEL_SERVICE_NAME: !If [TelemetryEnabled, job-aggregator-sweep, !Ref AWS::NoValue]
+          OTEL_RESOURCE_ATTRIBUTES: !If [TelemetryEnabled, !Sub 'deployment.environment.name=${AWS::StackName}', !Ref AWS::NoValue]
+          OTLP_SECRET_ARN: !If [OtlpAuthEnabled, !Ref OtlpSecretName, !Ref AWS::NoValue]
       Policies:
         - Statement:
             - Sid: MoveStaleRunSweep
@@ -1276,6 +1375,14 @@ Resources:
                 - UseDatabaseStack
                 - !ImportValue { 'Fn::Sub': '${DatabaseStackName}-AppSecretArn' }
                 - !Sub 'arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:${DatabaseSecretName}-??????'
+        - !If
+          - OtlpAuthEnabled
+          - Statement:
+              - Sid: ReadOtlpHeaders
+                Effect: Allow
+                Action: secretsmanager:GetSecretValue
+                Resource: !Sub 'arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:${OtlpSecretName}-??????'
+          - !Ref AWS::NoValue
 
   StaleRunSweepLogGroup:
     Type: AWS::Logs::LogGroup

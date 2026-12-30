@@ -1,4 +1,4 @@
-using JobAggregator.BusinessLogic.Services.Scraping;
+using JobAggregator.Application.Scraping;
 
 namespace JobAggregator.UnitTests.Scraping;
 

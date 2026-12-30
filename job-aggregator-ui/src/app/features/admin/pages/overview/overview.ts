@@ -3,16 +3,22 @@ import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { StatCardComponent } from '../../components/stat-card/stat-card';
-import { SEEDED_SCRAPE_TREND } from '../../data/overview.seed';
 import {
   AdminUsersService,
   CatalogSettings,
   ManagedUser,
+  OverviewStats,
   Policy,
 } from '../../services/admin-users.service';
 import { JobService } from '../../../jobs/services/job.service';
 import { RunHistoryItem } from '../../../jobs/models/job.model';
+import { shortDay } from '../../../jobs/utils/run-stats';
 import { IconComponent } from '../../../../shared/components/icon/icon';
+
+/** The period the KPIs and the chart cover. */
+const OVERVIEW_DAYS = 7;
+
+const WEEKDAYS = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
 
 const RUN_LABELS: Record<string, string> = {
   pending: 'Đang chờ',
@@ -23,7 +29,26 @@ const RUN_LABELS: Record<string, string> = {
   failed: 'Có lỗi',
 };
 
-/** Admin landing tab: KPIs and lists come from the API; the trend chart uses sample data. */
+/** One column of the trend chart: segment heights in percent of the busiest day. */
+interface TrendPoint {
+  date: string;
+  /** Weekday under the bar, e.g. "T2". */
+  label: string;
+  /** "T2 28/12: 12 tin Việc Làm 24h, 3 tin Facebook", for the tooltip and screen readers. */
+  summary: string;
+  vieclam24hPercent: number;
+  facebookPercent: number;
+}
+
+/** "2026-12-28" -> "T2". The value is a calendar day, so it is read as UTC: the weekday is the same in any time zone. */
+function weekday(date: string): string {
+  return WEEKDAYS[new Date(`${date}T00:00:00Z`).getUTCDay()] ?? shortDay(date);
+}
+
+/**
+ * Admin landing tab. The KPIs and the trend chart are system-wide figures from GET /api/admin/overview;
+ * the two lists are the first page of accounts and the signed-in administrator's own runs.
+ */
 @Component({
   selector: 'app-admin-overview',
   imports: [DatePipe, RouterLink, IconComponent, StatCardComponent],
@@ -34,38 +59,47 @@ export class AdminOverview {
   private readonly admin = inject(AdminUsersService);
   private readonly jobs = inject(JobService);
 
-  readonly trend = SEEDED_SCRAPE_TREND;
-  readonly trendMax = Math.max(...SEEDED_SCRAPE_TREND.map((p) => p.vieclam24h + p.facebook));
-  readonly trendTotal = SEEDED_SCRAPE_TREND.reduce((sum, p) => sum + p.vieclam24h + p.facebook, 0);
-
+  readonly stats = signal<OverviewStats | null>(null);
   readonly users = signal<ManagedUser[]>([]);
-  readonly hasMoreUsers = signal(false);
   readonly runs = signal<RunHistoryItem[]>([]);
   readonly policy = signal<Policy | null>(null);
   readonly catalog = signal<CatalogSettings | null>(null);
   readonly loading = signal(true);
   readonly failures = signal<string[]>([]);
 
-  readonly proCount = computed(
-    () => this.users().filter((u) => u.subscription?.planCode === 'Pro').length,
-  );
-  readonly suspendedCount = computed(
-    () => this.users().filter((u) => u.status === 'Suspended').length,
-  );
-  readonly accountsValue = computed(
-    () => `${this.users().length}${this.hasMoreUsers() ? '+' : ''}`,
-  );
+  readonly accounts = computed(() => this.stats()?.accounts ?? null);
+  readonly period = computed(() => `${this.stats()?.days ?? OVERVIEW_DAYS} ngày gần nhất`);
+  /** Share of finished runs that ended complete; runs still in progress are left out. */
   readonly successRate = computed(() => {
-    const rows = this.runs();
-    if (!rows.length) return '—';
-    const done = rows.filter((r) => r.status === 'complete').length;
-    return `${Math.round((done / rows.length) * 100)}%`;
+    const runs = this.stats()?.runs;
+    if (!runs) return '—';
+    const finished = runs.complete + runs.partial + runs.failed;
+    return finished ? `${Math.round((runs.complete / finished) * 100)}%` : '—';
   });
+  readonly trend = computed<TrendPoint[]>(() => {
+    const daily = this.stats()?.daily ?? [];
+    const top = Math.max(1, ...daily.map((day) => day.vieclam24h + day.facebook));
+    return daily.map((day) => {
+      const label = weekday(day.date);
+      return {
+        date: day.date,
+        label,
+        summary:
+          `${label} ${shortDay(day.date)}: ${day.vieclam24h} tin Việc Làm 24h, ` +
+          `${day.facebook} tin Facebook`,
+        vieclam24hPercent: (day.vieclam24h / top) * 100,
+        facebookPercent: (day.facebook / top) * 100,
+      };
+    });
+  });
+  readonly trendTotal = computed(() =>
+    (this.stats()?.daily ?? []).reduce((sum, day) => sum + day.vieclam24h + day.facebook, 0),
+  );
   readonly latestUsers = computed(() => this.users().slice(0, 5));
   readonly latestRuns = computed(() => this.runs().slice(0, 5));
 
   constructor() {
-    let pending = 4;
+    let pending = 5;
     const settle = () => {
       pending -= 1;
       if (pending === 0) this.loading.set(false);
@@ -76,12 +110,21 @@ export class AdminOverview {
     };
 
     this.admin
+      .overview(OVERVIEW_DAYS)
+      .pipe(takeUntilDestroyed())
+      .subscribe({
+        next: (stats) => {
+          this.stats.set(stats);
+          settle();
+        },
+        error: fail('số liệu tổng quan'),
+      });
+    this.admin
       .users(1)
       .pipe(takeUntilDestroyed())
       .subscribe({
         next: (r) => {
           this.users.set(r.users);
-          this.hasMoreUsers.set(r.hasMore);
           settle();
         },
         error: fail('danh sách người dùng'),
@@ -116,10 +159,6 @@ export class AdminOverview {
         },
         error: fail('lịch sử cào'),
       });
-  }
-
-  barHeight(value: number): number {
-    return (value / this.trendMax) * 100;
   }
 
   userLabel(user: ManagedUser): string {

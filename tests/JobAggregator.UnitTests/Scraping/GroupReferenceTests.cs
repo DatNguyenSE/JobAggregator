@@ -1,5 +1,6 @@
-using JobAggregator.BusinessLogic.Services.Scrapers;
-using JobAggregator.BusinessLogic.Services.Scraping;
+using JobAggregator.Application.Common;
+using JobAggregator.Application.Scraping;
+using JobAggregator.Infrastructure.Scraping;
 
 namespace JobAggregator.UnitTests.Scraping;
 
@@ -33,14 +34,14 @@ public class GroupReferenceTests
     public void Share_links_get_a_specific_message()
     {
         Assert.True(GroupReference.IsShareLink("https://www.facebook.com/share/g/abc123/"));
-        var error = Assert.Throws<ArgumentException>(() => FacebookGroupScraper.NormalizeGroupUrl("https://www.facebook.com/share/g/abc123/"));
+        var error = Assert.Throws<ScrapeValidationException>(() => FacebookGroupInput.NormalizeGroupUrl("https://www.facebook.com/share/g/abc123/"));
         Assert.Contains("chia sẻ", error.Message);
     }
 
     [Fact]
     public void Invalid_input_explains_the_accepted_formats()
     {
-        var error = Assert.Throws<ArgumentException>(() => FacebookGroupScraper.NormalizeGroupUrl("abc def"));
+        var error = Assert.Throws<ScrapeValidationException>(() => FacebookGroupInput.NormalizeGroupUrl("abc def"));
         Assert.Contains("facebook.com/groups", error.Message);
     }
 }

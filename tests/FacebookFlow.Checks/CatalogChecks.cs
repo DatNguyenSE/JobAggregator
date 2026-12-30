@@ -1,19 +1,19 @@
+using JobAggregator.Infrastructure;
 using System.Text.Json;
-using JobAggregator.BusinessLogic;
-using JobAggregator.BusinessLogic.Services.Interfaces;
-using JobAggregator.BusinessLogic.Services.Scraping;
+using JobAggregator.Application;
+using JobAggregator.Application.Scraping.Processing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Configuration;
 using Amazon;
 using Amazon.Runtime;
 using Amazon.SQS;
 using Amazon.SQS.Model;
-using JobAggregator.BusinessLogic.DTOs;
-using JobAggregator.BusinessLogic.Services;
-using JobAggregator.DataAccess.Data;
-using JobAggregator.DataAccess.Entities;
-using JobAggregator.DataAccess.Repositories;
-using Microsoft.EntityFrameworkCore;
+using JobAggregator.Application.DTOs;
+using JobAggregator.Infrastructure.Persistence;
+using JobAggregator.Domain.Entities;
+using JobAggregator.Infrastructure.Persistence.Repositories;
+using Microsoft.EntityFrameworkCore;
+using JobAggregator.Application.Abstractions;
 
 static class CatalogChecks
 {
@@ -29,7 +29,8 @@ static class CatalogChecks
         await using var db = new AppDbContext(options);
         await db.Database.MigrateAsync();
         var sqs = new FakeSqs();
-        var catalog = new JobCatalogService(db, sqs, serviceProvider: null);
+        var runService = CatalogServices.Runs(db, sqs);
+        var searchService = CatalogServices.Search(db);
         var now = DateTime.UtcNow; var owner = Guid.NewGuid().ToString();
         var g1 = new FacebookGroup { Id = Guid.NewGuid(), Name = "test-one", CanonicalUrl = "https://www.facebook.com/groups/" + Guid.NewGuid() + "/", CreatedAt = now };
         var g2 = new FacebookGroup { Id = Guid.NewGuid(), Name = "test-two", CanonicalUrl = "https://www.facebook.com/groups/" + Guid.NewGuid() + "/", CreatedAt = now };
@@ -41,19 +42,19 @@ static class CatalogChecks
                 Platform = "facebook", ExternalId = Guid.NewGuid().ToString(), CreatedAt = now.AddDays(-20), PostedDate = now.AddDays(-20) });
         await db.SaveChangesAsync();
         var criteria = new SearchCriteriaDto { Sources = new[] { "facebook" }, FacebookGroupId = g1.Id, PageSize = 1 };
-        var first = await catalog.ReadAsync(criteria);
+        var first = await searchService.SearchAsync(criteria);
         Check(first.Jobs.Count == 1 && first.HasMore && first.Jobs[0].FacebookGroupId == g1.Id, "Group isolation, old posts visible and bounded pagination");
-        criteria.Page = 2; var second = await catalog.ReadAsync(criteria);
+        criteria.Page = 2; var second = await searchService.SearchAsync(criteria);
         Check(second.Jobs.Count == 1 && second.Jobs[0].Id != first.Jobs[0].Id && !second.HasMore, "Second page is distinct");
         criteria.Page = 1; criteria.Keyword = "phụ bếp";
-        Check((await catalog.ReadAsync(criteria)).Jobs.Count == 1, "Role array translates to PostgreSQL search");
+        Check((await searchService.SearchAsync(criteria)).Jobs.Count == 1, "Role array translates to PostgreSQL search");
         Check(sqs.Sends == 0, "Reading never schedules scraping");
         Environment.SetEnvironmentVariable("SCRAPING_QUEUE_URL", "https://example.invalid/test");
         Environment.SetEnvironmentVariable("AI_PROCESSING_QUEUE_URL", "https://example.invalid/ai-test");
         var scrape = new FacebookScrapeDto { FacebookGroupId = g1.Id, MaxJobs = 3 };
         var token = Guid.NewGuid().ToString();
-        var started = await catalog.StartAsync(scrape.ToSearchCriteria(), token, owner, true);
-        var repeated = await catalog.StartAsync(scrape.ToSearchCriteria(), token, owner, true);
+        var started = await runService.StartAsync(scrape.ToSearchCriteria(), token, owner, true);
+        var repeated = await runService.StartAsync(scrape.ToSearchCriteria(), token, owner, true);
         Check(started.RequestId == repeated.RequestId && sqs.Sends == 1, "Idempotent paid scheduling");
         var stored = await db.ScrapeRuns.FindAsync(started.RequestId) ?? throw new Exception("Missing Facebook run");
         using var facebookCriteria = JsonDocument.Parse(stored.CriteriaJson);
@@ -62,16 +63,16 @@ static class CatalogChecks
             "Facebook scrape persists group settings and returns the unfiltered group catalog");
         stored.Status = "partial"; stored.RawDataKey = "test/raw.json"; stored.InsertedCount = 1;
         await db.SaveChangesAsync();
-        await catalog.RetryAsync(stored.Id, owner, true);
+        await runService.RetryAsync(stored.Id, owner, true);
         Check(sqs.Sends == 2 && sqs.LastQueue!.Contains("ai-test"), "Retry schedules only AI queue");
-        var service = new JobSearchService(new JobRepository(db), catalog, db);
+        var service = CatalogServices.Finisher(db);
         stored.FailedCount = 0; await service.FinishAsync(stored.Id);
         Check(g1.LastSuccessfulScrapedAt.HasValue, "Successful run updates group timestamp");
         var post = new FacebookRawPost { Text = "hello  world", ImageUrls = new() { "https://scontent.xx.fbcdn.net/a.jpg?token=1" } };
         var hash = FacebookContentHash.Compute(post); post.Text = "hello world"; post.ImageUrls[0] = "https://scontent.xx.fbcdn.net/a.jpg?token=2";
         Check(hash == FacebookContentHash.Compute(post), "Whitespace and expiring image token do not invalidate content");
         post.Text = "changed"; Check(hash != FacebookContentHash.Compute(post), "Changed content invalidates hash");
-        var vieclam = await catalog.StartAsync(new SearchCriteriaDto
+        var vieclam = await runService.StartAsync(new SearchCriteriaDto
         {
             Sources = ["vieclam24h"], Keyword = "kế toán", MaxJobs = 3
         }, Guid.NewGuid().ToString(), owner, true);
@@ -100,10 +101,9 @@ static class CatalogChecks
 
         var registrations = new ServiceCollection();
         registrations.AddSingleton<IConfiguration>(new ConfigurationBuilder().Build());
-        registrations.AddDbContext<AppDbContext>(builder => builder.UseNpgsql(db.Database.GetConnectionString()));
-        registrations.AddScoped<IJobRepository, JobRepository>();
-        registrations.AddBusinessLogic();
-        registrations.AddSingleton<IS3StorageService, FixtureStorage>();
+        registrations.AddApplication();
+        registrations.AddInfrastructure(new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["DB_CONNECTION_STRING"] = db.Database.GetConnectionString() }).Build());
+        registrations.AddSingleton<IRawDataStorage, FixtureStorage>();
         const string invalidBedrockOutput = "[] []";
         var retryOutput = invalidBedrockOutput;
         using var bedrock = new FakeBedrock
@@ -122,13 +122,13 @@ static class CatalogChecks
         await using var provider = registrations.BuildServiceProvider();
         await using (var scope = provider.CreateAsyncScope())
         {
-            var processor = scope.ServiceProvider.GetRequiredService<ScrapeProcessingService>();
+            var processor = scope.ServiceProvider.GetRequiredService<IScrapeProcessingService>();
             await processor.ProcessAsync(JsonSerializer.Serialize(new { RunId = vieclamRun.Id, RawDataKey = "vieclam.json" }));
         }
 
         await using (var scope = provider.CreateAsyncScope())
         {
-            var processor = scope.ServiceProvider.GetRequiredService<ScrapeProcessingService>();
+            var processor = scope.ServiceProvider.GetRequiredService<IScrapeProcessingService>();
             await processor.ProcessAsync(JsonSerializer.Serialize(new
             {
                 Criteria = new { RequestId = legacyFacebook.Id },
@@ -142,7 +142,7 @@ static class CatalogChecks
             "New Vieclam24h and legacy Facebook queue messages complete through their workflows");
         await using (var scope = provider.CreateAsyncScope())
         {
-            var processor = scope.ServiceProvider.GetRequiredService<ScrapeProcessingService>();
+            var processor = scope.ServiceProvider.GetRequiredService<IScrapeProcessingService>();
             await processor.ProcessAsync(JsonSerializer.Serialize(new { RunId = keywordRun.Id, RawDataKey = "facebook-keyword.json" }));
         }
         await db.Entry(keywordRun).ReloadAsync();
@@ -151,14 +151,14 @@ static class CatalogChecks
             "Report source items and blank rows while saving all valid vacancies from a legacy run" +
             $" (status {keywordRun.Status}, fetched {keywordRun.FetchedCount}, failed {keywordRun.FailedCount}," +
             $" inserted {keywordRun.InsertedCount}, rejected {keywordRun.RejectedCount}, message: {keywordRun.Message})");
-        var keywordResults = await catalog.StatusAsync(keywordRun.Id, owner, isAdmin: true);
-        var matched = await catalog.ReadAsync(new FacebookSearchDto { FacebookGroupId = g1.Id, Keyword = "thu ngân" }.ToSearchCriteria());
+        var keywordResults = await runService.StatusAsync(keywordRun.Id, owner, isAdmin: true);
+        var matched = await searchService.SearchAsync(new FacebookSearchDto { FacebookGroupId = g1.Id, Keyword = "thu ngân" }.ToSearchCriteria());
         Check(keywordResults?.Jobs.Any(job => job.Title == "Live Idol") == true &&
             matched.Jobs is [{ ContactPhone: "0900000001" }] && bedrock.Calls == 2,
             "Legacy keywords do not filter the scrape catalog but saved-job search still filters by role");
 
         var search = new FacebookScrapeDto { FacebookGroupId = g2.Id, FacebookSearchKeyword = " thu ngân ", MaxJobs = 3 };
-        var startedSearch = await catalog.StartAsync(search.ToSearchCriteria(), Guid.NewGuid().ToString(), owner, true);
+        var startedSearch = await runService.StartAsync(search.ToSearchCriteria(), Guid.NewGuid().ToString(), owner, true);
         var searchRun = await db.ScrapeRuns.FindAsync(startedSearch.RequestId) ?? throw new Exception("Missing Facebook search run");
         using var searchCriteria = JsonDocument.Parse(searchRun.CriteriaJson);
         Check(searchCriteria.RootElement.GetProperty("FacebookSearchKeyword").GetString() == "thu ngân",
@@ -168,11 +168,11 @@ static class CatalogChecks
         await db.SaveChangesAsync();
         await using (var scope = provider.CreateAsyncScope())
         {
-            var processor = scope.ServiceProvider.GetRequiredService<ScrapeProcessingService>();
+            var processor = scope.ServiceProvider.GetRequiredService<IScrapeProcessingService>();
             await processor.ProcessAsync(JsonSerializer.Serialize(new { RunId = searchRun.Id, RawDataKey = searchRawKey }));
         }
         await db.Entry(searchRun).ReloadAsync();
-        var searchResults = await catalog.StatusAsync(searchRun.Id, owner, isAdmin: true);
+        var searchResults = await runService.StatusAsync(searchRun.Id, owner, isAdmin: true);
         Check(searchRun.Status == ScrapeRunStatus.Partial && searchRun.InsertedCount == 1 && searchRun.FailedCount == 1 &&
             Outcome(searchRun, Id("group-search-failed")) == "failed:multiple_json_arrays" &&
             searchResults?.Jobs.Select(job => job.ExternalId).SequenceEqual([Id("group-search-match")]) == true &&
@@ -183,10 +183,10 @@ static class CatalogChecks
             $" jobs {string.Join(",", searchResults?.Jobs.Select(job => job.ExternalId) ?? [])}, outcomes: {searchRun.ProcessingResultsJson})");
         retryOutput = "[{\"Title\":\"Thu ngân ca tối\"}]";
         var callsBeforeRetry = bedrock.Calls;
-        await catalog.RetryAsync(searchRun.Id, owner, true);
+        await runService.RetryAsync(searchRun.Id, owner, true);
         await using (var scope = provider.CreateAsyncScope())
         {
-            var processor = scope.ServiceProvider.GetRequiredService<ScrapeProcessingService>();
+            var processor = scope.ServiceProvider.GetRequiredService<IScrapeProcessingService>();
             await processor.ProcessAsync(JsonSerializer.Serialize(new { RunId = searchRun.Id, RawDataKey = searchRawKey }));
         }
         await db.Entry(searchRun).ReloadAsync();
@@ -195,14 +195,14 @@ static class CatalogChecks
             bedrock.Calls == callsBeforeRetry + 1,
             "Retry processes only the failed post and clears its failure reason when it succeeds");
         var coffee = new FacebookScrapeDto { FacebookGroupId = g2.Id, FacebookSearchKeyword = "coffee", MaxJobs = 3 };
-        var coffeeRun = await catalog.StartAsync(coffee.ToSearchCriteria(), Guid.NewGuid().ToString(), owner, true);
+        var coffeeRun = await runService.StartAsync(coffee.ToSearchCriteria(), Guid.NewGuid().ToString(), owner, true);
         await using (var scope = provider.CreateAsyncScope())
         {
-            var processor = scope.ServiceProvider.GetRequiredService<ScrapeProcessingService>();
+            var processor = scope.ServiceProvider.GetRequiredService<IScrapeProcessingService>();
             await processor.ProcessAsync(JsonSerializer.Serialize(new { RunId = coffeeRun.RequestId, RawDataKey = "facebook-coffee.json" }));
         }
-        var coffeeResults = await catalog.StatusAsync(coffeeRun.RequestId!.Value, owner, true);
-        var vietnameseResults = await catalog.ReadAsync(new FacebookSearchDto { FacebookGroupId = g2.Id, Keyword = "cà phê" }.ToSearchCriteria());
+        var coffeeResults = await runService.StatusAsync(coffeeRun.RequestId!.Value, owner, true);
+        var vietnameseResults = await searchService.SearchAsync(new FacebookSearchDto { FacebookGroupId = g2.Id, Keyword = "cà phê" }.ToSearchCriteria());
         Check(coffeeResults?.InsertedCount == 2 && coffeeResults.Jobs.Count == 2 &&
             vietnameseResults.Jobs.Select(job => job.ExternalId).ToHashSet().SetEquals([Id("coffee-employer"), Id("coffee-duties")]) &&
             await db.JobPosts.AnyAsync(job => job.ExternalId == Id("coffee-perk")) &&
@@ -216,7 +216,7 @@ static class CatalogChecks
         string.IsNullOrEmpty(run.ProcessingResultsJson) ? null
             : JsonSerializer.Deserialize<Dictionary<string, string>>(run.ProcessingResultsJson)!.GetValueOrDefault(externalId);
 
-    private sealed class FixtureStorage : IS3StorageService
+    private sealed class FixtureStorage : IRawDataStorage
     {
         // Posts dated yesterday: a fixed date would age past the default expiry and stop counting as valid.
         private static readonly string Recent = DateTime.UtcNow.AddDays(-1).ToString("yyyy-MM-dd");
@@ -259,7 +259,6 @@ static class CatalogChecks
         });
 
         public Task<string> UploadJsonAsync(string json) => throw new NotSupportedException();
-        public Task<string> UploadRawDataAsync(string keyword, string rawText, string? imageUrl) => throw new NotSupportedException();
     }
     private static void Check(bool ok, string label) { if (!ok) throw new Exception(label); Console.WriteLine("PASS " + label); }
     private sealed class FakeSqs() : AmazonSQSClient(new AnonymousAWSCredentials(), RegionEndpoint.APSoutheast1)

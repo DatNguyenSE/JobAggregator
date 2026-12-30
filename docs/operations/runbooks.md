@@ -19,7 +19,7 @@ Message đã lỗi 3 lần và nằm trong `ScrapingDeadLetterQueue` hoặc `AIP
 ## 2. Lambda lỗi (`*-errors`) hoặc API trả 5XX (`api-5xx`)
 1. Chạy truy vấn `<stack>/errors` cho khoảng thời gian của alarm.
 2. Lỗi ngay sau một lần deploy: với prod, CodeDeploy đã tự rollback nếu alarm bật trong lúc canary chạy. Nếu không, xem mục 5.
-3. Lỗi kết nối DB (`Npgsql`, `timeout`): kiểm tra alarm `db-connections-high`, trạng thái RDS và instance NAT (mục 7).
+3. Lỗi kết nối DB (`Npgsql`, `timeout`): kiểm tra alarm `db-connections-high` và trạng thái RDS. Nếu Lambda trong VPC không gọi được dịch vụ bên ngoài, xem mục 7.
 
 ## 3. Lambda bị throttle (`*-throttles`)
 Tài khoản chạm giới hạn chạy đồng thời. Kiểm tra quota **Lambda → Concurrent executions** trong Service Quotas và gửi yêu cầu tăng. Trong lúc chờ, giảm `MaximumConcurrency` của hai trigger SQS. Message vẫn nằm trong queue, không mất.

@@ -118,6 +118,6 @@ Temporary Items
 .apdisk
 # draw.io keeps a hidden backup next to an open diagram
 *.drawio.bkp
-JobAggregator.Presentation/appsettings.json
-JobAggregator.Presentation/appsettings.Development.json
-JobAggregator.Presentation/Properties/launchSettings.json
+src/JobAggregator.Presentation/appsettings.json
+src/JobAggregator.Presentation/appsettings.Development.json
+src/JobAggregator.Presentation/Properties/launchSettings.json

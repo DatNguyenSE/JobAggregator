@@ -13,8 +13,19 @@ export class AppError extends Error {
   }
 }
 
+/**
+ * Error codes whose server message is written for the user and shown as is. Any other error gets the app's own
+ * text for its status, so an internal detail in a response body can never reach the screen. Keep this list in
+ * step with the codes the API returns (src/JobAggregator.Presentation/Http/ApiErrors.cs).
+ */
 const WHITELISTED_CODES = new Set([
+  // Scraping: what is wrong with the request, or why it cannot run right now.
+  'scrape_invalid',
+  'scrape_conflict',
   'scrape_access_denied',
+  // Sign-in and account linking
+  'account_check_unavailable',
+  'linked_account',
   'account_link_conflict',
   'google_link_required',
   'validation_error',

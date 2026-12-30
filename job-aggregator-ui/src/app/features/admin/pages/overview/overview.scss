@@ -101,7 +101,9 @@
 
 .chart {
   display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
+  /* One equal column per day, however many days the API returns. */
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   gap: 12px;
   padding-top: 8px;
   border-top: 1px dashed var(--border-color);
@@ -123,6 +125,8 @@
   }
   .seg {
     display: block;
+    /* A day with a few jobs next to a busy one still shows a sliver. */
+    min-height: 2px;
     border-radius: 4px;
     &.vieclam {
       background: var(--success-color);
@@ -169,12 +173,6 @@
     border-color: var(--danger-color);
     background: var(--danger-bg);
     color: var(--danger-text);
-  }
-  &.sample {
-    border-style: dashed;
-    border-color: var(--warning-border);
-    background: var(--warning-bg);
-    color: var(--warning-text);
   }
 }
 

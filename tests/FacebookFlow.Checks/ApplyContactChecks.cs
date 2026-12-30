@@ -1,6 +1,9 @@
-using JobAggregator.BusinessLogic.DTOs;
-using JobAggregator.BusinessLogic.Mappings;
-using JobAggregator.BusinessLogic.Services;
+using JobAggregator.Application.DTOs;
+using JobAggregator.Application.Mappings;
+using JobAggregator.Application.ApplyByEmail;
+using JobAggregator.Application.Scraping.Processing;
+using JobAggregator.Infrastructure.Scraping;
+using JobAggregator.Infrastructure.Ai;
 
 /// <summary>Email, subject and note "how to apply" extraction from Facebook posts. No database: run with --apply-contact.</summary>
 static class ApplyContactChecks
@@ -88,7 +91,7 @@ static class ApplyContactChecks
     static async Task Extraction()
     {
         using var bedrock = new FakeBedrock();
-        var extractor = new FacebookJobExtractor(bedrock);
+        var extractor = new FacebookJobExtractor(new BedrockLanguageModel(bedrock), new FacebookImageLoader());
         var post = new FacebookRawPost { ExternalId = "dj", SourceUrl = "https://www.facebook.com/groups/1/posts/2/", PostedDate = "2026-12-01", Text = DjPost };
         Check(FacebookJobExtractor.ExtractionPrompt.Contains("\"ContactEmail\":\"\"") &&
               FacebookJobExtractor.ExtractionPrompt.Contains("{{ho_ten}}"), "Prompt: schema and placeholder rule sent to the model");

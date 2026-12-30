@@ -12,3 +12,6 @@ Mỗi file ghi một quyết định kiến trúc: bối cảnh, các phương �
 | [0006](0006-runtime-secrets.md) | Đọc secret lúc function khởi động thay vì lúc deploy | Đã chấp nhận |
 | [0007](0007-migration-function.md) | Chạy migration bằng một Lambda trong VPC | Đã chấp nhận |
 | [0008](0008-ipv6-egress-and-fargate-processor.md) | Bỏ NAT: Lambda trong VPC ra ngoài bằng IPv6, AI Processor chạy trên Fargate | Đã chấp nhận |
+| [0009](0009-observability-otlp.md) | Trace và log qua OTLP sang Grafana (Tempo, Loki); không thêm Serilog | Đã chấp nhận |
+| [0010](0010-hybrid-cache-in-memory.md) | Cache trong bộ nhớ bằng HybridCache cho dữ liệu đọc chung; không thêm Redis | Đã chấp nhận |
+| [0011](0011-clean-architecture.md) | Clean Architecture: Domain, Application, Infrastructure, Presentation; repository theo aggregate, Unit of Work, interface cho use case | Đã chấp nhận |

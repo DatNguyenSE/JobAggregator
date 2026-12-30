@@ -1,4 +1,4 @@
-> Tài liệu thiết kế tham chiếu cho yêu cầu ADMIN-04 và ADMIN-05 trong [SPEC](../SPEC.md). Đây là hợp đồng v1 viết trước khi triển khai. Rà soát 30/09/2026 cho thấy nó chưa khớp hoàn toàn với code hiện tại, nên hãy đối chiếu với `PlanAdminEndpoints.cs` trước khi dựa vào chi tiết.
+> Tài liệu thiết kế tham chiếu cho yêu cầu ADMIN-04 và ADMIN-05 trong [SPEC](../SPEC.md). Đây là hợp đồng v1 viết trước khi triển khai. Rà soát 30/09/2026 cho thấy nó chưa khớp hoàn toàn với code hiện tại, nên hãy đối chiếu với `AdminUserService.cs` (nghiệp vụ) và `PlanAdminEndpoints.cs` (HTTP) trước khi dựa vào chi tiết.
 
 # Hợp đồng API khóa/mở tài khoản — v1
 

@@ -26,13 +26,13 @@ const ORDER: readonly ProfileFilterParam[] = [
 
 /** What the stored-job search accepts for the profile filter. A key is present only when its parameter is on. */
 export interface ProfileFilterCriteria {
-  Occupations?: string[];
-  Skills?: string[];
-  Location?: string;
-  Shifts?: string[];
-  SalaryMinVnd?: number;
-  SalaryMaxVnd?: number;
-  SalaryPeriod?: string;
+  occupations?: string[];
+  skills?: string[];
+  location?: string;
+  shifts?: string[];
+  salaryMinVnd?: number;
+  salaryMaxVnd?: number;
+  salaryPeriod?: string;
 }
 
 /** The profile's value for one parameter in words, or null when the profile has nothing for it. */
@@ -78,17 +78,17 @@ export function buildProfileCriteria(
   const on = (param: ProfileFilterParam) =>
     enabled.has(param) && describeParam(profile, param) !== null;
   const criteria: ProfileFilterCriteria = {};
-  if (on('occupations')) criteria.Occupations = [...profile.desiredOccupations];
-  if (on('skills')) criteria.Skills = splitList(profile.skills);
+  if (on('occupations')) criteria.occupations = [...profile.desiredOccupations];
+  if (on('skills')) criteria.skills = splitList(profile.skills);
   if (on('province')) {
     const province = profile.province.trim();
-    criteria.Location = on('district') ? `${profile.district.trim()}, ${province}` : province;
+    criteria.location = on('district') ? `${profile.district.trim()}, ${province}` : province;
   }
-  if (on('shifts')) criteria.Shifts = shiftCodes(splitList(profile.preferredShifts));
+  if (on('shifts')) criteria.shifts = shiftCodes(splitList(profile.preferredShifts));
   if (on('salary')) {
-    if (profile.salaryMinVnd !== null) criteria.SalaryMinVnd = profile.salaryMinVnd;
-    if (profile.salaryMaxVnd !== null) criteria.SalaryMaxVnd = profile.salaryMaxVnd;
-    criteria.SalaryPeriod = profile.salaryPeriod || 'month';
+    if (profile.salaryMinVnd !== null) criteria.salaryMinVnd = profile.salaryMinVnd;
+    if (profile.salaryMaxVnd !== null) criteria.salaryMaxVnd = profile.salaryMaxVnd;
+    criteria.salaryPeriod = profile.salaryPeriod || 'month';
   }
   return criteria;
 }

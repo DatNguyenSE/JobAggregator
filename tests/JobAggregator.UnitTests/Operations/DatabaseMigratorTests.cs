@@ -1,4 +1,4 @@
-using JobAggregator.DataAccess;
+using JobAggregator.Infrastructure.Persistence;
 
 namespace JobAggregator.UnitTests.Operations;
 

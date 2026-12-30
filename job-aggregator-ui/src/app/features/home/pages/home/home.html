@@ -7,7 +7,7 @@
           Đang tải…
         } @else {
           {{ jobs().length }}{{ hasMore() ? '+' : '' }} tin từ {{ sourceLabel() }}
-          @if (profileOn()) {
+          @if (filters.profileOn()) {
             <span class="sub-match">· khớp hồ sơ của bạn</span>
           }
         }
@@ -25,8 +25,8 @@
     <button
       type="button"
       role="tab"
-      [attr.aria-selected]="source() === 'all'"
-      [class.active]="source() === 'all'"
+      [attr.aria-selected]="filters.source() === 'all'"
+      [class.active]="filters.source() === 'all'"
       (click)="setSource('all')"
     >
       Tất cả
@@ -34,8 +34,8 @@
     <button
       type="button"
       role="tab"
-      [attr.aria-selected]="source() === 'vieclam24h'"
-      [class.active]="source() === 'vieclam24h'"
+      [attr.aria-selected]="filters.source() === 'vieclam24h'"
+      [class.active]="filters.source() === 'vieclam24h'"
       (click)="setSource('vieclam24h')"
     >
       Vieclam24h
@@ -43,8 +43,8 @@
     <button
       type="button"
       role="tab"
-      [attr.aria-selected]="source() === 'facebook'"
-      [class.active]="source() === 'facebook'"
+      [attr.aria-selected]="filters.source() === 'facebook'"
+      [class.active]="filters.source() === 'facebook'"
       (click)="setSource('facebook')"
     >
       Nhóm Facebook
@@ -52,11 +52,11 @@
   </div>
 
   <div class="toolbar" role="group" aria-label="Bộ lọc">
-    @if (keyword()) {
-      <span class="keyword" [attr.title]="'Từ khóa: ' + keyword()">
+    @if (filters.keyword()) {
+      <span class="keyword" [attr.title]="'Từ khóa: ' + filters.keyword()">
         <app-icon name="search" [size]="14" />
         <span class="visually-hidden">Từ khóa: </span>
-        <span class="keyword-text">{{ keyword() }}</span>
+        <span class="keyword-text">{{ filters.keyword() }}</span>
         <button
           type="button"
           class="keyword-clear"
@@ -74,13 +74,13 @@
       [accent]="true"
       [clearable]="true"
       sheetAction="close"
-      [summary]="profileSummary()"
+      [summary]="filters.profileSummary()"
       (cleared)="clearProfileFilter()"
     >
       <div class="profile-filter">
-        @if (!profileLoaded()) {
+        @if (!filters.profileLoaded()) {
           <p class="pf-note">Đang tải hồ sơ…</p>
-        } @else if (!profileRows().length) {
+        } @else if (!filters.profileRows().length) {
           <div class="pf-empty">
             <span class="pf-empty-icon"><app-icon name="userSearch" [size]="22" /></span>
             <p>Hồ sơ của bạn còn trống nên chưa có gì để lọc.</p>
@@ -89,12 +89,12 @@
         } @else {
           <p class="pf-note">Chỉ hiện tin khớp với những mục bạn chọn trong hồ sơ.</p>
           <ul class="pf-list">
-            @for (row of profileRows(); track row.param) {
+            @for (row of filters.profileRows(); track row.param) {
               <li>
                 <label
                   class="pf-row"
-                  [class.checked]="profileDraft().has(row.param)"
-                  [class.disabled]="isProfileParamDisabled(row.param)"
+                  [class.checked]="filters.profileDraft().has(row.param)"
+                  [class.disabled]="filters.isProfileParamDisabled(row.param)"
                 >
                   <span class="pf-icon"
                     ><app-icon [name]="profileIcons[row.param]" [size]="16"
@@ -105,9 +105,9 @@
                   </span>
                   <input
                     type="checkbox"
-                    [checked]="profileDraft().has(row.param)"
-                    [disabled]="isProfileParamDisabled(row.param)"
-                    (change)="toggleProfileParam(row.param)"
+                    [checked]="filters.profileDraft().has(row.param)"
+                    [disabled]="filters.isProfileParamDisabled(row.param)"
+                    (change)="filters.toggleProfileParam(row.param)"
                   />
                 </label>
               </li>
@@ -115,7 +115,7 @@
           </ul>
           <div class="pf-actions">
             <a class="pf-link" routerLink="/profile">Sửa hồ sơ</a>
-            @if (profileOn()) {
+            @if (filters.profileOn()) {
               <button
                 type="button"
                 class="pf-btn"
@@ -127,7 +127,7 @@
             <button
               type="button"
               class="pf-btn primary"
-              [disabled]="!profileDraft().size"
+              [disabled]="!filters.profileDraft().size"
               (click)="applyProfileFilter(); profilePopover.close(true)"
             >
               Áp dụng
@@ -137,27 +137,27 @@
       </div>
     </app-filter-popover>
     <span class="divider" aria-hidden="true"></span>
-    @if (source() === 'vieclam24h') {
+    @if (filters.source() === 'vieclam24h') {
       <div class="segmented" role="group" aria-label="Loại hình công việc">
         @for (type of jobTypes; track type.value) {
           <button
             type="button"
-            [class.active]="jobType() === type.value"
-            [attr.aria-pressed]="jobType() === type.value"
+            [class.active]="filters.jobType() === type.value"
+            [attr.aria-pressed]="filters.jobType() === type.value"
             (click)="setJobType(type.value)"
           >
             {{ type.label }}
           </button>
         }
       </div>
-    } @else if (source() === 'facebook' && groups().length) {
+    } @else if (filters.source() === 'facebook' && groups().length) {
       <app-select-filter
         label="Nhóm"
         allLabel="Tất cả nhóm"
         [options]="groupOptions()"
         [searchable]="groups().length > 6"
         [clearable]="true"
-        [selected]="groupId()"
+        [selected]="filters.groupId()"
         (selectedChange)="setGroup($event)"
       />
     }
@@ -168,7 +168,7 @@
         [options]="occupationOptions()"
         [searchable]="true"
         [clearable]="true"
-        [selected]="occupation()"
+        [selected]="filters.occupation()"
         (selectedChange)="setOccupation($event)"
       />
     }
@@ -176,8 +176,8 @@
       label="Kinh nghiệm"
       [options]="experienceOptions"
       [clearable]="true"
-      [summaryText]="experienceSummary()"
-      [selected]="experienceLevels()"
+      [summaryText]="filters.experienceSummary()"
+      [selected]="filters.experienceLevels()"
       (selectedChange)="setExperienceLevels($event)"
     />
     <app-select-filter
@@ -186,17 +186,17 @@
       [options]="provinceOptions"
       [searchable]="true"
       [clearable]="true"
-      [selected]="province()"
+      [selected]="filters.province()"
       (selectedChange)="setProvince($event)"
     />
-    @if (province() && districtOptions().length) {
+    @if (filters.province() && districtOptions().length) {
       <app-select-filter
         label="Quận / huyện"
         allLabel="Tất cả quận / huyện"
         [options]="districtOptions()"
         [searchable]="districtOptions().length > 6"
         [clearable]="true"
-        [selected]="district()"
+        [selected]="filters.district()"
         (selectedChange)="setDistrict($event)"
       />
     }
@@ -205,24 +205,24 @@
       allLabel="Tất cả trạng thái"
       [options]="statusOptions"
       [clearable]="true"
-      [selected]="userStatus()"
+      [selected]="filters.userStatus()"
       (selectedChange)="setUserStatus($event)"
     />
     <button
       type="button"
       class="toggle-pill"
-      [class.on]="includeExpired()"
-      [attr.aria-pressed]="includeExpired()"
-      (click)="setIncludeExpired(!includeExpired())"
+      [class.on]="filters.includeExpired()"
+      [attr.aria-pressed]="filters.includeExpired()"
+      (click)="setIncludeExpired(!filters.includeExpired())"
     >
       <span class="box" aria-hidden="true">
-        @if (includeExpired()) {
+        @if (filters.includeExpired()) {
           <app-icon name="check" [size]="12" />
         }
       </span>
       Cả tin đã hết hạn
     </button>
-    @if (hasActiveFilters()) {
+    @if (filters.hasActiveFilters()) {
       <button type="button" class="clear-all" (click)="clearFilters()">Xóa bộ lọc</button>
     }
   </div>
@@ -256,21 +256,21 @@
     } @else {
       <div class="state">
         <app-icon name="inbox" [size]="26" />
-        @if (source() === 'facebook' && !groups().length) {
+        @if (filters.source() === 'facebook' && !groups().length) {
           <p>Chưa có nhóm Facebook nào trong kho.</p>
-        } @else if (occupation()) {
-          <p>Chưa có tin nào còn hạn thuộc ngành “{{ occupation() }}”.</p>
-        } @else if (keyword()) {
-          <p>Không có tin nào khớp với “{{ keyword() }}”.</p>
+        } @else if (filters.occupation()) {
+          <p>Chưa có tin nào còn hạn thuộc ngành “{{ filters.occupation() }}”.</p>
+        } @else if (filters.keyword()) {
+          <p>Không có tin nào khớp với “{{ filters.keyword() }}”.</p>
         } @else {
           <p>Chưa có tin phù hợp trong kho việc làm.</p>
         }
-        @if (levelFilterOn()) {
+        @if (filters.levelFilterOn()) {
           <p class="hint">
             Nhiều tin không ghi rõ kinh nghiệm nên không hiện khi lọc theo mục này.
           </p>
         }
-        @if (profileOn()) {
+        @if (filters.profileOn()) {
           <p class="hint">
             Thử bỏ bớt một mục trong "Lọc theo hồ sơ", ví dụ kỹ năng hoặc ngành nghề, để thấy nhiều
             tin hơn.

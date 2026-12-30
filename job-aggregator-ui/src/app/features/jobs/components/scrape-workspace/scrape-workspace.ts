@@ -110,19 +110,35 @@ export class ScrapeWorkspaceComponent implements OnInit {
   get showLevelFilters(): boolean {
     return this.activeTab !== 'facebook' || !!this.session.selectedGroup || this.showScrapeForm;
   }
-  /** What one run may take, and on Facebook how many new groups are left today. Empty for viewers. */
+  /** A Pro account that may not scrape: an administrator has paused new runs for the plan. */
+  get scrapingPaused(): boolean {
+    return !this.canScrape && this.auth.user()?.plan === 'Pro';
+  }
+
+  /**
+   * What one run may take, how many jobs of the source are left today, and on Facebook how many new groups. Empty
+   * for viewers, except a Pro account is told why it cannot scrape right now.
+   */
   get quotaText(): string {
+    if (this.scrapingPaused)
+      return 'Việc lấy tin mới đang tạm tắt. Bạn vẫn tìm được trong tin đã lưu.';
     if (!this.canScrape) return '';
     const perRun = `tối đa ${this.postLimit} tin mỗi lượt`;
     const limits = this.auth.user()?.limits;
-    if (this.isAdmin || !limits || this.activeTab !== 'facebook') {
+    const facebook = this.activeTab === 'facebook';
+    if (this.isAdmin || !limits || (!facebook && this.activeTab !== 'vieclam24h')) {
       return perRun.charAt(0).toUpperCase() + perRun.slice(1);
     }
+    const jobLimit = facebook ? limits.facebookJobsPerDay : limits.vieclam24hJobsPerDay;
+    const jobsUsed = facebook ? limits.facebookJobsUsed : limits.vieclam24hJobsUsed;
+    const jobs = `${Math.max(0, jobLimit - jobsUsed)}/${jobLimit} tin`;
+    if (!facebook) return `Hôm nay còn ${jobs} · ${perRun}`;
     const left = Math.max(0, limits.facebookGroupLimit - limits.groupsUsed);
-    return `Hôm nay còn ${left}/${limits.facebookGroupLimit} nhóm · ${perRun}`;
+    return `Hôm nay còn ${left}/${limits.facebookGroupLimit} nhóm, ${jobs} · ${perRun}`;
   }
   get showRetry(): boolean {
-    return this.canScrape && ['partial', 'failed'].includes(this.session.runStatus);
+    // The server decides: raw data still kept, retries left, and a failed or partial run.
+    return this.canScrape && this.session.lastResponse?.canRetry === true;
   }
   get facebookScrapeKeyword(): string {
     return this.facebookGroupSearchKeyword.trim();
@@ -249,17 +265,17 @@ export class ScrapeWorkspaceComponent implements OnInit {
       return null;
     }
     return {
-      Keyword: this.vl24Keyword.trim(),
-      Location: this.selectedDistrict
+      keyword: this.vl24Keyword.trim(),
+      location: this.selectedDistrict
         ? `${this.selectedDistrict}, ${this.selectedProvince}`
         : this.selectedProvince,
-      JobType: this.vl24JobType,
-      Sources: ['vieclam24h'],
-      MaxJobs: this.clampedMaxJobs(),
-      Province: this.selectedProvince,
-      District: this.selectedDistrict,
-      ExperienceLevels: [...this.experienceLevels],
-      SeniorityLevels: [...this.seniorityLevels],
+      jobType: this.vl24JobType,
+      sources: ['vieclam24h'],
+      maxJobs: this.clampedMaxJobs(),
+      province: this.selectedProvince,
+      district: this.selectedDistrict,
+      experienceLevels: [...this.experienceLevels],
+      seniorityLevels: [...this.seniorityLevels],
     };
   }
 
@@ -268,14 +284,14 @@ export class ScrapeWorkspaceComponent implements OnInit {
     facebookSearchKeyword?: string,
   ): SearchCriteriaDto | null {
     const input: SearchCriteriaDto = {
-      Keyword: '',
-      FacebookGroupId: this.session.selectedGroup?.id,
-      Location: '',
-      JobType: '',
-      Sources: ['facebook'],
-      MaxJobs: this.clampedMaxJobs(),
-      ExperienceLevels: [...this.experienceLevels],
-      SeniorityLevels: [...this.seniorityLevels],
+      keyword: '',
+      facebookGroupId: this.session.selectedGroup?.id,
+      location: '',
+      jobType: '',
+      sources: ['facebook'],
+      maxJobs: this.clampedMaxJobs(),
+      experienceLevels: [...this.experienceLevels],
+      seniorityLevels: [...this.seniorityLevels],
     };
     if (!scrape) {
       if (!this.session.selectedGroup) {
@@ -283,7 +299,7 @@ export class ScrapeWorkspaceComponent implements OnInit {
         this.session.messageIsError = false;
         return null;
       }
-      input.Keyword = this.fbSearchText.trim();
+      input.keyword = this.fbSearchText.trim();
       return input;
     }
     const facebookUrl = normalizeFacebookUrl(this.facebookGroupUrl);
@@ -298,18 +314,18 @@ export class ScrapeWorkspaceComponent implements OnInit {
     // Feed mode: send the chosen order; the day window only applies to "newest first".
     this.facebookFreshnessError = '';
     if (!facebookSearchKeyword) {
-      input.FacebookViewOption = this.facebookViewOption;
+      input.facebookViewOption = this.facebookViewOption;
       if (this.facebookViewOption === 'CHRONOLOGICAL') {
         const days = this.facebookFreshnessDays;
         if (typeof days !== 'number' || !Number.isInteger(days) || days < 1 || days > 90) {
           this.facebookFreshnessError = 'Số ngày phải là số nguyên từ 1 đến 90.';
           return null;
         }
-        input.FacebookFreshnessDays = days;
+        input.facebookFreshnessDays = days;
       }
     }
-    input.FacebookGroupUrl = facebookUrl;
-    input.FacebookSearchKeyword = facebookSearchKeyword;
+    input.facebookGroupUrl = facebookUrl;
+    input.facebookSearchKeyword = facebookSearchKeyword;
     this.facebookGroupUrl = facebookUrl;
     this.facebookUrlHistory = rememberFacebookUrl(this.facebookUrlHistory, facebookUrl);
     this.fbSearchText = facebookSearchKeyword ?? '';

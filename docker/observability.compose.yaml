@@ -1,0 +1,23 @@
+# Grafana with Tempo (traces), Loki (logs), Prometheus and an OpenTelemetry Collector in one container.
+# For a developer machine only: Grafana here needs no login, so every port is bound to this machine alone.
+#
+#   docker compose -f docker/observability.compose.yaml up -d
+#
+# Then start the API with OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318 and open http://localhost:3000
+# (docs/operations/local-development.md, section 9). On AWS the same data goes to Grafana Cloud instead
+# (docs/adr/0009-observability-otlp.md).
+name: job-aggregator-observability
+
+services:
+  lgtm:
+    image: grafana/otel-lgtm:0.44.0
+    ports:
+      - "127.0.0.1:3000:3000" # Grafana
+      - "127.0.0.1:4318:4318" # OTLP over HTTP, the protocol the app sends
+      - "127.0.0.1:4317:4317" # OTLP over gRPC
+    volumes:
+      # Traces and logs survive a restart of the container; "down -v" deletes them.
+      - lgtm-data:/data
+
+volumes:
+  lgtm-data:

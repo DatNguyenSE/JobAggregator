@@ -35,9 +35,9 @@ Xem [Lộ trình](status-and-roadmap.md): theo dõi nhóm, cào nền buổi t�
 
 | Vai trò | Tìm tin đã lưu | Cào chủ động | Sửa hồ sơ tìm việc | Quản trị |
 | :--- | :---: | :---: | :---: | :---: |
-| Free | Có | Không | Không (chỉ đọc) | Không |
+| Free | Có | Không | Có | Không |
 | Pro còn hạn | Có | Có, theo hạn mức | Có | Không |
-| Pro hết hạn | Có | Không | Không (chỉ đọc) | Không |
+| Pro hết hạn | Có | Không | Có | Không |
 | Admin | Có | Có | Có | Có |
 
 Quy tắc chung:
@@ -74,13 +74,13 @@ Mã yêu cầu dùng cho tham chiếu trong test và pull request.
 ### 3.3 Cào chủ động (SCRAPE)
 | Mã | Yêu cầu |
 | :--- | :--- |
-| SCRAPE-01 | Chỉ Pro còn hạn hoặc Admin được tạo lượt cào. Free bị từ chối ở bước tạo lượt. |
+| SCRAPE-01 | Chỉ Pro còn hạn hoặc Admin được tạo lượt cào và **Xử lý lại** (RUN-05). Free, Pro đã hết hạn và tài khoản không còn hoạt động bị từ chối (`403 scrape_access_denied`). Khi admin tạm tắt cào (ADMIN-03), cả hai việc đều bị từ chối với tài khoản không phải admin. |
 | SCRAPE-02 | **Facebook:** nhóm là bắt buộc, nhận URL `https://www.facebook.com/groups/<id>`, URL `https://www.facebook.com/groups/<tên>` hoặc chỉ id số. Số yêu cầu là số tin phù hợp (xem SCRAPE-05). Có hai chế độ. **Quét bảng tin** (để trống ngành nghề): chọn thứ tự bài Mới nhất (mặc định), Nổi bật hoặc Hoạt động gần đây. Chỉ khi chọn Mới nhất mới có số ngày (mặc định 20, từ 1 đến 90), và Apify tự lọc bài theo ngày. **Tìm theo từ khóa** (có ngành nghề): tìm trong nhóm, thứ tự cố định "Theo từ khóa", không lọc ngày. Dữ liệu lấy qua Apify, AI phân loại bài tuyển dụng và trích xuất trường. |
 | SCRAPE-03 | **Vieclam24h:** nhập từ khóa bắt buộc cùng tiêu chí lọc. Hệ thống đọc dữ liệu có cấu trúc từ trang nguồn, không dùng bước AI phân loại bài tự do. |
 | SCRAPE-04 | Hai nguồn ghi vào cùng bảng `JobPosts`. Bài trùng được cập nhật, không nhân bản. |
 | SCRAPE-05 | Số yêu cầu N là số **tin phù hợp**: tin mới, tin cập nhật hoặc tin đã lưu mà lần đọc này gặp lại, chưa hết hạn, khớp từ khóa và khớp bộ lọc kinh nghiệm, cấp bậc. Hệ thống đọc dư tối đa gấp ba lần N (hệ số `SCRAPE_READ_MULTIPLIER`, tối đa 500 bài) trong một lần gọi nguồn, xét bài tuần tự và dừng gọi Bedrock ngay khi đủ N. Không có vòng lặp nhiều đợt. Hết bài hoặc hết thời gian mà chưa đủ N thì lượt kết thúc kèm lý do dừng (`Stop_Reason`). Với Vieclam24h, hệ thống đọc tối đa 5 trang cho đến khi đủ N. Bài lỗi sau khi đã đủ N bị bỏ qua, không có nút Xử lý lại. |
 | SCRAPE-06 | Gửi lại cùng `Idempotency-Key` trả về lượt đã tạo, không tạo lượt mới. |
-| SCRAPE-07 | Không cho tạo lượt mới trong khi cùng người dùng và cùng đích còn lượt đang chạy. |
+| SCRAPE-07 | Mỗi tài khoản chỉ có một lượt đang chạy tại một thời điểm, bất kể nguồn hay nhóm. Tạo lượt mới hoặc xử lý lại trong lúc còn lượt `pending`, `scraping` hoặc `processing` bị từ chối (`409 scrape_conflict`). Khi tạo lượt mới, lượt kẹt quá 20 phút được đóng thành `failed` trước khi kiểm tra. |
 | SCRAPE-08 | Logo công ty (`JobPosts.EmployerLogoUrl`, chỉ nhận URL HTTPS tối đa 500 ký tự). Vieclam24h: lấy từ `employer_info.logo` của nguồn. Facebook: chỉ dùng lại logo đã lưu của công ty có **tên trùng hoàn toàn** (không phân biệt hoa thường), không tìm kiếm hay đoán. Không có logo thì giao diện in tên công ty (bỏ các từ loại hình đứng đầu như "Công Ty TNHH") trên nền màu cố định theo tên. Logo tải lỗi cũng quay về ô tên này. |
 | SCRAPE-09 | Tin tuyển dụng thật nhưng ngoài tiêu chí của lượt (hết hạn, sai từ khóa, sai kinh nghiệm hoặc cấp bậc) vẫn được lưu vào `JobPosts`, không liên kết `UserScrapedJobs` với người yêu cầu và không tính vào N. Lần cào sau gặp lại bài đó thì không gọi lại Bedrock, chỉ so lại tiêu chí. Khi lượt kết thúc, giao diện cho biết số tin này và gợi ý tìm trong kho. |
 | SCRAPE-10 | Bài Facebook mà Bedrock xử lý thành công và kết luận không phải tin tuyển dụng được ghi vào `NonJobVerdicts` (khóa theo nền tảng, mã bài, mã băm nội dung) trong 30 ngày. Lần cào sau gặp lại bài cùng nội dung thì bỏ qua Bedrock. Bài lỗi Bedrock, lỗi đọc ảnh hoặc bài là tin tuyển dụng ngoài tiêu chí không được ghi. Đổi phiên bản trích xuất làm các kết luận cũ hết hiệu lực. |
@@ -92,11 +92,12 @@ Giá trị mặc định lấy từ `PlanPolicy` của gói Pro. Admin sửa đ�
 
 | Mã | Yêu cầu |
 | :--- | :--- |
-| QUOTA-01 | Pro: tối đa **4 nhóm Facebook khác nhau mỗi ngày** và tối đa **20 tin phù hợp mỗi lượt** (giới hạn này áp cho N, không phải số bài đọc; hệ thống đọc tối đa khoảng 60 bài nguồn cho một lượt 20 tin). Admin: giới hạn tin phù hợp mỗi lượt cao hơn (500 trên giao diện). |
+| QUOTA-01 | Pro: tối đa **4 nhóm Facebook khác nhau mỗi ngày**, tối đa **20 tin phù hợp mỗi lượt** (giới hạn này áp cho N, không phải số bài đọc; hệ thống đọc tối đa khoảng 60 bài nguồn cho một lượt 20 tin), và tối đa **100 tin Facebook, 300 tin Vieclam24h mỗi ngày** (QUOTA-07). Admin: giới hạn tin phù hợp mỗi lượt cao hơn (500 trên giao diện), không có hạn mức ngày. |
 | QUOTA-02 | Ngày tính theo giờ Việt Nam. Hạn mức đặt lại lúc 00:00 (UTC+7). |
 | QUOTA-03 | Cào lại nhóm đã tính trong ngày dùng chung suất nhóm, không trừ thêm. |
-| QUOTA-04 | Vieclam24h chỉ chịu trần tin phù hợp mỗi lượt và không chiếm suất nhóm Facebook. |
-| QUOTA-05 | Suất nhóm được ghi khi tiếp nhận lượt, trước khi gọi Apify. Lượt lỗi về sau vẫn giữ suất đã ghi. |
+| QUOTA-04 | Vieclam24h chịu trần tin phù hợp mỗi lượt và trần tin mỗi ngày (QUOTA-07), và không chiếm suất nhóm Facebook. |
+| QUOTA-05 | Suất nhóm được ghi khi tiếp nhận lượt, trước khi gọi Apify. Lượt lỗi trước khi đọc được gì từ nguồn (chưa lưu dữ liệu gốc, chưa đọc bài nào) được trả lại suất: khi bắt đầu lượt tiếp theo, suất của nhóm mà mọi lượt trong ngày đều như vậy được giải phóng. Lượt lỗi sau khi đã đọc dữ liệu vẫn giữ suất. |
+| QUOTA-07 | Mỗi ngày, tổng N của các lượt một tài khoản tạo cho từng nguồn không vượt hạn mức của gói (`PlanPolicy.FacebookJobsPerDay`, `Vieclam24hJobsPerDay`; Pro mặc định 100 và 300). Lượt đang chạy được tính; lượt lỗi trước khi đọc được gì không tính (như QUOTA-05); xử lý lại không tính vì không tạo lượt mới. Lượt làm vượt hạn mức bị từ chối với `403` và thông báo số tin còn lại. Admin sửa hai hạn mức ở trang quản trị; trang cào hiện số tin còn lại hôm nay của nguồn đang chọn (`limits` trong `GET /api/me`). |
 | QUOTA-06 | Trang `/account/usage` cho biết số nhóm còn lại hôm nay, thời điểm làm mới và các giới hạn của gói. Trang `/account/usage/history` liệt kê các lượt cào của chính người dùng theo ngày giờ Việt Nam (7, 30 hoặc 90 ngày): lúc nào, nhóm hoặc từ khóa nào, số tin phù hợp trên số yêu cầu (ví dụ 7/10), lý do dừng, bao nhiêu tin mới và cập nhật, trạng thái, và lượt đó có dùng một suất nhóm hay không. Dữ liệu từ `GET /api/jobs/usage?days=`. |
 
 ### 3.5 Tiến độ, lịch sử và xử lý lại (RUN)
@@ -106,7 +107,7 @@ Giá trị mặc định lấy từ `PlanPolicy` của gói Pro. Admin sửa đ�
 | RUN-02 | Trạng thái lượt: `pending` → `scraping` → `processing` → `complete`, `partial` hoặc `failed`. Lý do dừng (`Stop_Reason`) ghi ở `ScrapeRuns.StopReason`. Hết thời gian xử lý (`SCRAPE_PROCESS_BUDGET_SECONDS`) khi chưa đủ N thì dừng với `time_limit_reached` và trạng thái `partial`, xử lý lại sẽ tiếp tục từ bài chưa xét. |
 | RUN-03 | Angular hỏi trạng thái theo mã lượt qua `GET /api/jobs/search/{requestId}` (polling HTTP). |
 | RUN-04 | Trang `/history` liệt kê lượt của chính người dùng, mới nhất trước, kèm số tin phù hợp trên số yêu cầu, số bài đã đọc, số tin mới, số tin cập nhật và lý do dừng: `target_reached` (đủ N), `source_exhausted` (hết bài), `read_cap_reached` (chạm trần đọc), `time_limit_reached` (hết thời gian xử lý), `failed`. Trong lúc xử lý, `GET /api/jobs/search/{requestId}` trả tiến độ và phân loại bài bị loại. |
-| RUN-05 | Lượt `failed` hoặc `partial` còn dữ liệu gốc (`RawDataKey`) và tạo chưa quá 30 ngày được **Xử lý lại**. Việc này đọc lại dữ liệu gốc đã lưu, không gọi Apify lần nữa. Dữ liệu gốc tự xóa sau 30 ngày (lifecycle của `RawDataBucket`), nên lượt cũ hơn và lượt `complete` không có nút này. |
+| RUN-05 | Lượt `failed` hoặc `partial` còn dữ liệu gốc (`RawDataKey`), tạo chưa quá 30 ngày và chưa được xử lý lại quá 3 lần (`ScrapeRuns.RetryCount`) được **Xử lý lại**, với cùng điều kiện gói như tạo lượt (SCRAPE-01). Việc này đọc lại dữ liệu gốc đã lưu, không gọi Apify lần nữa, nhưng gọi lại Bedrock cho các bài chưa có kết quả cuối. Lần xử lý lại mà queue không nhận thì không bị tính. Việc tự xử lý tiếp khi hết thời gian (RUN-02) không tính vào 3 lần này. Dữ liệu gốc tự xóa sau 30 ngày (lifecycle của `RawDataBucket`), nên lượt cũ hơn, lượt `complete` và lượt đã xử lý lại 3 lần không có nút này. |
 | RUN-06 | Gọi xem hoặc xử lý lại lượt của người khác bị từ chối (403/404). |
 
 ### 3.6 Tin tôi đã cào (MINE)
@@ -141,11 +142,12 @@ Giá trị mặc định lấy từ `PlanPolicy` của gói Pro. Admin sửa đ�
 | :--- | :--- |
 | ADMIN-01 | Xem danh sách người dùng có phân trang. |
 | ADMIN-02 | Cấp hoặc thu hồi Pro, đặt ngày hết hạn (`PUT /api/admin/users/{id}/subscription`). |
-| ADMIN-03 | Sửa chính sách gói Pro: số nhóm mỗi ngày, bài mỗi lượt, bật/tắt cào (`PUT /api/admin/policies/pro`). |
+| ADMIN-03 | Sửa chính sách gói Pro: số nhóm mỗi ngày, bài mỗi lượt, bật/tắt cào (`PUT /api/admin/policies/pro`, trường `scrapingEnabled`; không gửi trường này thì giữ nguyên). Khi tắt cào, tài khoản Pro không tạo được lượt mới (`403 scrape_access_denied`) và `GET /api/me` trả `canScrape: false`; Admin vẫn cào được, tin đã lưu vẫn tìm được. |
 | ADMIN-04 | Khóa và mở khóa tài khoản kèm lý do, đồng bộ với Cognito (`AdminDisableUser`, `AdminEnableUser`). Có thử lại đồng bộ khi lỗi. |
 | ADMIN-05 | Admin không tự khóa chính mình (`self_account`) và không khóa Admin khác (`protected_admin`). |
 | ADMIN-06 | Mọi thao tác thay đổi tài khoản ghi vào `AdminAudit`. |
-| ADMIN-07 | Cấu hình danh mục: số ngày hết hạn mặc định của tin, từ 1 đến 365, mặc định 30, và tuổi tối đa của bài Facebook (`MaxPostAgeDays`, SCRAPE-11) từ 1 đến 365, mặc định 90, đặt cạnh số ngày hết hạn, kèm nhãn giải thích (đặt thấp có thể bỏ sót tin còn hạn, đặt cao tốn chi phí cho bài cũ). Đổi giá trị không tính lại tin đã lưu (`/api/admin/settings/catalog`). |
+| ADMIN-07 | Cấu hình danh mục: số ngày hết hạn mặc định của tin, từ 1 đến 365, mặc định 30, và tuổi tối đa của bài Facebook (`MaxPostAgeDays`, SCRAPE-11) từ 1 đến 365, mặc định 90, đặt cạnh số ngày hết hạn, kèm nhãn giải thích (đặt thấp có thể bỏ sót tin còn hạn, đặt cao tốn chi phí cho bài cũ). Đổi số ngày hết hạn mặc định thì hạn của các tin đang dùng hạn ước tính (`ExpiryIsEstimated`) được tính lại ngay, và phản hồi trả số tin đã tính lại (`recalculatedJobs`); tin có hạn do nguồn nêu rõ giữ nguyên. Đổi `MaxPostAgeDays` chỉ áp dụng cho các lượt cào bắt đầu sau đó (`/api/admin/settings/catalog`). |
+| ADMIN-08 | Tab Tổng quan hiện số liệu toàn hệ thống từ `GET /api/admin/overview?days=N` (1 đến 90, mặc định 7): số tài khoản, số tài khoản có Pro còn hạn, số tài khoản bị khóa, kết quả các lượt cào bắt đầu trong kỳ (hoàn tất, một phần, lỗi, đang chạy) và số tin lần đầu vào kho mỗi ngày theo nguồn. Ngày tính theo giờ Việt Nam. Đăng nhập Google đã liên kết không được tính là một tài khoản riêng, giống danh sách người dùng. |
 
 Chi tiết hợp đồng khóa/mở khóa: [Admin account status API](architecture/admin-account-status-api.md).
 
@@ -202,14 +204,18 @@ Tiền tố `/api`. JSON camelCase, thời gian ISO 8601 UTC. Có Swagger ở m�
 | | `GET /account/gmail/callback` (Google chuyển về, xác định tài khoản bằng `state`) | Công khai |
 | Theo dõi | `GET /jobs/search/{requestId}` (trạng thái lượt) | Chủ lượt |
 | | `GET /jobs/runs` (lịch sử) | Chủ lượt |
+| | `GET /jobs/runs/stats` (thống kê lượt cào của tài khoản) | Chủ lượt |
 | | `GET /jobs/usage` (lượt cào theo ngày, suất nhóm đã dùng) | Chủ lượt |
 | | `GET /jobs/my-scraped-jobs` | Chủ tài khoản |
-| Quản trị | `GET /admin/users`, `PUT /admin/users/{id}/status`, `POST /admin/users/{id}/status/retry-sync` | Admin |
+| Quản trị | `GET /admin/overview` (số liệu toàn hệ thống, ADMIN-08) | Admin |
+| | `GET /admin/users`, `PUT /admin/users/{id}/status`, `POST /admin/users/{id}/status/retry-sync` | Admin |
 | | `PUT /admin/users/{id}/subscription` | Admin |
 | | `GET /admin/policies`, `PUT /admin/policies/pro` | Admin |
 | | `GET`, `PUT /admin/settings/catalog` | Admin |
 
-Mã lỗi nghiệp vụ thường gặp: `google_link_required` (409), `account_suspended` (403), `self_account`, `protected_admin`. Ứng tuyển qua email: `apply_not_ready` (409, kèm `missing`), `gmail_reconnect` (409), `apply_daily_limit` (429), `gmail_send_failed` (502), `apply_not_configured` (503).
+Lỗi nghiệp vụ có nội dung dùng chung một dạng: `{ "code": "...", "message": "..." }` (vài mã kèm thêm trường, ví dụ `missing`). `code` ổn định để client phân nhánh; `message` viết cho người dùng. Giao diện chỉ hiện `message` của các mã nó biết (`core/errors/app-error.ts`), mã khác dùng câu chung theo mã HTTP. Lỗi của từng trường trong form dùng dạng validation problem của ASP.NET (đối tượng `errors` theo tên trường). 401, 404 và 403 do thiếu quyền không có nội dung.
+
+Mã lỗi nghiệp vụ thường gặp: `google_link_required` (409), `account_check_unavailable` (503), `account_suspended` (403), `self_account` (403), `protected_admin` (403), `linked_account` (409). Cào: `scrape_invalid` (400, tiêu chí sai), `scrape_access_denied` (403, gói hoặc hạn mức không cho phép), `scrape_conflict` (409, đang có lượt khác hoặc lượt không xử lý lại được). Quản trị: `validation_error` (400), `version_conflict` (409, dữ liệu đã đổi từ lúc đọc). Lỗi chưa lường trước: `internal_error` (500), không kèm chi tiết. Ứng tuyển qua email: `apply_not_ready` (409, kèm `missing`), `gmail_reconnect` (409), `apply_daily_limit` (429), `gmail_send_failed` (502), `apply_not_configured` (503).
 
 ---
 
@@ -219,9 +225,9 @@ Mã lỗi nghiệp vụ thường gặp: `google_link_required` (409), `account_
 | Lớp | Công nghệ | Thư mục |
 | :--- | :--- | :--- |
 | Giao diện | Angular 20 (standalone, signals) | `job-aggregator-ui/` |
-| API | .NET 8 Minimal API, chạy trên Lambda hoặc Kestrel | `JobAggregator.Presentation/` |
-| Nghiệp vụ | Dịch vụ, workflow cào, trích xuất AI | `JobAggregator.BusinessLogic/` |
-| Dữ liệu | EF Core 8, PostgreSQL | `JobAggregator.DataAccess/` |
+| API | .NET 10 Minimal API, chạy trên Lambda hoặc Kestrel | `src/JobAggregator.Presentation/` |
+| Nghiệp vụ | Dịch vụ, workflow cào, trích xuất AI | `src/JobAggregator.Application/` |
+| Dữ liệu | EF Core 10, PostgreSQL | `src/JobAggregator.Infrastructure/` |
 | Hạ tầng | AWS SAM: Cognito, API Gateway, SQS, Lambda, S3, RDS | `template.yaml` |
 | Kiểm thử | Test tích hợp .NET, unit test Angular | `tests/`, `job-aggregator-ui/src/**/*.spec.ts` |
 
@@ -246,7 +252,7 @@ Tìm kiếm và cào là hai thao tác riêng: tìm kiếm chỉ đọc PostgreS
 | :--- | :--- | :--- |
 | Xác thực | Cognito. Có thể bật token thử `Auth__EnableLocalDevTokens` cho kiểm thử API | Cognito JWT |
 | Điều phối cào | `Task.Run` trực tiếp khi `SCRAPING_QUEUE_URL` rỗng | SQS và Lambda |
-| Dữ liệu gốc | Thư mục `temp-storage/` nếu không có S3 | S3 `RawDataBucket` |
+| Dữ liệu gốc | Thư mục `temp-storage/` khi `RAW_DATA_BUCKET` rỗng | S3 `RawDataBucket`; lỗi S3 làm lượt lỗi, không ghi tạm ra đĩa |
 | Cơ sở dữ liệu | PostgreSQL local | Amazon RDS for PostgreSQL |
 | Giao diện | `ng serve` cổng 4200 | S3 riêng tư + Amazon CloudFront |
 
@@ -277,10 +283,12 @@ Xem [Chạy local](operations/local-development.md) và [Hướng dẫn phát h�
 | `/scrape/facebook`, `/scrape/vieclam24h` (`/scrape` và `/jobs` chuyển hướng về Vieclam24h) | Tìm kiếm và cào, mỗi đường dẫn chỉ hiện một nguồn. Mục "Cào dữ liệu" ở thanh bên mở hai lựa chọn Facebook và Vieclam24h | Đăng nhập (cào cần Pro) |
 | `/my-scraped-jobs` | Tin tôi đã cào | Đăng nhập |
 | `/history` | Lịch sử cào và xử lý lại | Đăng nhập |
-| `/profile` | Hồ sơ tìm việc: trang riêng, có vòng tiến độ, thẻ nhóm theo mục (công việc, khu vực và ca làm, mức lương) và cột tóm tắt. Mọi tài khoản đều nhập và lưu được; nút "Lọc theo hồ sơ của tôi" mở trang chủ với bộ lọc hồ sơ cho mọi tài khoản. `/account/profile` chuyển hướng về đây | Đăng nhập |`n| `/usage`, `/usage/history` | Lượt còn lại và lịch sử sử dụng. Hai trang dùng chung một khung (tiêu đề, huy hiệu gói và thanh chuyển tab). `/account/usage` và `/account/usage/history` chuyển hướng về đây | Đăng nhập |`n| `/account` | Cài đặt (bảo mật, liên kết Google). Trang riêng, không còn thanh tab | Đăng nhập |
+| `/profile` | Hồ sơ tìm việc: trang riêng, có vòng tiến độ, thẻ nhóm theo mục (công việc, khu vực và ca làm, mức lương) và cột tóm tắt. Mọi tài khoản đều nhập và lưu được; nút "Lọc theo hồ sơ của tôi" mở trang chủ với bộ lọc hồ sơ cho mọi tài khoản. `/account/profile` chuyển hướng về đây | Đăng nhập |
+| `/usage`, `/usage/history` | Lượt còn lại và lịch sử sử dụng. Hai trang dùng chung một khung (tiêu đề, huy hiệu gói và thanh chuyển tab). `/account/usage` và `/account/usage/history` chuyển hướng về đây | Đăng nhập |
+| `/account` | Cài đặt (bảo mật, liên kết Google). Trang riêng, không còn thanh tab | Đăng nhập |
 | `/account/link` | Hoàn tất liên kết Google | Đăng nhập |
 | `/profile?tab=apply` | Tab "Ứng tuyển qua email" của hồ sơ: họ tên, CV, thư giới thiệu, Gmail (APPLY-04, APPLY-05). `/apply-settings` chuyển hướng về đây | Đăng nhập |
-| `/admin` (`users`, `sources`, `settings`) | Quản trị | Admin |
+| `/admin` (tổng quan), `/admin/users`, `/admin/sources`, `/admin/settings` | Quản trị. Tab tổng quan hiện số liệu toàn hệ thống (ADMIN-08) | Admin |
 | `/login`, `/register`, `/auth/callback` | Xác thực | Công khai |
 
 Form cào Facebook (`/scrape/facebook`), theo thứ tự: **Nhóm** (bắt buộc, URL `/groups/<id>`, URL `/groups/<tên>` hoặc id số), **Ngành nghề** (từ khóa, tùy chọn), **Sắp xếp**, **Đăng trong vòng (ngày)**, số tin phù hợp cần lấy, và hai nhóm chip **kinh nghiệm** và **cấp bậc** (mặc định không chọn, kèm lời nhắc lọc có thể bỏ sót tin). Khi ô ngành nghề trống, Sắp xếp có ba giá trị (Mới nhất mặc định, Nổi bật, Hoạt động gần đây) và ô số ngày (mặc định 20, 1 đến 90) chỉ hiện khi chọn Mới nhất. Khi có ngành nghề, Sắp xếp khóa ở "Theo từ khóa" và ô số ngày ẩn. Vieclam24h dùng lại hai nhóm chip kinh nghiệm và cấp bậc, và bộ lọc trang chủ cũng có chúng. Trong lúc xử lý, khu vực kết quả hiện tiến độ ("Đã tìm 6/10 tin phù hợp, đã xét 14/24 bài"). Khi kết thúc thiếu, nó hiện lý do dừng, phân loại bài bị loại và số tin ngoài tiêu chí đã lưu trong kho. Mọi nhãn hạn mức "bài mỗi lượt" đổi thành "tin phù hợp mỗi lượt" (tổng quan, gói thành viên, trang sử dụng, thanh bên, ô giới hạn của admin). `/history` và `/account/usage/history` hiện "số tin phù hợp/số yêu cầu" và lý do dừng. Trang admin `settings` có thêm ô "Tuổi tối đa của bài Facebook (ngày)" cạnh số ngày hết hạn mặc định.

@@ -183,8 +183,9 @@
       <div>
         <h2 id="policy-title">Hạn mức Pro mỗi ngày</h2>
         <p>
-          Reset 00:00 giờ Việt Nam. Cào lại cùng nhóm không tốn thêm suất. Áp dụng cho các yêu cầu
-          cào tiếp theo.
+          Reset 00:00 giờ Việt Nam. Cào lại cùng nhóm không tốn thêm suất. Số tin mỗi ngày cộng số
+          tin của mọi lượt; lượt lỗi trước khi đọc được bài nào không bị tính. Áp dụng cho các yêu
+          cầu cào tiếp theo.
         </p>
       </div>
     </header>
@@ -208,6 +209,34 @@
             max="500"
             required
         /></label>
+        <label
+          >Số tin Facebook/ngày<input
+            type="number"
+            name="facebookJobs"
+            [(ngModel)]="policy.facebookJobsPerDay"
+            min="1"
+            max="10000"
+            required
+        /></label>
+        <label
+          >Số tin Vieclam24h/ngày<input
+            type="number"
+            name="vieclam24hJobs"
+            [(ngModel)]="policy.vieclam24hJobsPerDay"
+            min="1"
+            max="10000"
+            required
+        /></label>
+        <label class="check">
+          <input type="checkbox" name="scraping" [(ngModel)]="policy.scrapingEnabled" />
+          <span>
+            Cho phép tài khoản Pro cào tin mới
+            <small
+              >Tắt để tạm dừng mọi lượt cào mới của tài khoản Pro. Tin đã lưu vẫn tìm được và Admin
+              vẫn cào được.</small
+            >
+          </span>
+        </label>
         <label
           >Lý do thay đổi<input
             type="text"

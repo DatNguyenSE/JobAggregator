@@ -24,7 +24,9 @@ src/
       theme-toggle/                   Nút đổi giao diện sáng/tối
     features/
       home/
-        pages/home/                   Trang chủ: kho việc làm dạng thẻ (đọc catalog, không cào)
+        pages/home/                   Trang chủ: kho việc làm dạng thẻ (đọc catalog, không cào). Tải danh sách, nhãn nghề và nhóm
+        services/home-filter.store.ts Bộ lọc của trang chủ: lựa chọn của người dùng, tiêu chí gửi API và phần được nhớ cho lần sau (cấp component)
+        utils/home-filters.ts         Đọc/ghi bộ lọc trong localStorage, mô tả mức kinh nghiệm
       auth/
         components/
           otp-input/                  Input nhập mã OTP/MFA (ControlValueAccessor)
@@ -39,14 +41,12 @@ src/
           membership/                 Tab Người dùng & gói (/admin/users): bảng người dùng, gói Pro, khóa/mở khóa; cột phải là hạn mức Pro
           catalog-settings/           Tab Thời hạn tin (/admin/settings): số ngày mặc định coi tin không nêu hạn là hết hạn (PUT /api/admin/settings/catalog)
           stat-card/                  Ô chỉ số KPI (presentational)
-        data/
-          overview.seed.ts            Dữ liệu mẫu cho biểu đồ Tổng quan (chưa có API thống kê); giao diện gắn nhãn "Dữ liệu mẫu"
         pages/
           dashboard/                  Khung admin: tiêu đề, thanh tab, router-outlet; guard Admin ở route cha
-          overview/                   Tab Tổng quan (/admin): KPI, biểu đồ (mẫu), cấu hình hiện tại, người dùng và lượt cào gần đây (API thật)
+          overview/                   Tab Tổng quan (/admin): KPI và biểu đồ tin mới theo ngày của toàn hệ thống (GET /api/admin/overview), cấu hình hiện tại, người dùng và lượt cào gần đây
           sources/                    Tab Nguồn dữ liệu (/admin/sources): bọc ScrapeWorkspace ở chế độ admin
         services/
-          admin-users.service.ts      HTTP quản trị người dùng & chính sách
+          admin-users.service.ts      HTTP quản trị: số liệu tổng quan, người dùng, gói và chính sách
       jobs/
         components/
           scrape-workspace/           Container: giữ state form, dựng tiêu chí, nối các panel với JobSearchSession (dùng chung với admin)
@@ -58,7 +58,7 @@ src/
           job-tile/                   Thẻ gọn một tin, dùng ở Trang chủ và trang lấy tin
         utils/job-format.ts           Định dạng lương, ngày đăng và mô tả hạn nộp hồ sơ (describeExpiry)
         data/locations.ts             Dữ liệu/mapping địa danh
-        models/job.model.ts           DTO của tính năng jobs
+        models/job.model.ts           DTO của tính năng jobs. Tên trường viết camelCase, đúng như JSON của API (kể cả SearchCriteriaDto)
         pages/
           scrape-jobs/                Trang cào dữ liệu (/scrape): tìm tin đã lưu và cào
           my-scraped-jobs/            Trang việc làm đã cào của người dùng
@@ -94,7 +94,7 @@ Chuỗi request: apiErrorInterceptor → authInterceptor → API. Lỗi đi ngư
 - Network, 400/404/409/429/5xx và timeout có thông báo an toàn; không in raw backend response/token/password.
 - Không tự retry POST cào/retry xử lý. Idempotency-Key tiếp tục do flow cào sử dụng.
 - Timeout mặc định 35 giây; /me 15 giây; chờ SDK khôi phục session 10 giây.
-- GlobalErrorHandler chỉ dành cho lỗi chưa được xử lý; lỗi HTTP dự kiến vẫn hiện tại form/trang.
+- GlobalErrorHandler nhận lỗi chưa được xử lý và luôn ghi ra console. Lỗi HTTP (AppError) vẫn do form/trang tự báo nên không hiện gì thêm. Lỗi khác là lỗi của chính ứng dụng (ví dụ tệp script không còn sau một bản phát hành): dải AppNotice ở đầu trang đề nghị tải lại. Cảnh báo trình duyệt báo qua sự kiện lỗi không kèm exception (như ResizeObserver) được bỏ qua.
 - /me dùng HttpClient chuẩn, không bỏ qua interceptor bằng HttpBackend.
 - Polling dừng khi nhận 401/403; subscription nhóm cũ bị hủy khi tải lại hoặc rời trang.
 
@@ -138,5 +138,5 @@ Liên kết Google/email: AccountLinkService điều phối ticket ngắn hạn;
 ## Ngành nghề và hạn tin
 - Mỗi tin có `occupations` (tối đa 3 nhãn trong danh mục 53 nghề của Vieclam24h, `OccupationCatalog` ở backend) và `industry` (lĩnh vực công ty, chỉ Vieclam24h). Tin Facebook được Bedrock gán nhãn từ cùng danh mục; không có nhãn phù hợp thì dùng "Nghề nghiệp khác".
 - `expiresAt` là hạn nộp hồ sơ. Vieclam24h trả hạn thật; bài Facebook có hạn khi bài ghi rõ. Tin không có hạn dùng ngày đăng cộng `DefaultExpiryDays` (mặc định 30, Admin sửa ở mục "Thời hạn tin") và được đánh dấu `expiryIsEstimated`. Đổi số ngày sẽ tính lại ngay các tin ước tính.
-- API tìm kiếm mặc định ẩn tin đã hết hạn (`includeExpired=true` để xem cả tin hết hạn) và nhận `occupation`. `GET /api/jobs/occupations?source=` trả các nhãn phổ biến cho chip lọc ở Trang chủ.
+- API tìm kiếm mặc định ẩn tin đã hết hạn (`includeExpired=true` để xem cả tin hết hạn) và nhận `occupation`. `GET /api/jobs/occupations?source=` trả các nhãn phổ biến cho chip lọc ở Trang chủ. Backend giữ kết quả này trong bộ nhớ 1 phút, nên trên AWS nhãn của tin vừa cào có thể hiện chậm tối đa 1 phút.
 - Tin cũ chưa có nhãn nghề cho đến khi được cào lại.

@@ -2,11 +2,12 @@ using System.Net;
 using System.Text;
 using System.Text.Json;
 using System.Web;
-using JobAggregator.BusinessLogic.Services;
-using JobAggregator.BusinessLogic.Services.ApplyByEmail;
-using JobAggregator.DataAccess.Data;
-using JobAggregator.DataAccess.Entities;
+using JobAggregator.Application.ApplyByEmail;
+using JobAggregator.Infrastructure.Persistence;
+using JobAggregator.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
+using JobAggregator.Application.Abstractions;
+using JobAggregator.Infrastructure.Google;
 
 /// <summary>
 /// Apply by email: template rendering, the MIME message, CV checks, the Gmail connection and sending. Google, Gmail
@@ -96,7 +97,8 @@ static class ApplyEmailChecks
         await db.SaveChangesAsync();
 
         var storage = new FakeStorage();
-        var cvs = new CvService(db, storage);
+        var accounts = new JobAggregator.Infrastructure.Persistence.Repositories.AccountRepository(db);
+        var cvs = new CvService(new JobAggregator.Infrastructure.Persistence.Repositories.CvRepository(db), storage);
         // CV checks
         var upload = cvs.CreateUpload(user.Id)!;
         Check(upload.Key.StartsWith(CvService.KeyPrefix(user.Id)) && upload.MaxBytes == 5 * 1024 * 1024 &&
@@ -129,7 +131,8 @@ static class ApplyEmailChecks
         var oauth = new GoogleOAuthClient(new HttpClient(google), new GmailOptions
             { ClientId = "client", ClientSecret = "secret", RedirectUri = "https://api.example/api/account/gmail/callback" });
         var protector = new FakeProtector();
-        var gmail = new GmailConnectionService(db, oauth, protector);
+        var gmail = new GmailConnectionService(new JobAggregator.Infrastructure.Persistence.Repositories.GmailConnectionRepository(db),
+            accounts, new EfUnitOfWork(db), oauth, protector);
         Check(!(await gmail.StatusAsync(user.Id)).Connected, "Gmail: not connected at first");
         var url = new Uri((await gmail.StartAsync(user.Id))!);
         var query = HttpUtility.ParseQueryString(url.Query);
@@ -163,12 +166,15 @@ static class ApplyEmailChecks
 
         // Preview and send
         var sender = new FakeSender();
-        var statuses = new JobUserStatusService(db);
-        var apply = new ApplyEmailService(db, cvs, gmail, sender, statuses);
+        var statuses = CatalogServices.Statuses(db);
+        var templates = new JobAggregator.Infrastructure.Persistence.Repositories.ApplyTemplateRepository(db);
+        var apply = new ApplyEmailService(new JobAggregator.Infrastructure.Persistence.Repositories.JobPostRepository(db), accounts,
+            templates, new JobAggregator.Infrastructure.Persistence.Repositories.ApplicationEmailRepository(db), new EfUnitOfWork(db),
+            cvs, gmail, sender, statuses);
         var preview = (await apply.PreviewAsync(user.CognitoSub, job.Id))!;
         Check(preview.Missing.SequenceEqual([ApplyEmailService.Need.Template]) && preview.Subject == "[D&J - Tên Cognito]",
             "Preview: name falls back to the account name; only the template is missing");
-        await new ApplyTemplateService(db).SaveAsync(user.Id, "Kính gửi {{ten_cong_ty}},\nTôi là {{ho_ten}}, ứng tuyển {{vi_tri}}.");
+        await new ApplyTemplateService(templates).SaveAsync(user.Id, "Kính gửi {{ten_cong_ty}},\nTôi là {{ho_ten}}, ứng tuyển {{vi_tri}}.");
         db.UserProfiles.Add(new UserProfile { AppUserId = user.Id, FullName = "Nguyễn Văn A", CreatedAt = now, UpdatedAt = now });
         await db.SaveChangesAsync();
         preview = (await apply.PreviewAsync(user.CognitoSub, job.Id))!;

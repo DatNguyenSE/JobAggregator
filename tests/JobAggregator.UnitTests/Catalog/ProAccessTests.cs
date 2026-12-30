@@ -1,5 +1,5 @@
-using JobAggregator.BusinessLogic.Services;
-using JobAggregator.DataAccess.Entities;
+using JobAggregator.Application.Accounts;
+using JobAggregator.Domain.Entities;
 
 namespace JobAggregator.UnitTests.Catalog;
 
